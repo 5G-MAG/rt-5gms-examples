@@ -14,6 +14,7 @@ def first_device():
     except (OSError, subprocess.SubprocessError): return ''
     return next((l.split()[0] for l in o if l.endswith('\tdevice')), '')
 SERIAL = os.environ.get('ANDROID_SERIAL') or first_device()
+NS, TUN, UPF = os.environ.get('RIG_NETNS', 'core'), os.environ.get('RIG_TUN', 'ogstun'), os.environ.get('RIG_UPF_IP', '10.45.0.1')   # as in rig.sh
 BUTTONS = ('Operation points', 'Background transfer', 'Activate', 'Deactivate', 'Status', 'Bit rate', 'Delivery boost')
 POINTS = ('Standard', 'Premium')
 TARGETS = 'Standard=3 Mbps/1 Mbps;Premium=8 Mbps/1 Mbps'
@@ -62,12 +63,12 @@ def adb(args, timeout=15, binary=False):
 
 # ---- sampler: the rate through the UPF, one sample per second (counters of ogstun in the core namespace; the loop ends when the flag file is removed)
 def sampler_real():
-    flag = RUN + '/%s.run' % PFX; f = '/sys/class/net/ogstun/statistics'; delay = 5
+    flag = RUN + '/%s.run' % PFX; f = '/sys/class/net/%s/statistics' % TUN; delay = 5
     while not S['stop']:
         open(flag, 'w').close()
         loop = ('d=$(cat %s/tx_bytes); u=$(cat %s/rx_bytes); while sleep 1 && [ -e %s ]; do d2=$(cat %s/tx_bytes); u2=$(cat %s/rx_bytes); '
                 'echo $(date +%%s) $(( (d2-d)*8 )) $(( (u2-u)*8 )); d=$d2; u=$u2; done') % (f, f, flag, f, f)
-        p = subprocess.Popen(['sudo', '-n', 'ip', 'netns', 'exec', 'core', 'bash', '-c', loop], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        p = subprocess.Popen(['sudo', '-n', 'ip', 'netns', 'exec', NS, 'bash', '-c', loop], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         got = False
         for line in p.stdout:
             try: t, dl, ul = line.split(); add_sample(int(t), int(dl) / 1e6, int(ul) / 1e6); got = True
@@ -153,7 +154,7 @@ def status_once():
             elif k == 'demo mode': st['ladder'] = v.startswith('ladder')
         rc, out = adb(['shell', 'dumpsys telephony.registry'], timeout=15)
         m = re.search(r'mDataRegState=\d\((\w+)\)', out); st['radio'] = m.group(1) if m else 'unknown'
-        rc, out = adb(['shell', 'ping -c 1 -W 2 10.45.0.1'], timeout=10); st['ping'] = rc == 0 and ' 0% packet loss' in out
+        rc, out = adb(['shell', 'ping -c 1 -W 2 ' + UPF], timeout=10); st['ping'] = rc == 0 and ' 0% packet loss' in out
     with LOCK: S['status'] = st
 
 def status_loop():
@@ -393,7 +394,7 @@ def read_state():
         try: v = open(RUN + '/' + f).read().strip(); S['load'][k] = float(v) if v not in ('', 'quit') else 0.0
         except (OSError, ValueError): pass
     try:
-        p = subprocess.run(['sudo', '-n', 'ip', 'netns', 'exec', 'core', 'tc', 'qdisc', 'show', 'dev', 'ogstun'], capture_output=True, text=True, timeout=10)
+        p = subprocess.run(['sudo', '-n', 'ip', 'netns', 'exec', NS, 'tc', 'qdisc', 'show', 'dev', TUN], capture_output=True, text=True, timeout=10)
         m = re.search(r'tbf .*?rate ([\d.]+)Mbit', p.stdout); S['cap'] = float(m.group(1)) if m else None
     except (subprocess.TimeoutExpired, OSError): pass
 

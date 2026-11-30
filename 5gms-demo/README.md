@@ -2,11 +2,37 @@
 
 Runs the Release 19 5GMS demos (Dynamic Policy, Network Assistance, Policy Templates, Background Data Transfer) against a live network and shows the effect on the phone's data rate. It is a runner, not a test suite: it drives the 5GMS-aware sample application on an Android phone, calls the Media AF at M1, reads the QoS rules from a PFCP capture and plots what the phone receives.
 
+## Try it without a rig
+```bash
+git clone -b feature/release-19-uplift https://github.com/5G-MAG/rt-5gms-examples.git
+cd rt-5gms-examples/5gms-demo
+python3 dashboard/server.py --mock          # demo page on http://127.0.0.1:8190/
+python3 dashboard/server.py --mock --role load   # load emulator page, http://127.0.0.1:8191/
+```
+Mock mode needs only Python 3 and shows the steps and a simulated rate. The real demos need the setup below.
+
 ## What it needs
 - A running 5G core with a Media AF, Media AS and origin, the phone attached to the radio, and `adb` access to the phone with the 5GMS-aware sample application installed.
 - The core in a network namespace named `core`, with `sudo -n ip netns exec core ...` and `tc` allowed for the user that runs the scripts.
 - The Provisioning Session id in `$RIG_DIR/log/real5gms.session` and the flag file `$RIG_DIR/ladder` (it makes the demos use the templates Standard 3 and Premium 8 Mbit/s).
-- Python 3 and `curl`. Settings that are specific to a rig go in `rig.env` (see `rig.env.example`).
+- Python 3, `curl` and `adb`. Settings that are specific to a rig go in `rig.env` (see `rig.env.example`).
+
+## Settings
+Defaults match a rig where the core runs in the namespace `core` with the tunnel `ogstun` and the UPF at 10.45.0.1 (the Open5GS defaults). Override in `rig.env` or the environment:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ANDROID_SERIAL` | first device adb lists | the phone |
+| `RIG_DIR` | this folder | folder with `log/real5gms.session` and the flag files |
+| `RIG_M1` | `http://127.0.0.23:7777/3gpp-maf-provisioning/v1/provisioning-sessions` | M1 of the Media AF |
+| `RIG_NETNS` | `core` | network namespace of the core |
+| `RIG_TUN` | `ogstun` | tunnel interface of the UPF in that namespace |
+| `RIG_UPF_IP` | `10.45.0.1` | the address the phone reaches the AF, AS and load server on |
+| `RIG_LOAD_IP` | `10.45.0.99` | extra address for the load that a policy does not match |
+
+The ports are fixed: M5 on 7777, M4 on 8080, load on 5003 to 5005.
+
+On a lab machine, the user that runs the scripts needs passwordless `sudo` for `ip netns exec <namespace> ...` (tcpdump, ss, tc and the load server run inside it). `plot.py` also needs `matplotlib` (`pip install -r requirements.txt`); nothing else is outside the Python standard library.
 
 ## Start
 ```bash

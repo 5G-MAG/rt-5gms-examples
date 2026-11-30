@@ -10,8 +10,10 @@
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)   # this folder (the scripts); R is the rig folder with log/real5gms.session and the flag files (ladder, policy-text), RIG_DIR
 [ -f "${RIG_ENV:-$D/rig.env}" ] && . "${RIG_ENV:-$D/rig.env}"   # see rig.env.example
 R=${RIG_DIR:-$D}; export RIG_DIR=$R; RUN=$D/run; mkdir -p $RUN
+NS=${RIG_NETNS:-core}; TUN=${RIG_TUN:-ogstun}; UPF=${RIG_UPF_IP:-10.45.0.1}; LOADIP=${RIG_LOAD_IP:-10.45.0.99}   # core namespace, its tunnel interface, the UPF address the phone reaches, the address of the unmatched load
+export RIG_NETNS=$NS RIG_TUN=$TUN RIG_UPF_IP=$UPF RIG_LOAD_IP=$LOADIP
 [ -n "$ANDROID_SERIAL" ] || ANDROID_SERIAL=$(adb devices 2> /dev/null | awk 'NR>1 && $2=="device" {print $1; exit}'); export ANDROID_SERIAL
-core() { sudo -n ip netns exec core "$@"; }
+core() { sudo -n ip netns exec $NS "$@"; }
 # Policy Template property names of PolicyConstraints. text: downlinkQosSpecification and uplinkQosSpecification (TS 26.510 V19.2.0 table 7.3.3.4-1, what
 # the Media AF reads from commit 57cd4dc on); yaml: downlinkQoSSpecification and uplinkQoSSpecification (the Forge yaml and the AF before 57cd4dc, which the
 # rig AF still is until it is rebuilt). RIG_POLICY_SPELLING=text|yaml, else text when the flag file $R/policy-text exists, else yaml.
@@ -27,14 +29,14 @@ J='Content-Type: application/json'
 
 check() {
   ok() { printf '%-30s %s\n' "$1" "$2"; }
-  core true 2>/dev/null && ok "sudo ip netns exec core" yes || ok "sudo ip netns exec core" "NO (sudo -n rule missing)"
+  core true 2>/dev/null && ok "sudo ip netns exec $NS" yes || ok "sudo ip netns exec $NS" "NO (sudo -n rule missing)"
   pgrep -f 'apps/gnb/gnb' > /dev/null && ok "gNB" running || ok "gNB" "NOT running"
   adb get-state 2>/dev/null | grep -q device && ok "phone ($ANDROID_SERIAL)" "on adb" || ok "phone ($ANDROID_SERIAL)" "NOT on adb"
   [ -s $R/log/real5gms.session ] && ok "5GMS session id" "$(cat $R/log/real5gms.session)" || ok "5GMS session id" "missing (5gms-real.sh not run)"
   for p in 7777 8080; do core ss -lnt 2>/dev/null | grep -q ":$p " && ok "listener :$p" up || ok "listener :$p" "NOT listening"; done
   flags=; for f in specmode ladder ladder.off bdt l4s; do [ -e $R/$f ] && flags="$flags $f"; done; ok "flag files" "${flags:- none}"
   [ -e $R/ladder ] && ok "demo mode" "ladder (Standard 3, Premium 8 Mbit/s)" || ok "demo mode" "NOT ladder: the demos need the flag file ladder"
-  core tc qdisc show dev ogstun 2>/dev/null | head -1 | sed 's/^/qdisc on ogstun                /'
+  core tc qdisc show dev $TUN 2>/dev/null | head -1 | sed "s/^/qdisc on $TUN                /"
 }
 
 # the sample app as pixel-play.sh starts it, with the Service Operation Point named (the app has no chooser: it takes this extra, else the first point)
@@ -147,18 +149,18 @@ mark() { echo "$(date +%s),$1" >> $RUN/$(cat $RUN/label 2>/dev/null || echo curr
 # load <dl|ul|both> <Mbit/s> [seconds]: rated traffic through the phone's session; the server in the core namespace paces it, and a second call only changes the rate
 load() {
   if [ "$1" = off ]; then
-    echo 0 > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c 10.45.0.1 500[34]'" > /dev/null 2>&1; mark load-off; return
+    echo 0 > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-off; return
   fi
   if [ "$1" = stop ]; then   # also ends the server in the core namespace (it exits when load.dl says quit)
-    echo quit > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c 10.45.0.1 500[34]'" > /dev/null 2>&1; mark load-stop; return
+    echo quit > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-stop; return
   fi
   local d=$1 r=$2 secs=${3:-600}
   [ "$(cat $RUN/load.dl 2> /dev/null)" = quit ] && echo 0 > $RUN/load.dl   # a left-over quit from load stop would end the new server at once
   core ss -lnt 2> /dev/null | grep -q ':5003 ' && core ss -lnt 2> /dev/null | grep -q ':5004 ' || {
-    setsid nohup sudo -n ip netns exec core python3 $D/rated-load.py $RUN > $RUN/rated.log 2>&1 < /dev/null & sleep 2
+    setsid nohup sudo -n ip netns exec $NS python3 $D/rated-load.py $RUN > $RUN/rated.log 2>&1 < /dev/null & sleep 2
     core ss -lnt 2> /dev/null | grep -q ':5004 ' || { echo "rated-load.py did not start:"; tail -3 $RUN/rated.log; return 1; }
   }
-  client() { adb shell "ps -A -o ARGS | grep -q '[n]c 10.45.0.1 $1'" || { adb shell "timeout $secs nc 10.45.0.1 $1 $2" > /dev/null 2>&1 & }; }
+  client() { adb shell "ps -A -o ARGS | grep -q '[n]c $UPF $1'" || { adb shell "timeout $secs nc $UPF $1 $2" > /dev/null 2>&1 & }; }
   [ $d != ul ] && { echo $r > $RUN/load.dl; client 5003 "> /dev/null"; }
   [ $d != dl ] && { echo $r > $RUN/load.ul; client 5004 "< /dev/zero"; }
   mark "load-$d-$r"
@@ -166,14 +168,14 @@ load() {
 
 # cap <Mbit/s>|off: an emulated smaller cell: the downlink on ogstun is shaped in the core namespace (the uplink is not); replaces a root qdisc that is already there
 cap() {
-  if [ "$1" = off ]; then core tc qdisc del dev ogstun root 2> /dev/null; mark cap-off
-  else core tc qdisc replace dev ogstun root tbf rate ${1}mbit burst 64kb latency 100ms && mark "cap-$1"; fi
+  if [ "$1" = off ]; then core tc qdisc del dev $TUN root 2> /dev/null; mark cap-off
+  else core tc qdisc replace dev $TUN root tbf rate ${1}mbit burst 64kb latency 100ms && mark "cap-$1"; fi
 }
 
 # watch [label]: one line per second, the phone's rate through the UPF (ogstun counters in the core namespace) and the load set; with a label the samples
 # go to run/<label>.csv in the format of rate.sh, and mark writes run/<label>.events, so plot can draw the run (QUIET=1: no lines on screen)
 watch() {
-  local label=$1 f=/sys/class/net/ogstun/statistics
+  local label=$1 f=/sys/class/net/$TUN/statistics
   [ -n "$label" ] && { echo $label > $RUN/label; : > $RUN/$label.csv; : > $RUN/$label.events; }
   touch $RUN/watch.run   # the loop in the core namespace ends by itself within a second once this file is removed
   core bash -c "d=\$(cat $f/tx_bytes); u=\$(cat $f/rx_bytes); while sleep 1 && [ -e $RUN/watch.run ]; do d2=\$(cat $f/tx_bytes); u2=\$(cat $f/rx_bytes); echo \$(date +%s) \$(( (d2-d)*8 )) \$(( (u2-u)*8 )); d=\$d2; u=\$u2; done" |

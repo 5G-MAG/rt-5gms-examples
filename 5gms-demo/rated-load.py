@@ -4,7 +4,7 @@
 # usage: sudo ip netns exec core python3 rated-load.py <run dir>
 import os, socket, sys, threading, time
 RUN = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__)) + '/run'
-ADDR, DOWN, UP, CHUNK = '10.45.0.1', 5003, 5004, 1400
+ADDR, DOWN, UP, CHUNK = os.environ.get('RIG_UPF_IP', '10.45.0.1'), 5003, 5004, 1400
 
 def rate(name):
     try:
