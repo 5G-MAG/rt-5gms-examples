@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>5GMS Demo</title>
+<style>
+/* story view: pick a demo, follow its steps; the chart shows the limit the network holds (measured, PFCP) above what the video gets; load and cap are set on the load emulator page */
+:root{--bg:#f3f5f7;--panel:#fff;--ink:#16202a;--mute:#5b6b7a;--line:#d8dee5;--dl:#0a7fb0;--ul:#c97a12;--ok:#1d7a4d;--bad:#b3261e;--warn:#a65a00;--mark:#e6eef5;--load:#7a4fb0;--lim:#1d7a4d}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161d;--panel:#16202a;--ink:#e4ebf1;--mute:#93a4b4;--line:#27343f;--dl:#4cb8e6;--ul:#e8a64a;--ok:#5cc58e;--bad:#ff8a80;--warn:#e0a24a;--mark:#1d2a35;--load:#b79af0;--lim:#5cc58e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px;max-width:1200px}
+h1{font-size:20px;margin:0}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:0 0 8px;font-weight:600}
+a{color:var(--dl)}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.chip{font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.bad{color:var(--bad);border-color:var(--bad)}.chip.warn{color:var(--warn);border-color:var(--warn)}
+#details{display:none;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 10px}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+a.btn{display:inline-block;font-size:14px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none}a.btn:hover{border-color:var(--ink)}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;border-left:0}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rail{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.step{flex:1 1 130px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;min-width:0}
+.step b{display:block;font-size:14px}.step small{display:block;color:var(--mute);font-size:12px;min-height:18px}
+.step.now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.step.done{border-color:var(--ok)}.step.done b:before{content:"\2713  ";color:var(--ok)}
+.grid{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:14px;align-items:start}
+@media (max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;margin-bottom:14px}
+.screen{display:block;width:100%;max-width:210px;margin:0 auto;border:2px solid var(--ink);border-radius:18px;background:var(--mark);min-height:120px}
+.big{display:flex;gap:32px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.big div{font-size:40px;font-weight:600;line-height:1.1}.big small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.big .dl{color:var(--dl)}.big .ul{color:var(--ul)}
+svg{display:block;width:100%;height:auto}
+.sub{color:var(--mute);font-size:13px}
+.card div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.card div:first-child{border-top:0}
+.card span{color:var(--mute);font-size:13px}.card b{font-variant-numeric:tabular-nums;text-align:right}.card small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.stepbox h3{margin:0 0 4px;font-size:17px}.stepbox p{margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:5px 8px;border-top:1px solid var(--line);text-align:left}
+pre{background:var(--mark);border-radius:6px;padding:8px;font:12.5px/1.45 ui-monospace,monospace;margin:6px 0 0;white-space:pre-wrap;max-height:170px;overflow:auto}
+.ev{font-size:13px;max-height:190px;overflow:auto;margin:0;padding:0;list-style:none}.ev li{padding:3px 0;border-top:1px solid var(--line)}.ev li:first-child{border-top:0}.ev time{color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:14px;margin-bottom:10px}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.more .panel{margin-bottom:0}
+.mrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+</style></head><body>
+<header>
+  <h1>5GMS Demo</h1>
+  <div class="seg" id="pick"><button data-demo="dq">Dynamic QoS Policy</button><button data-demo="na">Network Assistance</button></div>
+  <span><a class="btn" href="http://127.0.0.1:8191/" target="_blank" rel="noopener">Load emulator</a> <span class="chip" id="status" title="Show the checks">...</span></span>
+</header>
+<div id="details"></div>
+<div class="rail" id="rail"></div>
+<div class="grid">
+  <section class="panel"><img class="screen" id="screen" alt="Screen of the phone"><div class="sub" style="text-align:center;margin-top:8px"><label><input type="checkbox" id="auto" checked> live screen</label></div></section>
+  <section>
+    <div class="panel">
+      <div class="big"><div class="dl" id="nDl">0.0<small>downlink Mbit/s</small></div><div class="ul" id="nUl">0.0<small>uplink Mbit/s</small></div></div>
+      <svg id="chart" viewBox="0 0 900 280" role="img" aria-label="Limit and live throughput"></svg>
+      <div class="sub" id="last">&nbsp;</div>
+    </div>
+    <div class="panel stepbox" id="stepbox"></div>
+  </section>
+  <section class="panel card" id="card"></section>
+</div>
+<details><summary>More</summary>
+  <div class="more">
+    <div class="panel"><h2>App</h2>
+      <div class="mrow"><button data-tap="Operation points">Operation points</button><button data-tap="Activate">Activate</button><button data-tap="Deactivate">Deactivate</button></div>
+      <div class="mrow"><button data-tap="Bit rate">Bit rate</button><button data-tap="Delivery boost">Boost</button><button data-tap="Status">Status</button><button data-tap="Background transfer">Background transfer</button></div>
+      <div class="mrow"><button data-act='{"name":"play","point":"Standard"}'>Launch Standard</button><button data-act='{"name":"play","point":"Premium"}'>Launch Premium</button><button data-act='{"name":"point","point":"Standard"}'>Select Standard</button><button data-act='{"name":"point","point":"Premium"}'>Select Premium</button></div>
+      <div class="mrow"><button data-act='{"name":"stop_app"}'>Close app</button><button data-act='{"name":"reattach"}'>Re-attach phone</button><button id="logBtn">App log</button><button data-act='{"name":"demo","demo":"policy"}'>Tiers, two launches</button></div>
+      <div class="mrow"><button hidden data-newdemo="templates" data-act='{"name":"demo","demo":"templates"}'>D3 Templates (not run yet)</button><button hidden data-newdemo="newtier" data-act='{"name":"demo","demo":"newtier"}'>D4 New tier (not run yet)</button><button hidden data-newdemo="boost" data-act='{"name":"demo","demo":"boost"}'>D5 Boost ends (not run yet)</button></div>
+      <pre id="applog">The log is read from the app screen.</pre>
+    </div>
+    <div class="panel"><h2>PFCP</h2>
+      <div class="mrow"><button data-act='{"name":"pfcp"}'>Record 5 min</button><button data-act='{"name":"qers"}'>Show QERs</button></div>
+      <pre id="qers">No capture read yet.</pre>
+    </div>
+    <div class="panel"><h2>Events</h2><ul class="ev" id="events"></ul></div>
+  </div>
+</details>
+<script>
+var lastT=0,lastEv=0,samples=[],events=[],state={},polling=false,demo='dq',cur=0,results={},busyRun=false,auto=null,ceiling=null,ceilAt=0;
+var BOOST=20;
+/* each step: title, short line for the rail, what to say, the expectation, the actions (run in order through the queue), the settle time in seconds, a note for manual steps */
+var DEMOS={
+ dq:{auto:'tiers',steps:[
+  {t:'No policy',r:'ladder top',say:'The phone plays the top rung of the ladder. Nothing limits it.',exp:'1080p 5M, about 5 Mbit/s.',acts:[{name:'play',point:'Standard'}],settle:25},
+  {t:'Standard',r:'limit 3',say:'Activate a Dynamic Policy with the Standard template.',exp:'The limit steps to 3 Mbit/s. The video drops a rung, about 2.5 Mbit/s.',acts:[{name:'tap',button:'Operation points'},{name:'tap',button:'Activate'}],settle:30,tier:'Standard'},
+  {t:'Premium',r:'limit 8',say:'Switch the tier and activate again. The same rule is replaced.',exp:'The limit steps to 8 Mbit/s. The video climbs back, 5 to 6 Mbit/s.',acts:[{name:'point',point:'Premium'},{name:'tap',button:'Activate'}],settle:35,tier:'Premium'},
+  {t:'Stop',r:'rule removed',say:'Deactivate destroys the policy instance.',exp:'The limit line ends. The video is free again.',acts:[{name:'tap',button:'Deactivate'}],settle:15,tier:'none'},
+  {t:'Summary',r:'',sum:true}]},
+ na:{auto:'na',steps:[
+  {t:'Ask',r:'recommendation',say:'Launch with Premium at a 3 Mbit/s target, activate, then ask the network for a bit rate.',exp:'The answer holds a minimum and a maximum. The player caps its video at the maximum.',acts:[{name:'play',point:'Premium',plain:true},{name:'tap',button:'Operation points'},{name:'tap',button:'Activate'},{name:'tap',button:'Bit rate'}],settle:40,tier:'Premium',ceil:true},
+  {t:'Congest',r:'load on',say:'Competing traffic shares the 3 Mbit/s. Start the load on the load emulator page (about 2 Mbit/s downlink), then press Next.',exp:'The load line appears. The video rate falls and may stall.',acts:[],settle:25,manual:true},
+  {t:'Boost',r:'20 s window',say:'Ask for a delivery boost.',exp:'The limit steps up to the template ceiling for 20 s, then falls back. The rate rises.',acts:[{name:'tap',button:'Delivery boost'}],settle:8,boost:true},
+  {t:'Lift cap',r:'new ceiling',say:'Ask for the bit rate again. The player lifts its own cap only from this answer.',exp:'The player ceiling goes up. The rendition label improves.',acts:[{name:'tap',button:'Bit rate'}],settle:12,ceil:true},
+  {t:'End',r:'deactivate',say:'Switch the load off on the load emulator page, then Deactivate. With an assistance session open the subscriber default of 10 Mbit/s applies (gap 17, accepted).',exp:'The boost has ended and the limit is back at 3. After Deactivate it is 10, not removed.',acts:[{name:'tap',button:'Deactivate'}],settle:12,tier:'none'},
+  {t:'Summary',r:'',sum:true}]}
+};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function isStale(){var l=samples[samples.length-1];return !!(l&&state.now&&state.now-l[0]>5)}
+function post(body){return fetch('/api/act',{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)addEvent(Math.floor(Date.now()/1000),'refused: '+j.msg);poll();return j}).catch(function(){addEvent(Math.floor(Date.now()/1000),'request failed');return {ok:false}})}
+function addEvent(t,txt){events.unshift([0,t,txt]);drawEvents()}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function waitIdle(){return new Promise(function(res){var n=0;(function chk(){fetch('/api/state?since=999999999999&ev=999999999').then(function(r){return r.json()}).then(function(d){if(d.busy===''&&!(d.job&&d.job.running)){n++;if(n>=2)return res()}else n=0;setTimeout(chk,500)}).catch(function(){setTimeout(chk,1000)})})()})}
+/* the limit in force (measured through PFCP), the last value at time t */
+function limitAt(t){var L=state.limits||[],v=null;for(var i=0;i<L.length;i++){if(L[i][0]<=t)v=L[i][1];else break}return v}
+function meanDl(n){var l=samples.slice(-n),a=0;l.forEach(function(s){a+=s[1]});return l.length?a/l.length:0}
+function fmt(v,d){return v==null?'--':v.toFixed(d==null?1:d)}
+/* the step rail, the step box and the card */
+function drawRail(){var S=DEMOS[demo].steps;$('rail').innerHTML=S.map(function(s,i){var r=results[demo+i],cls='step'+(i===cur?' now':'')+(r?' done':'');
+ var sm=r&&r.dl!=null?(fmt(r.dl)+' Mbit/s'+(r.lim!=null?', limit '+fmt(r.lim,0):'')):s.r;return '<div class="'+cls+'"><b>'+(i+1)+' '+esc(s.t)+'</b><small>'+esc(sm)+'</small></div>'}).join('');
+ document.querySelectorAll('#pick button').forEach(function(b){b.classList.toggle('on',b.dataset.demo===demo)})}
+function drawStepbox(){var S=DEMOS[demo].steps,s=S[cur],h='';
+ if(s.sum){h='<h3>Summary</h3><table><tr><th>Step</th><th>Limit</th><th>Mean downlink</th></tr>'+S.filter(function(x){return !x.sum}).map(function(x,i){var r=results[demo+i];return '<tr><td>'+(i+1)+' '+esc(x.t)+'</td><td>'+(r?fmt(r.lim,0)+' Mbit/s':'')+'</td><td>'+(r?fmt(r.dl)+' Mbit/s':'')+'</td></tr>'}).join('')+'</table><div class="sub" style="margin-top:6px">Limit: measured on PFCP when the step ended. Mean: the last 8 s at the UPF.</div><div class="row"><button id="resetBtn" class="main">Start again</button></div>';}
+ else{h='<h2>Step '+(cur+1)+' of '+(S.length-1)+'</h2><h3>'+esc(s.t)+'</h3><p>'+esc(s.say)+'</p><p class="sub">Expect: '+esc(s.exp)+'</p><div class="row"><button class="main" id="nextBtn">'+(busyRun?'Working ...':'Next')+'</button><button id="autoBtn">Auto-run all</button><button class="danger" id="stopBtn">Stop</button><button id="resetBtn">Reset</button></div><div class="sub" id="auton"></div>';}
+ if($('stepbox').dataset.k!==demo+cur+(busyRun?'b':'')+(state.job&&state.job.running?'j':'')){$('stepbox').innerHTML=h;$('stepbox').dataset.k=demo+cur+(busyRun?'b':'')+(state.job&&state.job.running?'j':'');wireBox()}}
+function wireBox(){var n=$('nextBtn'),a=$('autoBtn'),s=$('stopBtn'),r=$('resetBtn');
+ if(n)n.onclick=runStep;if(a)a.onclick=function(){post({name:'demo',demo:DEMOS[demo].auto});auto={demo:demo,seen:0}};if(s)s.onclick=function(){post({name:'abort'});auto=null};if(r)r.onclick=function(){results={};cur=0;busyRun=false;auto=null;drawAll()}}
+function runStep(){var s=DEMOS[demo].steps[cur];if(busyRun||s.sum)return;busyRun=true;drawAll();
+ var p=Promise.resolve();s.acts.forEach(function(a){p=p.then(function(){return post(a)})});
+ p.then(function(){return waitIdle()}).then(function(){return sleep(s.settle*1000)}).then(function(){var now=Date.now()/1000;results[demo+cur]={dl:meanDl(8),lim:limitAt(now)};if(s.ceil)readCeiling();busyRun=false;cur=Math.min(cur+1,DEMOS[demo].steps.length-1);drawAll()})}
+/* the player ceiling: the last "video bit rate limited to N bit/s" of the app log */
+function readCeiling(){fetch('/api/applog').then(function(r){return r.text()}).then(function(t){var m,v=null,seen=false,re=/limited to (\d+) bit\/s|no longer limited/g;while((m=re.exec(t))){seen=true;v=m[1]?+m[1]/1e6:null}if(seen){ceiling=v;ceilAt=Date.now()/1000}})}   /* the last of the two lines wins: a ceiling, or none */
+/* what the page knows from the events: tier, policy on or off, boost start */
+function derived(){var tier='--',on=false,boost=0,app=false;for(var i=events.length-1;i>=0;i--){var e=events[i],x=e[2],t=e[1];
+  var m=/^launch the app with (\w+): ok/.exec(x);if(m){tier=m[1];on=false;app=true;boost=0}
+  m=/^select (\w+) in the app: ok/.exec(x);if(m)tier=m[1];
+  if(/^tap Activate: ok/.test(x))on=true;if(/^tap Deactivate: ok/.test(x)){on=false;boost=0}
+  if(/^tap Delivery boost: ok/.test(x))boost=t;if(/^close the app: closed/.test(x)){on=false;app=false;boost=0}}
+ return {tier:tier,on:on,boost:boost,app:app}}
+function drawCard(){var d=derived(),now=Math.floor(Date.now()/1000),lim=state.limits&&state.limits.length?state.limits[state.limits.length-1][1]:null,ld=state.load||{},cp=state.cap,left=d.boost?Math.max(0,BOOST-(now-d.boost)):0;
+ var src=state.mock?'mock':'measured in the core (PFCP), not a 3GPP provider API';
+ $('card').innerHTML='<h2>Network</h2>'
+ +'<div><span>Policy</span><b>'+(d.on?'on, '+esc(d.tier):'none')+'<small>from the app calls (M5), as clicked</small></b></div>'
+ +'<div><span>Limit in force</span><b>'+(lim==null?(state.limits&&state.limits.length?'none':'--'):fmt(lim,0)+' Mbit/s')+'<small>'+src+'</small></b></div>'
+ +'<div><span>Boost</span><b>'+(left>0?'on, '+Math.ceil(left)+' s left':'off')+'<small>20 s, AF setting</small></b></div>'
+ +'<div><span>Player ceiling</span><b>'+(ceiling==null?'--':fmt(ceiling)+' Mbit/s')+'<small>app log: reply to the M5 request</small></b></div>'
+ +'<div><span>Load</span><b>'+((ld.dl||ld.ul)?fmt(ld.dl||0)+' down, '+fmt(ld.ul||0)+' up':'off')+'<small>set on the load page</small></b></div>'
+ +'<div><span>Cap</span><b>'+(cp?cp+' Mbit/s':'off')+'<small>set on the load page</small></b></div>'}
+/* auto-run: the rail follows the script's own log */
+var AUTOMAP={dq:[[/^activate$/,1],[/^premium$/,2],[/^deactivate$/,3]],na:[[/^(points|activate|rec)$/,0],[/^load-/,1],[/^boost$/,2],[/^rec2$/,3],[/^deactivate$/,4]]};
+function record(i){var now=Date.now()/1000;if(!results[demo+i])results[demo+i]={dl:meanDl(8),lim:limitAt(now)}}
+function followAuto(){if(!auto||auto.demo!==demo)return;var j=state.job||{},lines=j.log||[],to=cur,last=DEMOS[demo].steps.length-1;
+ AUTOMAP[demo].forEach(function(p){lines.forEach(function(l){var m=/^\d\d:\d\d:\d\d (\S+)$/.exec(l);if(m&&p[0].test(m[1])&&p[1]>to)to=p[1]})});
+ if(j.name&&!j.running&&auto.seen)to=last;
+ for(var i=cur;i<to;i++)record(i);
+ if(to!==cur){cur=to;if(cur===last)auto=null}
+ if(j.running&&auto)auto.seen=1}
+$('pick').onclick=function(ev){var b=ev.target.closest('button');if(!b||busyRun)return;demo=b.dataset.demo;cur=0;results={};auto=null;drawAll()};
+document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){post(JSON.parse(b.dataset.act))}});
+document.querySelectorAll('[data-tap]').forEach(function(b){b.onclick=function(){post({name:'tap',button:b.dataset.tap})}});
+function shot(){$('screen').src='/api/shot?ts='+Date.now()}
+$('screen').onerror=function(){};setInterval(function(){if($('auto').checked&&!busyRun&&!(state.busy)&&!(state.job&&state.job.running))shot()},3000);shot();
+$('logBtn').onclick=function(){$('applog').textContent='reading ...';fetch('/api/applog').then(function(r){return r.text()}).then(function(t){$('applog').textContent=t})};
+$('status').onclick=function(){var d=$('details');d.style.display=d.style.display==='flex'?'none':'flex'};
+function chip(label,ok,warn){return '<span class="chip '+(ok?'ok':(warn?'warn':'bad'))+'">'+label+'</span>'}
+function drawChips(){var s=state.status||{};
+ var checks=[['core',s.core],['gNB',s.gnb],['radio',s.radio==='IN_SERVICE'],['phone',s.ping],['adb',s.adb],['M5',s.m5],['origin',s.origin]];
+ var down=checks.filter(function(c){return !c[1]}).map(function(c){return c[0]});if(isStale())down.push('rate sampler');
+ var st=$('status');
+ if(state.mock){st.className='chip warn';st.textContent='Mock mode'}else if(state.busy){st.className='chip warn';st.textContent='Working: '+state.busy}
+ else if(down.length){st.className='chip bad';st.textContent='Check: '+down.join(', ')}else{st.className='chip ok';st.textContent='Ready'}
+ $('details').innerHTML=checks.map(function(c){return chip(c[0]+' '+(c[1]?'ok':'no'),c[1])}).join('')+chip('ladder '+(s.ladder?'on':'off'),s.ladder,true)}
+function drawEvents(){$('events').innerHTML=events.slice(0,40).map(function(e){var d=new Date(e[1]*1000);return '<li><time>'+d.toTimeString().slice(0,8)+'</time>'+esc(e[2])+'</li>'}).join('');
+ var l=events.filter(function(e){return !/ \.\.\.$/.test(e[2])})[0];$('last').textContent=l?(new Date(l[1]*1000).toTimeString().slice(0,8)+'  '+l[2]):'\u00a0'}
+function drawChart(){var W=900,H=280,L=36,R=10,T=10,B=24,win=150;var end=samples.length?samples[samples.length-1][0]:Math.floor(Date.now()/1000),start=end-win;
+ var vis=samples.filter(function(s){return s[0]>=start}),mx=10,LM=state.limits||[];vis.forEach(function(s){mx=Math.max(mx,s[1],s[2])});LM.forEach(function(l){if(l[1]!=null)mx=Math.max(mx,l[1])});var ld=(state.load||{}).dl||0,cp=state.cap;mx=Math.max(mx,ld,cp||0);mx=Math.ceil(mx/5)*5;
+ function X(t){return L+(W-L-R)*(t-start)/win}function Y(v){return H-B-(H-T-B)*v/mx}
+ var g='';for(var y=0;y<=mx;y+=5)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+y+'</text>';
+ for(var s=0;s<=win;s+=30)g+='<text x="'+X(start+s)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+(s-win)+' s</text>';
+ var d=derived();if(d.boost&&d.boost+BOOST>start){var x1=Math.max(L,X(d.boost)),x2=Math.min(W-R,X(d.boost+BOOST));if(x2>x1)g+='<rect x="'+x1+'" y="'+T+'" width="'+(x2-x1)+'" height="'+(H-T-B)+'" fill="var(--dl)" opacity="0.12"/><text x="'+(x1+4)+'" y="'+(T+13)+'" font-size="12" fill="var(--dl)">boost</text>'}
+ function sm(i,n){var out=[];for(var k=0;k<samples.length;k++){if(samples[k][0]<start)continue;var a=0,c=0;for(var j=Math.max(0,k-n+1);j<=k;j++){a+=samples[j][i];c++}out.push([samples[k][0],a/c])}return out}
+ function pl(a,c,w,o){var p=a.map(function(s){return X(s[0])+','+Y(s[1])}).join(' ');return p?'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'" points="'+p+'"/>':''}
+ g+=pl(vis.map(function(s){return [s[0],s[1]]}),'var(--dl)',1.2,0.35)+pl(vis.map(function(s){return [s[0],s[2]]}),'var(--ul)',1.2,0.35)+pl(sm(1,5),'var(--dl)',3,1)+pl(sm(2,5),'var(--ul)',2.2,1);
+ /* the limit as a stepped line: it holds its value until the next change; none when the rule is removed */
+ var pts=[],v0=limitAt(start),prev=v0,seg=[];function flush(){if(seg.length>1)pts.push(seg);seg=[]}
+ if(v0!=null)seg.push([start,v0]);
+ LM.forEach(function(l){if(l[0]<=start||l[0]>end)return;if(prev!=null)seg.push([l[0],prev]);if(l[1]==null){flush()}else seg.push([l[0],l[1]]);prev=l[1]});
+ if(prev!=null)seg.push([end,prev]);flush();
+ pts.forEach(function(sg){g+='<polyline fill="none" stroke="var(--lim)" stroke-width="2.6" points="'+sg.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'"/>'});
+ if(LM.length)g+='<text x="'+(L+6)+'" y="'+(T+13)+'" font-size="12" fill="var(--lim)">limit in force</text>';
+ if(ld>0)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(ld)+'" y2="'+Y(ld)+'" stroke="var(--load)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(ld)-4)+'" text-anchor="end" font-size="12" fill="var(--load)">load</text>';
+ if(cp)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cp)+'" y2="'+Y(cp)+'" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(cp)-4)+'" text-anchor="end" font-size="12" fill="var(--ink)">cap</text>';
+ $('chart').innerHTML=g;var last=samples.slice(-10),ad=0,au=0;last.forEach(function(s){ad+=s[1];au+=s[2]});var st=isStale();$('nDl').firstChild.nodeValue=st?'--':(last.length?(ad/last.length).toFixed(1):'0.0');$('nUl').firstChild.nodeValue=st?'--':(last.length?(au/last.length).toFixed(1):'0.0')}
+function drawRest(){$('qers').textContent=state.qers||'No capture read yet.';
+ var lock=!!state.busy||busyRun||(state.job&&state.job.running);document.querySelectorAll('[data-act],[data-tap]').forEach(function(b){b.disabled=lock});
+ var n=$('nextBtn');if(n)n.disabled=!!state.busy||(state.job&&state.job.running)||busyRun;var a=$('autoBtn');if(a)a.disabled=lock;var s=$('stopBtn');if(s)s.disabled=!(state.job&&state.job.running);
+ var an=$('auton');if(an)an.textContent=state.job&&state.job.running?('Running: '+state.job.name+' ...'):''}
+function drawAll(){drawRail();drawStepbox();drawCard();drawRest()}
+var vo=0;function viewOnly(){if(!vo){vo=1;var b=document.createElement('div');b.id='viewonly';b.textContent='View only: the controls are disabled while the rig is used by another session.';b.style.cssText='position:sticky;top:0;z-index:99;background:#a65a00;color:#fff;padding:6px 12px;font:600 13px sans-serif';document.body.insertBefore(b,document.body.firstChild)}document.querySelectorAll('button,input,select,textarea').forEach(function(e){e.disabled=true})}
+function poll(){if(polling)return;polling=true;fetch('/api/state?since='+lastT+'&ev='+lastEv).then(function(r){return r.json()}).then(function(d){polling=false;if(d.view_only)viewOnly();var ob=state.boot;var oldLim=state.limits;state=d;if(ob&&ob!==d.boot){lastT=0;lastEv=0;samples=[];events=[]}
+ d.samples.forEach(function(s){samples.push(s);lastT=Math.max(lastT,s[0])});samples=samples.slice(-1800);
+ d.events.forEach(function(e){events.unshift(e);lastEv=Math.max(lastEv,e[0])});events=events.slice(0,200);
+ document.querySelectorAll('[data-newdemo]').forEach(function(b){b.hidden=(d.demos||[]).indexOf(b.dataset.newdemo)<0});followAuto();drawChips();drawChart();drawEvents();drawAll()}).catch(function(){polling=false;state={status:{}};drawChips()})}
+drawAll();setInterval(poll,1000);poll();
+</script></body></html>
