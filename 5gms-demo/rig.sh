@@ -146,21 +146,35 @@ bdt() {
 
 mark() { echo "$(date +%s),$1" >> $RUN/$(cat $RUN/label 2>/dev/null || echo current).events; echo "$(date +%T) $1"; }
 
+# RIG_LOADEMU_URL (for example http://localhost:8091/api): the downlink load comes from loademu-dashboard (profile tcp-serve on the UPF address, port 5003, the phone connects to it
+# as before) instead of rated-load.py; the uplink load always comes from rated-load.py
+loademu_dl() {   # <Mbit/s>: create or update the profile rig-dl-<rate>, set the target settings, apply it; the phone's connection is renewed by the caller
+  local r=$1 n=rig-dl-${1//./p} ue; ue=$(ue_ip); [ -n "$ue" ] || { echo "no UE address" >&2; return 1; }
+  curl -s -m 10 -X POST $RIG_LOADEMU_URL/settings -H 'content-type: application/json' -d "{\"target\":\"$ue\",\"bind\":\"$UPF\",\"target_port\":\"5003\",\"netns\":\"$NS\"}" > /dev/null &&
+  curl -s -m 10 -X POST $RIG_LOADEMU_URL/profiles -H 'content-type: application/json' -d "{\"name\":\"$n\",\"description\":\"5gms-demo downlink load\",\"protocol\":\"tcp-serve\",\"shape\":\"constant\",\"rate_mbit\":$r,\"port\":5003}" > /dev/null &&
+  curl -s -m 10 -X POST $RIG_LOADEMU_URL/apply -H 'content-type: application/json' -d "{\"profile\":\"$n\"}" > /dev/null
+}
+loademu_clear() { [ -n "$RIG_LOADEMU_URL" ] && curl -s -m 10 -X POST $RIG_LOADEMU_URL/clear > /dev/null; }
 # load <dl|ul|both> <Mbit/s> [seconds]: rated traffic through the phone's session; the server in the core namespace paces it, and a second call only changes the rate
 load() {
   if [ "$1" = off ]; then
-    echo 0 > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-off; return
+    echo 0 > $RUN/load.dl; echo 0 > $RUN/load.ul; loademu_clear; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-off; return
   fi
   if [ "$1" = stop ]; then   # also ends the server in the core namespace (it exits when load.dl says quit)
-    echo quit > $RUN/load.dl; echo 0 > $RUN/load.ul; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-stop; return
+    echo quit > $RUN/load.dl; echo 0 > $RUN/load.ul; loademu_clear; timeout 10 adb shell "pkill -f '[n]c $UPF 500[34]'" > /dev/null 2>&1; mark load-stop; return
   fi
   local d=$1 r=$2 secs=${3:-600}
+  client() { adb shell "ps -A -o ARGS | grep -q '[n]c $UPF $1'" || { adb shell "timeout $secs nc $UPF $1 $2" > /dev/null 2>&1 & }; }
+  if [ -n "$RIG_LOADEMU_URL" ] && [ "$d" = dl ]; then   # downlink only: loademu serves the load; with an uplink load rated-load.py serves both (it owns port 5003 too)
+    timeout 10 adb shell "pkill -f '[n]c $UPF 5003'" > /dev/null 2>&1   # a changed rate restarts the profile, so the phone's old connection ends
+    loademu_dl $r || return 1
+    sleep 1; client 5003 "> /dev/null"; echo $r > $RUN/load.dl; mark "load-$d-$r"; return
+  fi
   [ "$(cat $RUN/load.dl 2> /dev/null)" = quit ] && echo 0 > $RUN/load.dl   # a left-over quit from load stop would end the new server at once
   core ss -lnt 2> /dev/null | grep -q ':5003 ' && core ss -lnt 2> /dev/null | grep -q ':5004 ' || {
     setsid nohup sudo -n ip netns exec $NS python3 $D/rated-load.py $RUN > $RUN/rated.log 2>&1 < /dev/null & sleep 2
     core ss -lnt 2> /dev/null | grep -q ':5004 ' || { echo "rated-load.py did not start:"; tail -3 $RUN/rated.log; return 1; }
   }
-  client() { adb shell "ps -A -o ARGS | grep -q '[n]c $UPF $1'" || { adb shell "timeout $secs nc $UPF $1 $2" > /dev/null 2>&1 & }; }
   [ $d != ul ] && { echo $r > $RUN/load.dl; client 5003 "> /dev/null"; }
   [ $d != dl ] && { echo $r > $RUN/load.ul; client 5004 "< /dev/zero"; }
   mark "load-$d-$r"

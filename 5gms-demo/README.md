@@ -29,6 +29,9 @@ Defaults match a rig where the core runs in the namespace `core` with the tunnel
 | `RIG_TUN` | `ogstun` | tunnel interface of the UPF in that namespace |
 | `RIG_UPF_IP` | `10.45.0.1` | the address the phone reaches the AF, AS and load server on |
 | `RIG_LOAD_IP` | `10.45.0.99` | extra address for the load that a policy does not match |
+| `RIG_LOADEMU_URL` | none | API of a running loademu-dashboard (for example `http://localhost:8091/api`): the downlink load comes from it |
+
+**Load from loademu-dashboard.** With `RIG_LOADEMU_URL` set, `./rig.sh load dl <Mbit/s>` (and so the load of the Network Assistance and boost demos and the load page) creates the profile `rig-dl-<rate>` in loademu (`tcp-serve` on the UPF address, port 5003, constant rate), sets loademu's target settings (the phone's address, the UPF address as bind, the core namespace) and applies it; the phone connects to it as before. `load off` clears loademu. Uplink load, and downlink load together with uplink, still come from `rated-load.py`. The demo overwrites the target settings of that loademu, so do not share it with another test at the same time. Checked on 2026-11-30: 2.0 to 2.2 Mbit/s for 2, 4.2 for 4, 0 after off, and the boost demo passes with it.
 
 The ports are fixed: M5 on 7777, M4 on 8080, load on 5003 to 5005.
 
