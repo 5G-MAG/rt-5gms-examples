@@ -218,13 +218,20 @@ class TestRejected(Base):
         for t in ('', 'a;b', 'x\ny', '<script>', 'café', 'a,b', 'x' * 39 + '!', '$(id)', '`id`', '../x'): self.rejected({'name': 'mark', 'text': t})
         self.rejected({'name': 'mark'})
 
+    def test_bad_l4s_actions(self):
+        for pct in (-1, 101, 'x', None, [30]): self.rejected({'name': 'l4s_congest', 'pct': pct})
+        for secs in (0, 2, 31, 'x', None): self.rejected({'name': 'l4s_ce', 'secs': secs})
+        for secs in (0, 4, 601, 'x', None): self.rejected({'name': 'l4s_load', 'secs': secs})
+        self.rejected({'name': 'l4s_congest'}); self.rejected({'name': 'l4s_ce'})
+        for secs in (0, 4, 301, 'x', None): self.rejected({'name': 'qmp_answer', 'secs': secs})
+
     def test_bad_demo(self):
         for d in ('evil', '', None, 'Policy', ['policy'], 'newtier2', 'Boost', 'bdt', 'gbr'): self.rejected({'name': 'demo', 'demo': d})
         self.rejected({'name': 'demo'})
 
     def test_new_demos_listed_and_page_shows_them(self):
         # D3, D4, D5: accepted by name, announced in /api/state (the page shows their buttons only when the server lists them), and every name in the page is a name the server accepts
-        self.assertEqual(state()['demos'], ['policy', 'tiers', 'na', 'templates', 'newtier', 'boost'])
+        self.assertEqual(state()['demos'], ['policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s'])
         s, b = get('/'); page = b.decode()
         import re
         for name in re.findall(r'data-newdemo="(\w+)"', page): self.assertIn(name, state()['demos'])
@@ -293,6 +300,28 @@ class TestAccepted(Base):
 
     def test_mark(self):
         mark = last_ev(); self.accepted({'name': 'mark', 'text': 'Step 1_a-b'}); self.assertEqual(texts(mark), ['mark: Step 1_a-b'])
+
+    def test_l4s_congestion_report_and_ce_share(self):
+        mark = last_ev(); self.accepted({'name': 'l4s_congest', 'pct': 0}); self.accepted({'name': 'l4s_ce', 'secs': 10}); wait_idle()
+        self.assertIn('l4s ce 10 s: ok CE 0.0 800 0', texts(mark))
+        mark = last_ev(); self.accepted({'name': 'l4s_congest', 'pct': 30}); self.accepted({'name': 'l4s_ce', 'secs': 12}); wait_idle()
+        self.assertIn('simulated congestion report 30 %: ok', texts(mark)); self.assertIn('l4s ce 12 s: ok CE 30.0 800 240', texts(mark))
+        mark = last_ev(); self.accepted({'name': 'l4s_load', 'secs': 30}); wait_idle()
+        self.assertIn('ECN-capable load to the phone for 30 s', texts(mark))
+        self.accepted({'name': 'l4s_congest', 'pct': 0}); wait_idle()
+
+    def test_qos_monitoring_stand_in_answer(self):
+        mark = last_ev(); self.accepted({'name': 'qmp_answer', 'secs': 30}); wait_idle()
+        self.assertIn('simulated gNB answer to the QoS monitoring probes for 30 s', texts(mark))
+        qm = state()['qm']; self.assertEqual(qm['rt'], 10); self.assertFalse(qm['failure'])
+
+    def test_l4s_marking_follows_premium_policy(self):
+        self.accepted({'name': 'play', 'point': 'Standard'}); self.accepted({'name': 'tap', 'button': 'Activate'}); wait_idle()
+        self.assertFalse(state()['l4s'])
+        self.accepted({'name': 'point', 'point': 'Premium'}); self.accepted({'name': 'tap', 'button': 'Activate'}); wait_idle()
+        self.assertTrue(state()['l4s'])
+        self.accepted({'name': 'tap', 'button': 'Deactivate'}); wait_idle()
+        self.assertFalse(state()['l4s'])
 
     def test_pfcp_and_qers(self):
         mark = last_ev(); self.accepted({'name': 'pfcp'}); wait_idle(); self.assertTrue(any(x.startswith('PFCP capture') and x.endswith(': mock') for x in texts(mark)), texts(mark))

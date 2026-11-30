@@ -8,7 +8,7 @@ import argparse, ast, collections, glob, http.server, json, os, queue, random, r
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); RUN = os.environ.get('DASH_RUN', R + '/run'); RIG = R + '/rig.sh'   # DASH_RUN: the tests use their own folder
 ROLE = 'demo'; PFX = 'dash'   # set in main(); PFX names the files of this role in run/
-LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers')
+LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer')
 def first_device():
     try: o = subprocess.run(['adb', 'devices'], capture_output=True, text=True, timeout=10).stdout.split('\n')[1:]
     except (OSError, subprocess.SubprocessError): return ''
@@ -19,11 +19,11 @@ BUTTONS = ('Operation points', 'Background transfer', 'Activate', 'Deactivate', 
 POINTS = ('Standard', 'Premium')
 TARGETS = 'Standard=3 Mbps/1 Mbps;Premium=8 Mbps/1 Mbps'
 VIEW_ONLY = False
-DEMOS = ('policy', 'tiers', 'na', 'templates', 'newtier', 'boost')   # the last three (D3, D4, D5) are scripted in rig.sh, not run on the rig yet
+DEMOS = ('policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s')   # the last three (D3, D4, D5) are scripted in rig.sh, not run on the rig yet
 LOCK = threading.Lock()
 S = {'samples': collections.deque(maxlen=1800), 'events': collections.deque(maxlen=300), 'load': {'dl': 0.0, 'ul': 0.0}, 'cap': None, 'status': {}, 'busy': '',
      'job': {'name': '', 'running': False, 'rc': None, 'log': []}, 'limits': [], 'seq': 0, 'mock': False, 'qers': '', 'pcap': '', 'stop': False, 'pending': 0, 'boot': int(time.time()),
-     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0}}
+     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None}
 JOBQ = queue.Queue(); ACT = threading.Lock(); ADB = threading.Lock()
 
 def env():
@@ -115,6 +115,34 @@ def parse_qers(text, now):
             if not out or out[-1][1] is not None: out.append([cur, None])
     return out
 
+def qm_last(path):
+    # the last QoS Monitoring Report of the Session Report Requests of a PFCP capture (TS 29.244 clause 8.2.171): the measurement flags octet, then DL, UL and RT delay in ms; bit 4 is a failure
+    try: d = open(path, 'rb').read()
+    except OSError: return None
+    def ies(b):
+        i = 0
+        while i + 4 <= len(b):
+            t, l = struct.unpack('>HH', b[i:i + 4]); yield t, b[i + 4:i + 4 + l]; i += 4 + l
+    off, out = 24, None
+    while off + 16 <= len(d):
+        ts, _, cl, _ = struct.unpack('<IIII', d[off:off + 16]); p = d[off + 16:off + 16 + cl]; off += 16 + cl
+        if len(p) < 48 or p[20] >> 4 != 4: continue   # cooked capture (SLL2): the IPv4 header follows 20 octets
+        u = p[20 + (p[20] & 15) * 4:]
+        if len(u) < 12 or 8805 not in struct.unpack('>HH', u[:4]): continue
+        pf = u[8:]; hl = 16 if pf[0] & 1 else 8
+        if pf[1] != 56: continue
+        for t, v in ies(pf[hl:]):
+            if t != 214: continue
+            for x, y in ies(v):
+                if x != 247: continue
+                m = dict(ies(y)); b = m.get(248, b'')
+                if not b: continue
+                r = {'t': ts, 'failure': bool(b[0] & 8)}; pos = 1
+                for bit, k in ((1, 'dl'), (2, 'ul'), (4, 'rt')):
+                    if b[0] & bit and pos + 4 <= len(b): r[k] = struct.unpack('>I', b[pos:pos + 4])[0]; pos += 4
+                out = r
+    return out
+
 def limits_real():
     # a rolling PFCP capture in the core namespace (packet-buffered, ends by itself after 10 min), read every 2 s; a new file keeps the state of the old one
     f = None; started = 0; base = []
@@ -130,6 +158,10 @@ def limits_real():
             p = subprocess.run([sys.executable, '-I', QERPY, f], capture_output=True, text=True, timeout=15)
             steps = [x for x in parse_qers(p.stdout, time.time()) if x[0] >= started - 1]
             with LOCK: S['limits'] = (base + steps)[-200:]
+            q = subprocess.run([sys.executable, '-I', os.path.join(R, 'l4s', 'pfcp_probe.py'), f], capture_output=True, text=True, timeout=15)   # the QER Indications: EML4S is the ECN marking for L4S
+            qs = [l for l in q.stdout.splitlines() if re.match(r'\s+(Create|Update)QER ', l)]
+            with LOCK: S['l4s'] = ('EML4S' in qs[-1]) if qs else None
+            with LOCK: S['qm'] = qm_last(f)
         except (subprocess.TimeoutExpired, OSError): pass
         for _ in range(2):
             if S['stop']: return
@@ -201,6 +233,18 @@ def run_rig_action(args, extra=None, timeout=120, after=None):
         if after and r[0] == 0: after()   # the state shown follows only what worked
         return 'ok' if r[0] == 0 else 'rc %d %s' % (r[0], r[1][-200:])
     return fn
+
+def run_rig_value(args, timeout=120, mock=None):
+    # like run_rig_action, but the last output line of rig.sh goes into the event ("ok CE 29.3 3534 1036"): the page reads the CE share from it
+    def fn():
+        if S['mock']: time.sleep(0.4); return 'ok ' + mock() if mock else 'ok'
+        r = rig(args, None, timeout)
+        return ('ok ' + (r[1].strip().splitlines() or [''])[-1]) if r[0] == 0 else 'rc %d %s' % (r[0], r[1][-200:])
+    return fn
+
+def mock_ce():
+    c = S['m']['cong']
+    return 'CE %.1f 800 %d' % (c, int(8 * c))
 
 def mock_tap(button):
     m = S['m']
@@ -315,6 +359,22 @@ def act(d):
         t = str(d.get('text', ''))[:40]; assert re.fullmatch(r'[A-Za-z0-9 _-]+', t); event('mark: ' + t); return True, 'marked'
     if n == 'demo':
         assert d.get('demo') in DEMOS; return start_demo(d['demo'])
+    if n == 'l4s_congest':   # a stand-in for the congestion report of a gNB: say so on the page
+        pct = num(d, 'pct', 0, 100)
+        def after(): S['m']['cong'] = pct
+        return enqueue('simulated congestion report %g %%' % pct, run_rig_action(['l4s', 'congest', '%g' % pct], after=after))
+    if n == 'l4s_ce':
+        secs = int(num(d, 'secs', 3, 30)); return enqueue('l4s ce %d s' % secs, run_rig_value(['l4s', 'ce', str(secs)], timeout=secs + 40, mock=mock_ce))
+    if n == 'qmp_answer':   # a stand-in for the answer of a gNB to the QoS monitoring probes of the UPF
+        secs = int(num(d, 'secs', 5, 300))
+        if S['mock']:
+            with LOCK: S['qm'] = {'t': time.time(), 'failure': False, 'rt': 10}
+        else: subprocess.Popen([RIG, 'l4s', 'qmp', str(secs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+        event('simulated gNB answer to the QoS monitoring probes for %d s' % secs); return True, 'started'
+    if n == 'l4s_load':   # ECN-capable traffic to the phone, in the background
+        secs = int(num(d, 'secs', 5, 600))
+        if not S['mock']: subprocess.Popen([RIG, 'l4s', 'load', str(secs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+        event('ECN-capable load to the phone for %d s' % secs); return True, 'started'
     if n == 'abort': return abort_demo()
     if n == 'pfcp':
         f = '%s/dash-%d.pcap' % (RUN, time.time()); S['pcap'] = f
@@ -366,7 +426,7 @@ class H(http.server.BaseHTTPRequestHandler):
             with LOCK:
                 d = {'now': int(time.time()), 'mock': S['mock'], 'samples': [s for s in S['samples'] if s[0] > since][-1800:], 'events': [e for e in S['events'] if e[0] > ev],
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
-                     'qers': S['qers'], 'limits': S['limits'][-60:], 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS)}
+                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS)}
             return self.send(200, json.dumps(d))
         if VIEW_ONLY and u in ('/api/shot', '/api/applog'): return self.send(403, 'view only', 'text/plain')
         if ROLE == 'load' and u in ('/api/shot', '/api/applog'): return self.send(404, 'not found', 'text/plain')

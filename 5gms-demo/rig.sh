@@ -9,7 +9,7 @@
 # needs the sudo -n rules of rate.sh (ip netns exec core) and tc. Nothing here restarts the core, the gNB or the 5GMS stack, and the demos need the ladder flag file.
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)   # this folder (the scripts); R is the rig folder with log/real5gms.session and the flag files (ladder, policy-text), RIG_DIR
 [ -f "${RIG_ENV:-$D/rig.env}" ] && . "${RIG_ENV:-$D/rig.env}"   # see rig.env.example
-R=${RIG_DIR:-$D}; export RIG_DIR=$R; RUN=$D/run; mkdir -p $RUN
+R=${RIG_DIR:-$D}; export RIG_DIR=$R RIG_DEMO_DIR=$D; RUN=$D/run; mkdir -p $RUN
 NS=${RIG_NETNS:-core}; TUN=${RIG_TUN:-ogstun}; UPF=${RIG_UPF_IP:-10.45.0.1}; LOADIP=${RIG_LOAD_IP:-10.45.0.99}   # core namespace, its tunnel interface, the UPF address the phone reaches, the address of the unmatched load
 export RIG_NETNS=$NS RIG_TUN=$TUN RIG_UPF_IP=$UPF RIG_LOAD_IP=$LOADIP
 [ -n "$ANDROID_SERIAL" ] || ANDROID_SERIAL=$(adb devices 2> /dev/null | awk 'NR>1 && $2=="device" {print $1; exit}'); export ANDROID_SERIAL
@@ -34,7 +34,7 @@ check() {
   adb get-state 2>/dev/null | grep -q device && ok "phone ($ANDROID_SERIAL)" "on adb" || ok "phone ($ANDROID_SERIAL)" "NOT on adb"
   [ -s $R/log/real5gms.session ] && ok "5GMS session id" "$(cat $R/log/real5gms.session)" || ok "5GMS session id" "missing (5gms-real.sh not run)"
   for p in 7777 8080; do core ss -lnt 2>/dev/null | grep -q ":$p " && ok "listener :$p" up || ok "listener :$p" "NOT listening"; done
-  flags=; for f in specmode ladder ladder.off bdt l4s; do [ -e $R/$f ] && flags="$flags $f"; done; ok "flag files" "${flags:- none}"
+  flags=; for f in specmode ladder ladder.off bdt l4s qosmon; do [ -e $R/$f ] && flags="$flags $f"; done; ok "flag files" "${flags:- none}"
   [ -e $R/ladder ] && ok "demo mode" "ladder (Standard 3, Premium 8 Mbit/s)" || ok "demo mode" "NOT ladder: the demos need the flag file ladder"
   core tc qdisc show dev $TUN 2>/dev/null | head -1 | sed "s/^/qdisc on $TUN                /"
 }
@@ -354,9 +354,88 @@ demo_boost() {
   plot $label; exit $rc
 }
 
+# ---- Improved QoS, L4S: the UPF ECN-marks CE on the share of ECN-capable downlink packets that the NG-RAN reports as congestion. OCUDU sends no such report, so `l4s congest`
+# sends the UL PDU SESSION INFORMATION frame of a gNB (a stand-in: say so). The marking in the UPF is real. Needs the flag file l4s and a stack started with it, so that the
+# Policy Templates carry l4SEnablementPreference.
+#   l4s probe [pfcp pcap]       TEID and QFI of the L4S QER (EML4S) from a PFCP capture that covers the Activate
+#   l4s congest <percent>       the stand-in congestion report, 0 ends it (the UPF keeps the last value)
+#   l4s ce <seconds>            CE share of the ECN-capable downlink packets on N3, measured with a capture: prints "CE <share %> <ECN-capable> <CE>"
+#   l4s qmp <seconds>           the stand-in answer of a gNB to the QoS monitoring probes of the UPF (simulated gNB delay 4 ms down, 6 ms up)
+#   l4s load <seconds>          ECN-capable TCP segments from the UPF address to the phone (the filter of the PCC rule is tcp from the UPF address to the UE)
+L4S=$D/l4s; N3IF=${RIG_N3_IF:-veth-core}; N3UPF=${RIG_N3_UPF:-10.200.0.2}; N3GNB=${RIG_N3_GNB:-10.200.0.1}; UEPFX=${RIG_UE_PREFIX:-10.45.}
+ue_ip() { adb shell ip -4 addr 2> /dev/null | grep -o "inet ${UEPFX//./\\.}[0-9.]*" | head -1 | cut -d' ' -f2; }
+l4s_probe() {
+  local f=${1:-${L4S_PFCP:-$(ls -t $RUN/*.pcap 2> /dev/null | grep -v "/ce-" | head -1)}}; [ -s "$f" ] || { echo "no PFCP capture in $RUN" >&2; return 1; }   # L4S_PFCP: the capture of this demo; ce-*.pcap are N3 captures
+  python3 -I $L4S/pfcp_probe.py "$f" 2> /dev/null | python3 -I -c '
+import re, sys
+qfi = teid = out = None
+for l in sys.stdin:
+    m = re.search(r"qfi=(\d+).*EML4S", l)
+    if m: qfi, teid = m.group(1), None
+    m = re.search(r"F-TEID (0x[0-9a-f]+)", l)
+    if m and qfi and teid is None: teid = m.group(1); out = (teid, qfi)
+if out: print(*out)
+else: sys.exit(1)'
+}
+l4s_congest() {
+  local pct=${1:?percent} rep=${2:-0} te qf; read -r te qf < <(l4s_probe) || true
+  [ -n "$te" ] || { echo "no L4S QER with a UPF TEID in the PFCP captures (is the flag file l4s set, the stack restarted, and the policy active?)" >&2; return 1; }
+  python3 -I $L4S/gtpu_congestion.py --teid $te --qfi $qf --dl $pct --target $N3UPF:2152 --bind $N3GNB --i-know-this-touches-the-rig $([ "$rep" -gt 0 ] && echo --repeat-for $rep --interval 2)
+  mark "congestion-$pct"
+}
+l4s_ce() {
+  local s=${1:-10} f=$RUN/ce-$(date +%H%M%S).pcap
+  core tcpdump -U -i $N3IF -s 200 -G $s -W 1 -w $f udp port 2152 > /dev/null 2>&1
+  python3 -I $L4S/ecn_share.py $f --ue-prefix $UEPFX | python3 -I -c '
+import re, sys
+for l in sys.stdin:
+    m = re.match(r"TOTAL dl pkts \d+, ECN-capable (\d+), CE (\d+), CE share ([\d.]+)%", l)
+    if m: print("CE", m.group(3), m.group(1), m.group(2)); break
+else: print("CE -- 0 0")'
+}
+l4s_load() {
+  local ue=$(ue_ip); [ -n "$ue" ] || { echo "no UE address" >&2; return 1; }
+  core python3 -I $L4S/ect_sender.py --proto tcp --src $UPF --target $ue:5005 --rate ${L4SRATE:-2} --seconds ${1:-60} --i-know-this-touches-the-rig
+}
+# a new PDU session: an earlier Network Assistance or Dynamic Policy session of the app stays on the old one (force-stopping the app does not end it) and, with the same filter and
+# a lower precedence value, would take the traffic away from the rule of the next demo
+reattach_phone() { adb shell cmd connectivity airplane-mode enable; sleep 4; adb shell cmd connectivity airplane-mode disable; sleep 45; phone_ready; }
+l4s_teid() {   # the UPF Local F-TEID of the newest PFCP capture that has one
+  local f te; for f in ${L4S_PFCP:+$L4S_PFCP} $(ls -t $RUN/*.pcap 2> /dev/null | grep -v '/ce-\|qmp'); do
+    te=$(python3 -I $L4S/pfcp_probe.py "$f" 2> /dev/null | grep -o 'F-TEID 0x[0-9a-f]*' | tail -1 | cut -d' ' -f2); [ -n "$te" ] && { echo $te; return 0; }
+  done; return 1
+}
+# the stand-in answer of a gNB to the QoS monitoring probes of the UPF (OCUDU unpacks the probe but sends no answer): the template must ask for QoS monitoring (flag file qosmon)
+l4s_qmp() {
+  local te; te=$(l4s_teid) || { echo "no UPF TEID in the PFCP captures" >&2; return 1; }
+  core python3 -I $L4S/qmp_responder.py --teid $te --iface $N3IF --upf $N3UPF --gnb $N3GNB --seconds ${1:-30} --i-know-this-touches-the-rig | tail -1
+}
+l4s_cmd() { case "$1" in probe) l4s_probe "$2";; congest) l4s_congest "$2" "$3";; qmp) l4s_qmp "$2";; ce) l4s_ce "$2";; load) l4s_load "$2";; *) echo "l4s probe [pcap] | congest <percent> [repeat s] | ce <seconds> | load <seconds>"; return 1;; esac; }
+
+# Improved QoS demo: Premium with L4S, ECN-capable traffic to the phone, then the stand-in congestion report. Prints the CE share before, during and after.
+demo_l4s() {
+  need_ladder; [ -e $R/l4s ] || { echo "flag file l4s missing: the Policy Templates have no l4SEnablementPreference (touch $R/l4s, restart the stack)"; exit 1; }
+  local label=l4s-$(date +%H%M) B LP; B=$RUN/$label; start_run $label; pfcp 400 $B.pcap; export L4S_PFCP=$B.pcap; sleep 2
+  mark reattach; reattach_phone || exit 1
+  mark base; TARGET_DL="8 Mbps" play Premium; nap 20
+  press points "Operation points" 5
+  press activate "Activate" 15
+  l4s_load 80 > $B.sender.log 2>&1 & LP=$!
+  nap 3; mark ce-before; l4s_ce 10 | tee $B.ce-before
+  l4s_congest 30; nap 2; l4s_ce 12 | tee $B.ce-during
+  l4s_congest 0; nap 2; l4s_ce 10 | tee $B.ce-after
+  mark qmp; l4s_qmp 25 | tee $B.qmp
+  wait $LP 2> /dev/null
+  press deactivate "Deactivate" 10
+  sleep 3; qer $B.pcap > $B.qers 2>&1; l4s_probe $B.pcap > $B.l4s 2>&1
+  echo "the congestion report is a stand-in for a gNB (OCUDU sends none); the ECN marking in the UPF is real"
+  plot $label
+}
+
 case "$1" in
   check) check;; play) play "$2";; tap) $D/tap-text.sh "$2";; templates) templates;; template) template "$2" "$3";; template-gbr) template_gbr "${@:2}";; template-rm) template_rm "${@:2}";; bdt) bdt "${@:2}";;
   load) load "$2" "$3" "$4";; cap) cap "$2";; mark) mark "$2";; watch) watch "$2";; plot) plot "$2";; shot) shot "$2";; point) point "$2";; pfcp) pfcp "$2" "$3";; qer) qer "$2";;
-  demo) phone_ready || exit 1; if declare -F demo_$2 > /dev/null; then demo_$2; else echo "demo policy | demo tiers | demo na | demo templates | demo newtier | demo boost"; exit 1; fi;;
+  l4s) l4s_cmd "${@:2}";;
+  demo) phone_ready || exit 1; if declare -F demo_$2 > /dev/null; then demo_$2; else echo "demo policy | demo tiers | demo na | demo templates | demo newtier | demo boost | demo l4s"; exit 1; fi;;
   *) sed -n 2,8p $0;;
 esac

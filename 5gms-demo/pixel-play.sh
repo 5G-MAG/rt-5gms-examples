@@ -1,6 +1,6 @@
 #!/bin/bash
 # starts the sample application on the Pixel against the real 5GMS side (session id from log/real5gms.session) and presses Play
-D=$(cd "$(dirname "$0")" && pwd); R=${RIG_DIR:-$D}   # ANDROID_SERIAL and RIG_DIR come from rig.sh or the environment
+D=${RIG_DEMO_DIR:-$(cd "$(dirname "$0")" && pwd)}; R=${RIG_DIR:-$D}   # rig.sh runs this file through process substitution, so it passes its own folder   # ANDROID_SERIAL and RIG_DIR come from rig.sh or the environment
 ID=$(cat $R/log/real5gms.session)
 B=http://${RIG_UPF_IP:-10.45.0.1}:8080/m4d/provisioning-session-$ID
 DASHEP='{"locator":"'$B'/manifest.mpd","contentType":"application/dash+xml","profiles":["urn:mpeg:dash:profile:isoff-live:2011"]}'

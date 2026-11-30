@@ -48,7 +48,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:14px;m
 </style></head><body>
 <header>
   <h1>5GMS Demo</h1>
-  <div class="seg" id="pick"><button data-demo="dq">Dynamic QoS Policy</button><button data-demo="na">Network Assistance</button></div>
+  <div class="seg" id="pick"><button data-demo="dq">Dynamic QoS Policy</button><button data-demo="na">Network Assistance</button><button data-demo="iq">Improved QoS</button></div>
   <span><a class="btn" href="http://127.0.0.1:8191/" target="_blank" rel="noopener">Load emulator</a> <span class="chip" id="status" title="Show the checks">...</span></span>
 </header>
 <div id="details"></div>
@@ -93,6 +93,14 @@ var DEMOS={
   {t:'Premium',r:'limit 8',say:'Switch the tier and activate again. The same rule is replaced.',exp:'The limit steps to 8 Mbit/s. The video climbs back, 5 to 6 Mbit/s.',acts:[{name:'point',point:'Premium'},{name:'tap',button:'Activate'}],settle:35,tier:'Premium'},
   {t:'Stop',r:'rule removed',say:'Deactivate destroys the policy instance.',exp:'The limit line ends. The video is free again.',acts:[{name:'tap',button:'Deactivate'}],settle:15,tier:'none'},
   {t:'Summary',r:'',sum:true}]},
+ iq:{auto:'l4s',iq:true,steps:[
+  {t:'Premium + L4S',r:'policy on',say:'Launch with Premium and activate. The Policy Template asks for L4S, so the rule in the UPF carries the ECN marking indication.',exp:'The card shows L4S marking on (read from the PFCP QER). The limit steps to 8 Mbit/s.',acts:[{name:'play',point:'Premium'},{name:'tap',button:'Operation points'},{name:'tap',button:'Activate'}],settle:20,tier:'Premium'},
+  {t:'Baseline',r:'no congestion',say:'ECN-capable traffic goes to the phone. No congestion is reported.',exp:'About 0 % of the ECN-capable packets are marked CE.',acts:[{name:'l4s_load',secs:200},{name:'l4s_ce',secs:10}],settle:1,ce:true},
+  {t:'Congestion',r:'simulated 30 %',say:'A stand-in sends the congestion report that a gNB would send (OCUDU sends none), 30 % downlink. The ECN marking in the UPF is real.',exp:'About 30 % of the ECN-capable packets are marked CE.',acts:[{name:'l4s_congest',pct:30},{name:'l4s_ce',secs:12}],settle:1,ce:true},
+  {t:'Cleared',r:'report 0 %',say:'The stand-in reports 0 %.',exp:'The marking stops: about 0 % CE.',acts:[{name:'l4s_congest',pct:0},{name:'l4s_ce',secs:10}],settle:1,ce:true},
+  {t:'QoS monitoring',r:'simulated answer',say:'The template also asks for QoS monitoring of the round-trip delay, every 5 s. The UPF sends a probe; OCUDU unpacks it but sends no answer, so a stand-in answers like a gNB (4 ms down, 6 ms up simulated).',exp:'Before the answer the card says measurement failed. Then it shows the round-trip delay, 10 ms here, every 5 s.',acts:[{name:'qmp_answer',secs:40}],settle:14,qm:true},
+  {t:'Stop',r:'rule removed',say:'Deactivate destroys the policy instance.',exp:'The limit line ends.',acts:[{name:'tap',button:'Deactivate'}],settle:15,tier:'none'},
+  {t:'Summary',r:'',sum:true}]},
  na:{auto:'na',steps:[
   {t:'Ask',r:'recommendation',say:'Launch with Premium at a 3 Mbit/s target, activate, then ask the network for a bit rate.',exp:'The answer holds a minimum and a maximum. The player caps its video at the maximum.',acts:[{name:'play',point:'Premium',plain:true},{name:'tap',button:'Operation points'},{name:'tap',button:'Activate'},{name:'tap',button:'Bit rate'}],settle:40,tier:'Premium',ceil:true},
   {t:'Congest',r:'load on',say:'Competing traffic shares the 3 Mbit/s. Start the load on the load emulator page (about 2 Mbit/s downlink), then press Next.',exp:'The load line appears. The video rate falls and may stall.',acts:[],settle:25,manual:true},
@@ -110,21 +118,23 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function waitIdle(){return new Promise(function(res){var n=0;(function chk(){fetch('/api/state?since=999999999999&ev=999999999').then(function(r){return r.json()}).then(function(d){if(d.busy===''&&!(d.job&&d.job.running)){n++;if(n>=2)return res()}else n=0;setTimeout(chk,500)}).catch(function(){setTimeout(chk,1000)})})()})}
 /* the limit in force (measured through PFCP), the last value at time t */
 function limitAt(t){var L=state.limits||[],v=null;for(var i=0;i<L.length;i++){if(L[i][0]<=t)v=L[i][1];else break}return v}
+/* the CE share of the last l4s ce measurement since t (events are newest first) */
+function lastCe(since){for(var i=0;i<events.length;i++){var e=events[i],m=/^l4s ce \d+ s: ok CE (\S+) (\d+) (\d+)/.exec(e[2]);if(m&&e[1]>=since-1)return {share:m[1],cap:+m[2],ce:+m[3]}}return null}
 function meanDl(n){var l=samples.slice(-n),a=0;l.forEach(function(s){a+=s[1]});return l.length?a/l.length:0}
 function fmt(v,d){return v==null?'--':v.toFixed(d==null?1:d)}
 /* the step rail, the step box and the card */
 function drawRail(){var S=DEMOS[demo].steps;$('rail').innerHTML=S.map(function(s,i){var r=results[demo+i],cls='step'+(i===cur?' now':'')+(r?' done':'');
- var sm=r&&r.dl!=null?(fmt(r.dl)+' Mbit/s'+(r.lim!=null?', limit '+fmt(r.lim,0):'')):s.r;return '<div class="'+cls+'"><b>'+(i+1)+' '+esc(s.t)+'</b><small>'+esc(sm)+'</small></div>'}).join('');
+ var sm=r&&r.dl!=null?(fmt(r.dl)+' Mbit/s'+(r.lim!=null?', limit '+fmt(r.lim,0):'')+(r.ce?', CE '+r.ce.share+' %':'')+(r.qm?', '+qmText(r.qm):'')):s.r;return '<div class="'+cls+'"><b>'+(i+1)+' '+esc(s.t)+'</b><small>'+esc(sm)+'</small></div>'}).join('');
  document.querySelectorAll('#pick button').forEach(function(b){b.classList.toggle('on',b.dataset.demo===demo)})}
 function drawStepbox(){var S=DEMOS[demo].steps,s=S[cur],h='';
- if(s.sum){h='<h3>Summary</h3><table><tr><th>Step</th><th>Limit</th><th>Mean downlink</th></tr>'+S.filter(function(x){return !x.sum}).map(function(x,i){var r=results[demo+i];return '<tr><td>'+(i+1)+' '+esc(x.t)+'</td><td>'+(r?fmt(r.lim,0)+' Mbit/s':'')+'</td><td>'+(r?fmt(r.dl)+' Mbit/s':'')+'</td></tr>'}).join('')+'</table><div class="sub" style="margin-top:6px">Limit: measured on PFCP when the step ended. Mean: the last 8 s at the UPF.</div><div class="row"><button id="resetBtn" class="main">Start again</button></div>';}
+ if(s.sum){h='<h3>Summary</h3><table><tr><th>Step</th><th>Limit</th><th>Mean downlink</th>'+(DEMOS[demo].iq?'<th>CE share</th>':'')+'</tr>'+S.filter(function(x){return !x.sum}).map(function(x,i){var r=results[demo+i];return '<tr><td>'+(i+1)+' '+esc(x.t)+'</td><td>'+(r?fmt(r.lim,0)+' Mbit/s':'')+'</td><td>'+(r?fmt(r.dl)+' Mbit/s':'')+'</td>'+(DEMOS[demo].iq?'<td>'+(r&&r.ce?r.ce.share+' % of '+r.ce.cap+' packets':'')+'</td>':'')+'</tr>'}).join('')+'</table><div class="sub" style="margin-top:6px">Limit: measured on PFCP when the step ended. Mean: the last 8 s at the UPF.'+(DEMOS[demo].iq?' CE share: ECN-capable downlink packets marked CE by the UPF, measured on N3. The congestion report is simulated: OCUDU sends none. This does not show that a real gNB reports congestion or that an L4S sender slows down on CE.':'')+'</div><div class="row"><button id="resetBtn" class="main">Start again</button></div>';}
  else{h='<h2>Step '+(cur+1)+' of '+(S.length-1)+'</h2><h3>'+esc(s.t)+'</h3><p>'+esc(s.say)+'</p><p class="sub">Expect: '+esc(s.exp)+'</p><div class="row"><button class="main" id="nextBtn">'+(busyRun?'Working ...':'Next')+'</button><button id="autoBtn">Auto-run all</button><button class="danger" id="stopBtn">Stop</button><button id="resetBtn">Reset</button></div><div class="sub" id="auton"></div>';}
  if($('stepbox').dataset.k!==demo+cur+(busyRun?'b':'')+(state.job&&state.job.running?'j':'')){$('stepbox').innerHTML=h;$('stepbox').dataset.k=demo+cur+(busyRun?'b':'')+(state.job&&state.job.running?'j':'');wireBox()}}
 function wireBox(){var n=$('nextBtn'),a=$('autoBtn'),s=$('stopBtn'),r=$('resetBtn');
  if(n)n.onclick=runStep;if(a)a.onclick=function(){post({name:'demo',demo:DEMOS[demo].auto});auto={demo:demo,seen:0}};if(s)s.onclick=function(){post({name:'abort'});auto=null};if(r)r.onclick=function(){results={};cur=0;busyRun=false;auto=null;drawAll()}}
-function runStep(){var s=DEMOS[demo].steps[cur];if(busyRun||s.sum)return;busyRun=true;drawAll();
+function runStep(){var s=DEMOS[demo].steps[cur];if(busyRun||s.sum)return;busyRun=true;drawAll();var t0=Math.floor(Date.now()/1000);
  var p=Promise.resolve();s.acts.forEach(function(a){p=p.then(function(){return post(a)})});
- p.then(function(){return waitIdle()}).then(function(){return sleep(s.settle*1000)}).then(function(){var now=Date.now()/1000;results[demo+cur]={dl:meanDl(8),lim:limitAt(now)};if(s.ceil)readCeiling();busyRun=false;cur=Math.min(cur+1,DEMOS[demo].steps.length-1);drawAll()})}
+ p.then(function(){return waitIdle()}).then(function(){return sleep(s.settle*1000)}).then(function(){var now=Date.now()/1000;results[demo+cur]={dl:meanDl(8),lim:limitAt(now),ce:s.ce?lastCe(t0):null,qm:s.qm?state.qm:null};if(s.ceil)readCeiling();busyRun=false;cur=Math.min(cur+1,DEMOS[demo].steps.length-1);drawAll()})}
 /* the player ceiling: the last "video bit rate limited to N bit/s" of the app log */
 function readCeiling(){fetch('/api/applog').then(function(r){return r.text()}).then(function(t){var m,v=null,seen=false,re=/limited to (\d+) bit\/s|no longer limited/g;while((m=re.exec(t))){seen=true;v=m[1]?+m[1]/1e6:null}if(seen){ceiling=v;ceilAt=Date.now()/1000}})}   /* the last of the two lines wins: a ceiling, or none */
 /* what the page knows from the events: tier, policy on or off, boost start */
@@ -134,6 +144,8 @@ function derived(){var tier='--',on=false,boost=0,app=false;for(var i=events.len
   if(/^tap Activate: ok/.test(x))on=true;if(/^tap Deactivate: ok/.test(x)){on=false;boost=0}
   if(/^tap Delivery boost: ok/.test(x))boost=t;if(/^close the app: closed/.test(x)){on=false;app=false;boost=0}}
  return {tier:tier,on:on,boost:boost,app:app}}
+function qmText(q){if(!q)return '--';if(q.failure)return 'measurement failed';return q.rt!=null?('round trip '+q.rt+' ms'):'--'}
+function cong(){for(var i=0;i<events.length;i++){var m=/^simulated congestion report (\S+) %: ok/.exec(events[i][2]);if(m)return m[1]==='0'?'0 %':m[1]+' % (simulated)'}return 'none'}
 function drawCard(){var d=derived(),now=Math.floor(Date.now()/1000),lim=state.limits&&state.limits.length?state.limits[state.limits.length-1][1]:null,ld=state.load||{},cp=state.cap,left=d.boost?Math.max(0,BOOST-(now-d.boost)):0;
  var src=state.mock?'mock':'measured in the core (PFCP), not a 3GPP provider API';
  $('card').innerHTML='<h2>Network</h2>'
@@ -142,10 +154,12 @@ function drawCard(){var d=derived(),now=Math.floor(Date.now()/1000),lim=state.li
  +'<div><span>Boost</span><b>'+(left>0?'on, '+Math.ceil(left)+' s left':'off')+'<small>20 s, AF setting</small></b></div>'
  +'<div><span>Player ceiling</span><b>'+(ceiling==null?'--':fmt(ceiling)+' Mbit/s')+'<small>app log: reply to the M5 request</small></b></div>'
  +'<div><span>Load</span><b>'+((ld.dl||ld.ul)?fmt(ld.dl||0)+' down, '+fmt(ld.ul||0)+' up':'off')+'<small>set on the load page</small></b></div>'
+ +(DEMOS[demo].iq?'<div><span>L4S marking</span><b>'+(state.l4s==null?'--':(state.l4s?'on':'off'))+'<small>QER indication EML4S, from the PFCP capture</small></b></div><div><span>Congestion report</span><b>'+cong()+'<small>simulated: OCUDU sends none</small></b></div><div><span>QoS monitoring</span><b>'+(state.qm?qmText(state.qm)+'<small>'+Math.max(0,now-Math.floor(state.qm.t))+' s ago, PFCP session report of the UPF; the answer to the probe is simulated</small>':'--<small>PFCP session report of the UPF</small>')+'</b></div>':'')
  +'<div><span>Cap</span><b>'+(cp?cp+' Mbit/s':'off')+'<small>set on the load page</small></b></div>'}
 /* auto-run: the rail follows the script's own log */
-var AUTOMAP={dq:[[/^activate$/,1],[/^premium$/,2],[/^deactivate$/,3]],na:[[/^(points|activate|rec)$/,0],[/^load-/,1],[/^boost$/,2],[/^rec2$/,3],[/^deactivate$/,4]]};
-function record(i){var now=Date.now()/1000;if(!results[demo+i])results[demo+i]={dl:meanDl(8),lim:limitAt(now)}}
+var AUTOMAP={iq:[[/^ce-before$/,1],[/^congestion-30$/,2],[/^congestion-0$/,3],[/^qmp$/,4],[/^deactivate$/,5]],dq:[[/^activate$/,1],[/^premium$/,2],[/^deactivate$/,3]],na:[[/^(points|activate|rec)$/,0],[/^load-/,1],[/^boost$/,2],[/^rec2$/,3],[/^deactivate$/,4]]};
+function logCe(){var L=(state.job&&state.job.log)||[];for(var i=L.length-1;i>=0;i--){var m=/^CE (\S+) (\d+) (\d+)/.exec(L[i]);if(m)return {share:m[1],cap:+m[2],ce:+m[3]}}return null}
+function record(i){var now=Date.now()/1000;if(!results[demo+i])results[demo+i]={dl:meanDl(8),lim:limitAt(now),ce:DEMOS[demo].steps[i].ce?logCe():null,qm:DEMOS[demo].steps[i].qm?state.qm:null}}
 function followAuto(){if(!auto||auto.demo!==demo)return;var j=state.job||{},lines=j.log||[],to=cur,last=DEMOS[demo].steps.length-1;
  AUTOMAP[demo].forEach(function(p){lines.forEach(function(l){var m=/^\d\d:\d\d:\d\d (\S+)$/.exec(l);if(m&&p[0].test(m[1])&&p[1]>to)to=p[1]})});
  if(j.name&&!j.running&&auto.seen)to=last;
