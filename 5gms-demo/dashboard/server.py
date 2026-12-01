@@ -7,8 +7,9 @@
 import argparse, ast, collections, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); RUN = os.environ.get('DASH_RUN', R + '/run'); RIG = R + '/rig.sh'   # DASH_RUN: the tests use their own folder
+RIGDIR = os.environ.get('RIG_DIR', R)   # as in rig.sh: the folder with the flag files (l4s, qosmon)
 ROLE = 'demo'; PFX = 'dash'   # set in main(); PFX names the files of this role in run/
-LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer')
+LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off')
 def first_device():
     try: o = subprocess.run(['adb', 'devices'], capture_output=True, text=True, timeout=10).stdout.split('\n')[1:]
     except (OSError, subprocess.SubprocessError): return ''
@@ -23,7 +24,9 @@ DEMOS = ('policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s')   # th
 LOCK = threading.Lock()
 S = {'samples': collections.deque(maxlen=1800), 'events': collections.deque(maxlen=300), 'load': {'dl': 0.0, 'ul': 0.0}, 'cap': None, 'status': {}, 'busy': '',
      'job': {'name': '', 'running': False, 'rc': None, 'log': []}, 'limits': [], 'seq': 0, 'mock': False, 'qers': '', 'pcap': '', 'stop': False, 'pending': 0, 'boot': int(time.time()),
-     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None}
+     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None,
+     'cv': {'n': 0, 'last': None, 'groups': {}, 'hist': collections.deque(maxlen=20)}}   # cv: the client view; last = the last log line as the phone logged it, groups = the latest value of each group, kept here
+PROCS = {'l4s_load': {'p': None, 'until': 0}, 'qmp': {'p': None, 'until': 0}}   # the two background stand-ins, so that the page can stop them
 JOBQ = queue.Queue(); ACT = threading.Lock(); ADB = threading.Lock()
 
 def env():
@@ -140,8 +143,190 @@ def qm_last(path):
                 r = {'t': ts, 'failure': bool(b[0] & 8)}; pos = 1
                 for bit, k in ((1, 'dl'), (2, 'ul'), (4, 'rt')):
                     if b[0] & bit and pos + 4 <= len(b): r[k] = struct.unpack('>I', b[pos:pos + 4])[0]; pos += 4
+                # the fields after the delays, in the order that the 5G-MAG open5gs (lib/pfcp/types.c, ogs_pfcp_build_qos_monitoring_measurement) writes them: congestion information
+                # (bits 0x10 DL, 0x20 UL; two octets, hundredths of a percent) then average data rate (bits 0x40 DL, 0x80 UL; five octets, kbit/s)
+                for bit, k, n in ((0x10, 'con_dl', 2), (0x20, 'con_ul', 2), (0x40, 'rate_dl', 5), (0x80, 'rate_ul', 5)):
+                    if b[0] & bit and pos + n <= len(b): r[k] = int.from_bytes(b[pos:pos + n], 'big'); pos += n
                 out = r
     return out
+
+# ---- the client view: the QoS monitoring results that the sample app logs (tag 5GMS-App): "QoS monitoring results of [<id>]: <payload>"
+# payload today: the Kotlin toString of QosMonitoringReport (cal-dev DynamicPolicy.kt); later a JSON object (the app log line is to change). Both are accepted.
+QOS_FIELDS = {'ulDelays': 'list', 'dlDelays': 'list', 'rtDelays': 'list', 'pdmf': 'bool', 'ulDataRate': 'str', 'dlDataRate': 'str', 'ulAggrDataRate': 'str', 'dlAggrDataRate': 'str', 'ulConInfo': 'int', 'dlConInfo': 'int'}
+
+# M5 carries only the most recent QosMonitoringReport and each report object holds one group, so a log line may hold one group only. The dashboard keeps the latest of each group
+# (with its own time); it never presents the groups as one object that the client received.
+GROUPS = {'delay': ('ulDelays', 'dlDelays', 'rtDelays', 'pdmf'), 'rate': ('ulDataRate', 'dlDataRate', 'ulAggrDataRate', 'dlAggrDataRate'), 'congestion': ('ulConInfo', 'dlConInfo')}   # pdmf goes with the delays (implementation choice)
+
+def _num(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v): raise ValueError('not an integer')
+    return int(v)
+
+def qos_field(kind, v):
+    # a value of the JSON form (or already converted) -> the stored value; ValueError when it does not fit the type of the field
+    if v is None: return None
+    if kind == 'list': return [_num(x) for x in v] if isinstance(v, list) else [_num(v)]
+    if kind == 'bool':
+        if not isinstance(v, bool): raise ValueError('not a boolean')
+        return v
+    if kind == 'int': return _num(v)
+    if isinstance(v, bool) or not isinstance(v, (str, int, float)): raise ValueError('not a string')
+    return str(v)
+
+def qos_kotlin_value(kind, t):
+    t = t.strip()
+    if t == 'null': return None
+    if kind == 'list':
+        if not (t.startswith('[') and t.endswith(']')): raise ValueError('not a list')
+        return [int(x) for x in t[1:-1].split(',') if x.strip()]
+    if kind == 'bool':
+        if t not in ('true', 'false'): raise ValueError('not a boolean')
+        return t == 'true'
+    if kind == 'int': return int(t)
+    return t
+
+def parse_qos_kotlin(payload):
+    # QosMonitoringReport(ulDelays=[5], dlDelays=null, pdmf=false, dlDataRate=12 Mbps, ...) -> (report, dropped, unknown); None when it is not that form
+    m = re.fullmatch(r'\s*QosMonitoringReport\((.*)\)\s*', payload, re.S)
+    if not m: return None
+    inner = m.group(1); keys = list(re.finditer(r'(?:^|, )(\w+)=', inner)); rep, dropped, unknown = {}, [], []
+    for i, k in enumerate(keys):
+        name = k.group(1); raw = inner[k.end():keys[i + 1].start() if i + 1 < len(keys) else len(inner)]
+        if name not in QOS_FIELDS: unknown.append(name); continue
+        try: v = qos_field(QOS_FIELDS[name], qos_kotlin_value(QOS_FIELDS[name], raw))
+        except ValueError: dropped.append(name); continue
+        if v is not None: rep[name] = v
+    return rep, dropped, unknown
+
+def parse_qos_json(payload):
+    # {"rtDelays":[10],"dlDataRate":"12 Mbps",...} -> (report, dropped, unknown); None when it is not a JSON object
+    p = payload.strip()
+    if not p.startswith('{'): return None
+    try: d = json.loads(p)
+    except ValueError: return None
+    if not isinstance(d, dict): return None
+    rep, dropped, unknown = {}, [], []
+    for name, raw in d.items():
+        if name not in QOS_FIELDS: unknown.append(name); continue
+        try: v = qos_field(QOS_FIELDS[name], raw)
+        except (ValueError, TypeError): dropped.append(name); continue
+        if v is not None: rep[name] = v
+    return rep, dropped, unknown
+
+def parse_qos_line(line):
+    # one logcat line -> {'id', 'form': 'kotlin' | 'json', 'report', 'dropped', 'unknown', 'epoch'} or None; 'epoch' is the time stamp of `logcat -v epoch` when the line starts with one
+    m = re.search(r'QoS monitoring results of \[([^\]]*)\]: (.*)$', line[:4000], re.S)
+    if not m: return None
+    for form, fn in (('kotlin', parse_qos_kotlin), ('json', parse_qos_json)):
+        r = fn(m.group(2))
+        if r:
+            e = re.match(r'\s*(\d{9,11}\.\d+)\s', line)
+            return {'id': m.group(1), 'form': form, 'report': r[0], 'dropped': r[1], 'unknown': r[2], 'epoch': float(e.group(1)) if e else None}
+    return None
+
+def ingest_line(line, source, now=None, cutoff=0):
+    # the one path for a phone log line (the logcat reader, and the mock generator): parse, keep the last result and a short history
+    r = parse_qos_line(line)
+    if not r: return False
+    t = now = now or time.time()   # t: the time on the clock of this dashboard when the line was read (the phone clock may differ)
+    if r['epoch'] and r['epoch'] < cutoff: return False   # a line of the log buffer from before the reader started (cutoff is on the phone clock)
+    with LOCK:
+        cv = S['cv']; last = cv['last']
+        if last and last['phone_t'] == r['epoch'] and r['epoch'] and last['id'] == r['id'] and last['report'] == r['report']: return False   # the same line read again
+        cv['n'] += 1; cv['last'] = {'t': t, 'phone_t': r['epoch'], 'id': r['id'], 'form': r['form'], 'source': source, 'report': r['report'], 'dropped': r['dropped']}
+        cv['hist'].append(cv['last'])
+        for g, names in GROUPS.items():
+            part = {k: r['report'][k] for k in names if k in r['report']}
+            if part: cv['groups'][g] = {'t': t, 'phone_t': r['epoch'], 'id': r['id'], 'form': r['form'], 'source': source, 'report': part}   # a new report of a group replaces the old one of that group
+    return True
+
+def logcat_reader():
+    # real mode: follow the phone log for the tag 5GMS-App; the results are logged with the line of DetailActivity.kt. The epoch time stamps drop the old lines of the buffer.
+    delay = 5
+    while not S['stop']:
+        if not SERIAL: time.sleep(10); continue
+        rc, out = adb(['shell', 'date', '+%s'], timeout=10)   # the phone clock now: older lines of the log buffer are dropped
+        try: cutoff = int(out.strip()) - 2
+        except ValueError: time.sleep(10); continue
+        p = subprocess.Popen(['adb', '-s', SERIAL, 'logcat', '-v', 'epoch', '-s', '5GMS-App:*'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors='replace')
+        got = False
+        for line in p.stdout:
+            if S['stop']: break
+            got = True; ingest_line(line, 'phone log', cutoff=cutoff)
+        p.kill(); p.wait(); delay = 5 if got else min(delay * 2, 60)
+        for _ in range(delay):
+            if S['stop']: return
+            time.sleep(1)
+
+# ---- mock results: a plausible result every period, built from the mock state, written as the log line of the app and read by ingest_line (the same path as the phone log)
+MOCK_PROFILE = os.environ.get('DASH_MOCK_PROFILE', 'full')   # delay | rate | full: which fields the mock result carries (the real profile is not set from this dashboard)
+MOCK_FORMAT = os.environ.get('DASH_MOCK_LOG_FORMAT', 'kotlin')   # kotlin | json
+MOCK_PERIOD = float(os.environ.get('DASH_MOCK_PERIOD', '5'))
+
+def qos_kotlin(rep):
+    def v(x): return 'null' if x is None else ('[' + ', '.join(str(i) for i in x) + ']' if isinstance(x, list) else str(x).lower() if isinstance(x, bool) else str(x))
+    return 'QosMonitoringReport(' + ', '.join('%s=%s' % (k, v(rep.get(k))) for k in QOS_FIELDS) + ')'
+
+def mock_line(t, rep):
+    body = json.dumps(rep) if MOCK_FORMAT == 'json' else qos_kotlin(rep)
+    ingest_line('%.3f  1  1 I 5GMS-App: QoS monitoring results of [mock-session]: %s' % (t, body), 'mock', t)
+
+def mock_qos_tick(now):
+    # the mock UPF report (core view) and one log line per group, each line holds one group like a report of the AF
+    m = S['m']
+    if not (m['limit'] is not None and m['point'] == 'Premium'): return   # the Premium template carries the QoS monitoring request
+    qmp = proc_running('qmp'); pf = {'t': now, 'failure': not qmp}; lines = []
+    if qmp: pf.update(dl=4, ul=6, rt=10); lines.append({'dlDelays': [4], 'ulDelays': [6], 'rtDelays': [10]})   # the delays of the stand-in answer (simulated gNB delay 4 ms down, 6 ms up)
+    else: lines.append({'pdmf': True})
+    if MOCK_PROFILE in ('rate', 'full'):
+        last = list(S['samples'])[-5:]
+        if last:
+            dl = sum(x[1] for x in last) / len(last); ul = sum(x[2] for x in last) / len(last)
+            pf.update(rate_dl=int(dl * 1000), rate_ul=int(ul * 1000)); lines.append({'dlDataRate': '%.1f Mbps' % dl, 'ulDataRate': '%.1f Mbps' % ul})
+    if MOCK_PROFILE == 'full':   # only the downlink: the stand-in reports downlink congestion
+        pf['con_dl'] = int(round(m['cong'] * 100)); lines.append({'dlConInfo': pf['con_dl']})
+    with LOCK: S['qm'] = pf
+    for i, rep in enumerate(lines): mock_line(now + i * 0.001, rep)
+
+def mock_qos():
+    nxt = time.time() + MOCK_PERIOD
+    while not S['stop']:
+        time.sleep(0.1)
+        if time.time() >= nxt: nxt = time.time() + MOCK_PERIOD; mock_qos_tick(time.time())
+
+# ---- the background stand-ins that the page starts and stops (ECN-capable load, probe answer)
+def proc_running(k):
+    with LOCK:
+        e = PROCS[k]
+        if e['until'] <= time.time(): return False
+        return e['p'] is None or e['p'].poll() is None
+
+def stop_proc(k):
+    with LOCK: e = PROCS[k]; p = e['p']; e['until'] = 0; e['p'] = None
+    if p and p.poll() is None:
+        try: os.killpg(p.pid, signal.SIGTERM)
+        except OSError: pass
+
+def start_proc(k, args, secs):
+    stop_proc(k); p = None
+    if not S['mock']: p = subprocess.Popen([RIG] + args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+    with LOCK: PROCS[k] = {'p': p, 'until': time.time() + secs}
+
+def proc_info(k):
+    with LOCK: u = PROCS[k]['until']
+    return {'running': proc_running(k), 'left': max(0, int(u - time.time()))}
+
+def flags():
+    # the flag files that the stack script and the demo read: l4s (Policy Templates ask for L4S) and qosmon (they ask for QoS monitoring); in mock mode both count as set
+    if S['mock']: return {'l4s': True, 'qosmon': True}
+    return {k: os.path.exists(os.path.join(RIGDIR, k)) for k in ('l4s', 'qosmon')}
+
+def profile_info():
+    # the QoS monitoring profile is set by the stack script (flag file qosmon: round-trip delay, periodic, every 5 s) when it creates the Policy Templates; nothing in this repo changes it
+    f = flags()
+    cur = 'delay only' if f['qosmon'] else 'none'
+    if S['mock']: cur = {'delay': 'delay only', 'rate': 'delay + data rate'}.get(MOCK_PROFILE, 'delay + data rate + congestion')
+    return {'flags': f, 'current': cur, 'options': ['delay only', 'delay + data rate', 'delay + data rate + congestion'], 'changeable': False, 'mock': S['mock']}
 
 def limits_real():
     # a rolling PFCP capture in the core namespace (packet-buffered, ends by itself after 10 min), read every 2 s; a new file keeps the state of the old one
@@ -367,14 +552,35 @@ def act(d):
         secs = int(num(d, 'secs', 3, 30)); return enqueue('l4s ce %d s' % secs, run_rig_value(['l4s', 'ce', str(secs)], timeout=secs + 40, mock=mock_ce))
     if n == 'qmp_answer':   # a stand-in for the answer of a gNB to the QoS monitoring probes of the UPF
         secs = int(num(d, 'secs', 5, 300))
+        start_proc('qmp', ['l4s', 'qmp', str(secs)], secs)
         if S['mock']:
-            with LOCK: S['qm'] = {'t': time.time(), 'failure': False, 'rt': 10}
-        else: subprocess.Popen([RIG, 'l4s', 'qmp', str(secs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+            with LOCK: S['qm'] = {'t': time.time(), 'failure': False, 'dl': 4, 'ul': 6, 'rt': 10}
         event('simulated gNB answer to the QoS monitoring probes for %d s' % secs); return True, 'started'
+    if n == 'qmp_stop':
+        was = proc_running('qmp'); stop_proc('qmp'); event('simulated gNB answer to the QoS monitoring probes stopped'); return True, 'stopped' if was else 'was not running'
     if n == 'l4s_load':   # ECN-capable traffic to the phone, in the background
         secs = int(num(d, 'secs', 5, 600))
-        if not S['mock']: subprocess.Popen([RIG, 'l4s', 'load', str(secs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+        start_proc('l4s_load', ['l4s', 'load', str(secs)], secs)
         event('ECN-capable load to the phone for %d s' % secs); return True, 'started'
+    if n == 'l4s_load_stop':
+        was = proc_running('l4s_load'); stop_proc('l4s_load'); event('ECN-capable load to the phone stopped'); return True, 'stopped' if was else 'was not running'
+    if n == 'premium_on':   # Premium with L4S: launch the app with Premium (unless it runs with it), open the operation points, Activate; the template asks for L4S
+        def fn():
+            if S['mock']:
+                time.sleep(0.4); m.update(playing=True, point='Premium', limit=8, boost_until=0); set_limit(8); return 'ok'
+            steps = [] if (m['playing'] and m['point'] == 'Premium') else [(['play', 'Premium'], {'POINT_TARGETS': TARGETS}, 120)]
+            steps += [(['tap', 'Operation points'], None, 60), (['tap', 'Activate'], None, 60)]
+            for a, x, t in steps:
+                r = run_rig_action(a, x, t)()
+                if r != 'ok': return r
+                if a[0] == 'play': m.update(playing=True, point='Premium', limit=None, boost_until=0)
+            return 'ok'
+        return enqueue('Premium on (L4S)', fn)
+    if n == 'premium_off':
+        def fn():
+            if S['mock']: time.sleep(0.4); m.update(limit=None, boost_until=0); set_limit(None); return 'ok'
+            return run_rig_action(['tap', 'Deactivate'])()
+        return enqueue('Premium off', fn)
     if n == 'abort': return abort_demo()
     if n == 'pfcp':
         f = '%s/dash-%d.pcap' % (RUN, time.time()); S['pcap'] = f
@@ -423,10 +629,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if u == '/': return self.send(200, open(HERE + ('/load.html' if ROLE == 'load' else '/index.html'), 'rb').read(), 'text/html; charset=utf-8')
         if u == '/api/state':
             since = int(q.get('since', 0)) if q.get('since', '0').isdigit() else 0; ev = int(q.get('ev', 0)) if q.get('ev', '0').isdigit() else 0
+            ecn, qmp, pinfo = proc_info('l4s_load'), proc_info('qmp'), profile_info()   # these take LOCK themselves
             with LOCK:
                 d = {'now': int(time.time()), 'mock': S['mock'], 'samples': [s for s in S['samples'] if s[0] > since][-1800:], 'events': [e for e in S['events'] if e[0] > ev],
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
-                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS)}
+                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS)}
             return self.send(200, json.dumps(d))
         if VIEW_ONLY and u in ('/api/shot', '/api/applog'): return self.send(403, 'view only', 'text/plain')
         if ROLE == 'load' and u in ('/api/shot', '/api/applog'): return self.send(404, 'not found', 'text/plain')
@@ -470,7 +677,7 @@ def main():
             try: fn()
             except Exception as ex: event('%s crashed: %s' % (fn.__name__, ex))
         return g
-    threads = (sampler_mock if a.mock else sampler_real,) if VIEW_ONLY else (worker, status_loop, sampler_mock if a.mock else sampler_real) + ((limits_real,) if ROLE == 'demo' and not a.mock else ())
+    threads = (sampler_mock if a.mock else sampler_real,) if VIEW_ONLY else (worker, status_loop, sampler_mock if a.mock else sampler_real) + (((mock_qos,) if a.mock else (limits_real, logcat_reader)) if ROLE == 'demo' else ())
     for f in threads: threading.Thread(target=guard(f), daemon=True).start()
     def bye(*_):
         S['stop'] = True
@@ -478,6 +685,7 @@ def main():
         if j.get('running') and j.get('pid'):
             try: os.killpg(j['pid'], signal.SIGTERM)
             except OSError: pass
+        for k in PROCS: stop_proc(k)   # the stand-ins do not outlive the dashboard
         if not S['mock']:
             for f in (RUN + '/%s.run' % PFX, demo_flag() if ROLE == 'demo' else None):   # the loop in the core namespace ends within a second
                 if not f: continue
@@ -488,4 +696,4 @@ def main():
     print('%s dashboard on http://127.0.0.1:%d/%s' % (ROLE, a.port, ('  (mock mode)' if a.mock else '') + ('  (view only)' if VIEW_ONLY else '')), flush=True)
     srv.serve_forever()
 
-main()
+if __name__ == '__main__': main()   # importable by the tests (parsers) without starting a server

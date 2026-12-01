@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-# Automated tests of dashboard/server.py in --mock mode only (no rig, no phone, no sudo). Two mock servers: the demo role on port 8291, the load role on 8292.
+# Automated tests of dashboard/server.py in --mock mode only (no rig, no phone, no sudo). Mock servers: the demo role on port 8291, the load role on 8292, a view-only one on 8293, and one with JSON log lines and the delay-only mock profile on 8294.
 # Both use their own run folder (DASH_RUN), so nothing is written to the real run/.
 # usage: python3 dashboard/test_dashboard.py
 # Teardown uses SIGKILL on purpose: on SIGTERM server.py removes run/dash.run even in mock mode, which would stop the sampler of a real dashboard.
 import http.client, json, os, shutil, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SERVER = HERE + '/server.py'; RUN = os.path.dirname(HERE) + '/run'
-DEMO_PORT = int(os.environ.get('DASH_TEST_PORT', 8291)); LOAD_PORT = DEMO_PORT + 1; VIEW_PORT = DEMO_PORT + 2; PORT = DEMO_PORT   # PORT is the port the helpers talk to; the load tests switch it. DASH_TEST_PORT moves both (8291 and 8292 by default)
+DEMO_PORT = int(os.environ.get('DASH_TEST_PORT', 8291)); LOAD_PORT = DEMO_PORT + 1; VIEW_PORT = DEMO_PORT + 2; JSON_PORT = DEMO_PORT + 3; PORT = DEMO_PORT   # PORT is the port the helpers talk to; the load tests switch it. DASH_TEST_PORT moves both (8291 and 8292 by default)
 TMP = None
 BUTTONS = ('Operation points', 'Background transfer', 'Activate', 'Deactivate', 'Status', 'Bit rate', 'Delivery boost')
-PROC = None; PROC2 = None; PROC3 = None
+PROC = None; PROC2 = None; PROC3 = None; PROC4 = None
 
 
 def req(method, path, body=None, headers=None, raw=None, host=None, port=None):
@@ -66,10 +66,10 @@ def wait_demo_end(timeout=15):
 def texts(since): return [e[2] for e in state(ev=since)['events']]
 
 
-def start(port, role, extra=()):
+def start(port, role, extra=(), env_extra=None):
     s, _ = get('/', port=port)
     if s is not None: raise SystemExit('port %d is already in use' % port)
-    env = dict(os.environ, DASH_RUN=TMP)
+    env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock', DASH_MOCK_PERIOD='0.5'); env.update(env_extra or {})   # ANDROID_SERIAL: no adb call; the mock QoS result comes every 0.5 s
     p = subprocess.Popen([sys.executable, SERVER, '--mock', '--role', role, '--port', str(port), *extra], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=HERE, env=env)
     end = time.time() + 15
     while time.time() < end:
@@ -81,20 +81,21 @@ def start(port, role, extra=()):
 
 
 def setUpModule():
-    global PROC, PROC2, PROC3, TMP
-    if 8190 in (DEMO_PORT, LOAD_PORT, VIEW_PORT) or 8191 in (DEMO_PORT, LOAD_PORT, VIEW_PORT): raise SystemExit('never the ports of the real dashboards')
+    global PROC, PROC2, PROC3, PROC4, TMP
+    if 8190 in (DEMO_PORT, LOAD_PORT, VIEW_PORT, JSON_PORT) or 8191 in (DEMO_PORT, LOAD_PORT, VIEW_PORT, JSON_PORT): raise SystemExit('never the ports of the real dashboards')
     TMP = tempfile.mkdtemp(prefix='dashtest-')
     PROC = start(DEMO_PORT, 'demo'); PROC2 = start(LOAD_PORT, 'load'); PROC3 = start(VIEW_PORT, 'demo', ('--view-only',))
+    PROC4 = start(JSON_PORT, 'demo', env_extra={'DASH_MOCK_LOG_FORMAT': 'json', 'DASH_MOCK_PROFILE': 'delay'})
 
 
 def tearDownModule():
-    global PROC, PROC2, PROC3
-    for p in (PROC, PROC2, PROC3):
+    global PROC, PROC2, PROC3, PROC4
+    for p in (PROC, PROC2, PROC3, PROC4):
         if p and p.poll() is None:
             p.kill()
             try: p.wait(5)
             except subprocess.TimeoutExpired: pass
-    PROC = PROC2 = PROC3 = None
+    PROC = PROC2 = PROC3 = PROC4 = None
     if TMP: shutil.rmtree(TMP, ignore_errors=True)
 
 
@@ -516,6 +517,247 @@ class TestViewOnly(unittest.TestCase):
 
     def test_the_server_page_is_served(self):
         s, b = get('/', port=self.P); self.assertEqual(s, 200); self.assertIn(b'viewOnly', b)
+
+
+# ---- the client view: parsers of the phone log line (no server), the PFCP reader, and the play controls of the Improved QoS demo
+def load_server_module():
+    # server.py without starting a server: ANDROID_SERIAL is set so that no adb is called on import
+    import importlib.util
+    os.environ.setdefault('ANDROID_SERIAL', 'mock'); os.environ['DASH_RUN'] = TMP or tempfile.gettempdir()
+    spec = importlib.util.spec_from_file_location('dash_server', SERVER); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+
+def wait_for(cond, timeout=8):
+    end = time.time() + timeout
+    while time.time() < end:
+        v = cond()
+        if v: return v
+        time.sleep(0.1)
+    raise AssertionError('condition not met')
+
+
+KOTLIN = ('QosMonitoringReport(ulDelays=[6], dlDelays=[4, 5], rtDelays=[10], pdmf=false, ulDataRate=1.2 Mbps, dlDataRate=7.9 Mbps, '
+          'ulAggrDataRate=null, dlAggrDataRate=null, ulConInfo=null, dlConInfo=3000)')
+KOTLIN_REPORT = {'ulDelays': [6], 'dlDelays': [4, 5], 'rtDelays': [10], 'pdmf': False, 'ulDataRate': '1.2 Mbps', 'dlDataRate': '7.9 Mbps', 'dlConInfo': 3000}
+
+
+class TestQosLineParsers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls): cls.m = load_server_module()
+
+    def line(self, payload, prefix='05-12 10:00:01.000  123  456 I 5GMS-App: '): return prefix + 'QoS monitoring results of [abc-1]: ' + payload
+
+    def test_data_class_to_string_form(self):
+        r = self.m.parse_qos_line(self.line(KOTLIN))
+        self.assertEqual((r['id'], r['form'], r['report'], r['dropped'], r['unknown']), ('abc-1', 'kotlin', KOTLIN_REPORT, [], []))
+
+    def test_json_form(self):
+        r = self.m.parse_qos_line(self.line(json.dumps(KOTLIN_REPORT)))
+        self.assertEqual((r['form'], r['report']), ('json', KOTLIN_REPORT))
+
+    def test_both_forms_give_the_same_report_with_nulls_left_out(self):
+        j = {'rtDelays': None, 'pdmf': True}
+        self.assertEqual(self.m.parse_qos_line(self.line(json.dumps(j)))['report'], {'pdmf': True})
+        k = 'QosMonitoringReport(ulDelays=null, dlDelays=null, rtDelays=null, pdmf=true, ulDataRate=null, dlDataRate=null, ulAggrDataRate=null, dlAggrDataRate=null, ulConInfo=null, dlConInfo=null)'
+        self.assertEqual(self.m.parse_qos_line(self.line(k))['report'], {'pdmf': True})
+
+    def test_empty_delay_list_and_aggregate_rates(self):
+        r = self.m.parse_qos_line(self.line('QosMonitoringReport(rtDelays=[], ulAggrDataRate=3 Mbps, dlAggrDataRate=9 Mbps)'))['report']
+        self.assertEqual(r, {'rtDelays': [], 'ulAggrDataRate': '3 Mbps', 'dlAggrDataRate': '9 Mbps'})
+
+    def test_json_single_integer_delay_and_number_rate(self):
+        r = self.m.parse_qos_line(self.line('{"rtDelays": 12, "dlDataRate": 7000, "dlConInfo": 10000.0}'))['report']
+        self.assertEqual(r, {'rtDelays': [12], 'dlDataRate': '7000', 'dlConInfo': 10000})
+
+    def test_unreadable_fields_are_dropped_and_unknown_ones_listed(self):
+        r = self.m.parse_qos_line(self.line('QosMonitoringReport(rtDelays=[x], pdmf=maybe, dlConInfo=1.5, dlDataRate=5 Mbps, extra=1)'))
+        self.assertEqual((r['report'], sorted(r['dropped']), r['unknown']), ({'dlDataRate': '5 Mbps'}, ['dlConInfo', 'pdmf', 'rtDelays'], ['extra']))
+        r = self.m.parse_qos_line(self.line('{"pdmf": "yes", "rtDelays": ["a"], "dlConInfo": true, "dlDelays": [3], "foo": 1}'))
+        self.assertEqual((r['report'], sorted(r['dropped']), r['unknown']), ({'dlDelays': [3]}, ['dlConInfo', 'pdmf', 'rtDelays'], ['foo']))
+
+    def test_other_lines_and_broken_payloads_give_none(self):
+        for x in ('', 'POLICY_ACTIVATED serviceOperationPointReference=Premium', 'QoS monitoring results of [a]: null', 'QoS monitoring results of [a]: ', self.line('{"rtDelays": [1]'),
+                  self.line('[1, 2]'), self.line('QosMonitoringReport(rtDelays=[1]'), self.line('SomethingElse(rtDelays=[1])'), 'QoS monitoring results of a: {}'):
+            self.assertIsNone(self.m.parse_qos_line(x), x)
+
+    def test_epoch_prefix_of_logcat(self):
+        r = self.m.parse_qos_line('1790000000.123  1  1 I 5GMS-App: QoS monitoring results of [s]: {"pdmf": true}'); self.assertEqual(r['epoch'], 1790000000.123)
+        self.assertIsNone(self.m.parse_qos_line(self.line('{}'))['epoch'])
+
+    def test_generated_kotlin_form_is_read_back(self):
+        rep = {'rtDelays': [10], 'dlDelays': [4], 'pdmf': True, 'dlDataRate': '3.5 Mbps', 'dlConInfo': 0}
+        self.assertEqual(self.m.parse_qos_kotlin(self.m.qos_kotlin(rep))[0], rep)
+
+    def test_ingest_keeps_last_result_drops_old_and_repeated_lines(self):
+        m = self.m; m.S['cv'].update(n=0, last=None, groups={}); m.S['cv']['hist'].clear()
+        old = '1000000000.000  1  1 I 5GMS-App: QoS monitoring results of [s]: {"pdmf": true}'
+        self.assertFalse(m.ingest_line(old, 'phone log', cutoff=1000000100))   # from before the reader started
+        l1 = '1790000000.100  1  1 I 5GMS-App: QoS monitoring results of [s]: {"rtDelays": [10]}'
+        self.assertTrue(m.ingest_line(l1, 'phone log', now=5000.0)); self.assertFalse(m.ingest_line(l1, 'phone log', now=5001.0))   # the same line read again
+        self.assertTrue(m.ingest_line(l1.replace('.100', '.200').replace('10]', '11]'), 'phone log', now=5002.0))
+        cv = m.S['cv']; self.assertEqual((cv['n'], cv['last']['report'], cv['last']['source'], cv['last']['t']), (2, {'rtDelays': [11]}, 'phone log', 5002.0))
+        self.assertFalse(m.ingest_line('not a result', 'phone log'))
+
+    def test_latest_value_per_group_each_with_its_own_time(self):
+        # the log line holds the most recent report only (one group); the dashboard keeps the latest of each group and never merges them into one received object
+        m = self.m; m.S['cv'].update(n=0, last=None, groups={}); m.S['cv']['hist'].clear()
+        def ln(i, p): return '17900000%02d.000  1  1 I 5GMS-App: QoS monitoring results of [s]: %s' % (i, p)
+        self.assertTrue(m.ingest_line(ln(1, 'QosMonitoringReport(rtDelays=[10], pdmf=null)'), 'phone log', now=100.0))
+        self.assertTrue(m.ingest_line(ln(2, '{"dlDataRate": "7.9 Mbps"}'), 'phone log', now=105.0))
+        self.assertTrue(m.ingest_line(ln(3, '{"dlConInfo": 3000}'), 'phone log', now=110.0))
+        g = m.S['cv']['groups']; self.assertEqual(set(g), {'delay', 'rate', 'congestion'})
+        self.assertEqual((g['delay']['report'], g['delay']['t']), ({'rtDelays': [10]}, 100.0)); self.assertEqual((g['rate']['report'], g['rate']['t']), ({'dlDataRate': '7.9 Mbps'}, 105.0))
+        self.assertEqual((g['congestion']['report'], g['congestion']['t'], g['congestion']['form']), ({'dlConInfo': 3000}, 110.0, 'json'))
+        self.assertEqual(m.S['cv']['last']['report'], {'dlConInfo': 3000})   # the last line as received: one group
+        # a new delay report replaces the delay group as a whole (a failure drops the old delays), the other groups keep their value and time
+        self.assertTrue(m.ingest_line(ln(4, '{"pdmf": true}'), 'phone log', now=120.0))
+        g = m.S['cv']['groups']; self.assertEqual((g['delay']['report'], g['delay']['t']), ({'pdmf': True}, 120.0)); self.assertEqual(g['rate']['t'], 105.0)
+        # a line that holds several groups updates each of them with the same time
+        self.assertTrue(m.ingest_line(ln(5, KOTLIN), 'phone log', now=130.0)); g = m.S['cv']['groups']
+        self.assertEqual({k: v['t'] for k, v in g.items()}, {'delay': 130.0, 'rate': 130.0, 'congestion': 130.0}); self.assertEqual(g['rate']['report'], {'ulDataRate': '1.2 Mbps', 'dlDataRate': '7.9 Mbps'})
+
+
+def pfcp_capture(path, flags, body):
+    # a pcap of one PFCP Session Report Request (SLL2 cooked, IPv4, UDP 8805) with a QoS Monitoring Report, as qm_last reads it
+    import struct
+    def ie(t, v): return struct.pack('>HH', t, len(v)) + v
+    pf = bytes([0x21, 56]) + struct.pack('>H', 0) + b'\0' * 12   # header with the S flag: 16 octets
+    pf += ie(214, ie(247, ie(248, bytes([flags]) + body))) + b'\0' * 4
+    udp = struct.pack('>HHHH', 8805, 8805, 8 + len(pf), 0) + pf
+    ip = bytes([0x45, 0]) + struct.pack('>HHHBBH', 20 + len(udp), 0, 0, 64, 17, 0) + bytes(8) + udp
+    pkt = bytes(20) + ip
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<IHHiIII', 0xa1b2c3d4, 2, 4, 0, 0, 65535, 276) + struct.pack('<IIII', 1790000000, 0, len(pkt), len(pkt)) + pkt)
+
+
+class TestPfcpReader(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls): cls.m = load_server_module()
+
+    def read(self, flags, body):
+        f = os.path.join(TMP, 'qm-%d.pcap' % flags); pfcp_capture(f, flags, body); return self.m.qm_last(f)
+
+    def test_delays_only_as_before(self):
+        import struct
+        r = self.read(0x07, struct.pack('>III', 4, 6, 10)); self.assertEqual((r['dl'], r['ul'], r['rt'], r['failure']), (4, 6, 10, False))
+        self.assertNotIn('con_dl', r); self.assertNotIn('rate_dl', r)
+
+    def test_failure_flag(self):
+        self.assertTrue(self.read(0x08, b'')['failure'])
+
+    def test_congestion_information_and_data_rate(self):
+        import struct
+        body = struct.pack('>I', 10) + struct.pack('>H', 3000) + (7900).to_bytes(5, 'big') + (1200).to_bytes(5, 'big')   # rt, DL congestion, DL rate, UL rate
+        r = self.read(0x04 | 0x10 | 0x40 | 0x80, body)
+        self.assertEqual((r['rt'], r['con_dl'], r['rate_dl'], r['rate_ul']), (10, 3000, 7900, 1200)); self.assertNotIn('con_ul', r)
+
+    def test_ul_congestion_and_truncated_field(self):
+        import struct
+        r = self.read(0x20, struct.pack('>H', 10000)); self.assertEqual(r['con_ul'], 10000)
+        self.assertNotIn('rate_dl', self.read(0x40, b'\0\0'))   # a field that does not fit is left out
+
+
+class TestPlayControls(Base):
+    def test_state_has_the_client_view_play_and_profile(self):
+        st = state(); self.assertIn('cv', st); self.assertEqual(set(st['play']), {'ecn', 'qmp', 'cong'}); self.assertIn('profile', st)
+
+    def test_bad_play_actions(self):
+        for secs in (0, 4, 601, 'x', None): self.rejected({'name': 'l4s_load', 'secs': secs})
+        for secs in (0, 4, 301, 'x', None): self.rejected({'name': 'qmp_answer', 'secs': secs})
+        self.rejected({'name': 'premium_on', 'point': 'x'}) if False else None   # premium_on takes no argument
+
+    def test_ecn_load_start_and_stop(self):
+        mark = last_ev(); self.accepted({'name': 'l4s_load', 'secs': 60})
+        e = state()['play']['ecn']; self.assertTrue(e['running']); self.assertTrue(55 <= e['left'] <= 60)
+        r = self.accepted({'name': 'l4s_load_stop'}); self.assertEqual(r['msg'], 'stopped'); self.assertFalse(state()['play']['ecn']['running'])
+        self.assertEqual(self.accepted({'name': 'l4s_load_stop'})['msg'], 'was not running')
+        self.assertIn('ECN-capable load to the phone stopped', texts(mark))
+
+    def test_starting_the_load_again_restarts_it(self):
+        self.accepted({'name': 'l4s_load', 'secs': 30}); self.accepted({'name': 'l4s_load', 'secs': 90})
+        self.assertTrue(state()['play']['ecn']['left'] > 60); self.accepted({'name': 'l4s_load_stop'})
+
+    def test_probe_answer_start_and_stop(self):
+        self.accepted({'name': 'qmp_answer', 'secs': 60}); self.assertTrue(state()['play']['qmp']['running'])
+        self.assertEqual(self.accepted({'name': 'qmp_stop'})['msg'], 'stopped'); self.assertFalse(state()['play']['qmp']['running'])
+
+    def test_congestion_percentage_is_the_existing_report(self):
+        mark = last_ev(); self.accepted({'name': 'l4s_congest', 'pct': 45}); wait_idle(); self.assertIn('simulated congestion report 45 %: ok', texts(mark))
+        self.assertEqual(state()['play']['cong'], 45); self.accepted({'name': 'l4s_congest', 'pct': 0}); wait_idle()
+
+    def test_premium_on_and_off(self):
+        mark = last_ev(); self.accepted({'name': 'premium_on'}); wait_idle()
+        self.assertIn('Premium on (L4S): ok', texts(mark)); st = state(); self.assertEqual(st['limits'][-1][1], 8); self.assertTrue(st['l4s'])
+        mark = last_ev(); self.accepted({'name': 'premium_off'}); wait_idle()
+        self.assertIn('Premium off: ok', texts(mark)); st = state(); self.assertIsNone(st['limits'][-1][1]); self.assertFalse(st['l4s'])
+        self.accepted({'name': 'stop_app'}); wait_idle()
+
+    def test_profile_is_read_only_info(self):
+        p = state()['profile']
+        self.assertIs(p['changeable'], False); self.assertTrue(p['mock']); self.assertEqual(p['current'], 'delay + data rate + congestion')
+        self.assertEqual(p['options'], ['delay only', 'delay + data rate', 'delay + data rate + congestion']); self.assertEqual(p['flags'], {'l4s': True, 'qosmon': True})
+        for body in ({'name': 'profile', 'profile': 'delay only'}, {'name': 'qm_profile', 'value': 'x'}): self.rejected(body)
+
+    def test_client_view_follows_the_stand_ins_through_the_log_parser(self):
+        self.accepted({'name': 'premium_on'}); self.accepted({'name': 'l4s_congest', 'pct': 0}); self.accepted({'name': 'qmp_stop'}); wait_idle()
+        n0 = state()['cv']['n']
+        # no probe answer: the UPF reports a failure, the delay group of the client view carries pdmf and no delays
+        cv = wait_for(lambda: (lambda c: c if c['n'] > n0 and c['groups'].get('delay', {}).get('report', {}).get('pdmf') else None)(state()['cv']))
+        d = cv['groups']['delay']; self.assertEqual((d['source'], d['form'], d['id']), ('mock', 'kotlin', 'mock-session')); self.assertNotIn('rtDelays', d['report'])
+        self.assertTrue(state()['qm']['failure'])
+        # each mock log line holds one group; the last one the client logged is a single group, not a merged object
+        for k in ('delay', 'rate', 'congestion'): self.assertIn(k, cv['groups'])
+        self.assertEqual(sum(1 for g in self.m_groups(cv['last']['report']) if g), 1)
+        # with the answer: delays of the stand-in (4 ms down, 6 ms up), data rate, and the congestion information that follows the slider
+        self.accepted({'name': 'qmp_answer', 'secs': 60}); self.accepted({'name': 'l4s_congest', 'pct': 30}); wait_idle()
+        g = wait_for(lambda: (lambda c: c if c.get('delay', {}).get('report', {}).get('rtDelays') and c.get('congestion', {}).get('report', {}).get('dlConInfo') == 3000 and c.get('rate') else None)(state()['cv']['groups']))
+        self.assertEqual(g['delay']['report'], {'dlDelays': [4], 'ulDelays': [6], 'rtDelays': [10]}); self.assertEqual(g['congestion']['report'], {'dlConInfo': 3000})
+        self.assertEqual(sorted(g['rate']['report']), ['dlDataRate', 'ulDataRate']); self.assertRegex(g['rate']['report']['dlDataRate'], r'^\d+\.\d Mbps$')
+        q = state()['qm']; self.assertEqual((q['rt'], q['dl'], q['ul'], q['con_dl'], q['failure']), (10, 4, 6, 3000, False)); self.assertIn('rate_dl', q)   # the core view of the same measurement
+        self.accepted({'name': 'qmp_stop'}); self.accepted({'name': 'l4s_congest', 'pct': 0}); self.accepted({'name': 'premium_off'}); wait_idle()
+
+    @staticmethod
+    def m_groups(rep):
+        groups = ({'ulDelays', 'dlDelays', 'rtDelays', 'pdmf'}, {'ulDataRate', 'dlDataRate', 'ulAggrDataRate', 'dlAggrDataRate'}, {'ulConInfo', 'dlConInfo'})
+        return [bool(set(rep) & g) for g in groups]
+
+    def test_no_result_while_the_policy_is_off(self):
+        self.accepted({'name': 'premium_off'}); wait_idle(); n0 = state()['cv']['n']; time.sleep(1.4); self.assertEqual(state()['cv']['n'], n0)
+
+    def test_page_has_the_client_view_the_core_view_and_the_labels(self):
+        h = get('/')[1].decode()
+        for x in ('as received by the client', 'as seen in the core', 'Latest per group, kept by the dashboard; the client log line carries only the most recent report', 'What is simulated and what is real', 'Stand-in for the gNB, stock OCUDU sends none; the patched OCUDU sends it when congestion_info is on',
+                  'QoS monitoring profile', 'read only', 'Premium on', 'ECN-capable load', 'Probe answer', 'function drawIq()'): self.assertIn(x, h)
+        self.assertGreaterEqual(h.count('Stand-in for the gNB, stock OCUDU sends none; the patched OCUDU sends it when congestion_info is on'), 2)
+        self.assertNotIn('\u2014', h)   # no em dash
+
+
+class TestJsonLogAndDelayProfile(unittest.TestCase):
+    P = JSON_PORT
+
+    def test_json_form_and_delay_only_profile(self):
+        for b in ({'name': 'premium_on'}, {'name': 'qmp_answer', 'secs': 60}):
+            s, r = post(b, port=self.P); self.assertEqual(s, 200, r); self.assertTrue(r['ok'], r)
+        def st(): return json.loads(get('/api/state', port=self.P)[1])
+        wait_for(lambda: st()['busy'] == '' and st()['limits'])
+        cv = wait_for(lambda: (lambda c: c if c['groups'].get('delay', {}).get('report', {}).get('rtDelays') else None)(st()['cv']))
+        self.assertEqual((cv['last']['form'], cv['last']['report']), ('json', {'dlDelays': [4], 'ulDelays': [6], 'rtDelays': [10]}))   # delay only: one line, one group
+        self.assertEqual(set(cv['groups']), {'delay'})   # no rate and no congestion information in this profile
+        q = st()['qm']; self.assertNotIn('rate_dl', q); self.assertNotIn('con_dl', q); self.assertEqual(st()['profile']['current'], 'delay only')
+        post({'name': 'qmp_stop'}, port=self.P)
+
+
+class TestPlayControlsRefused(unittest.TestCase):
+    def test_load_role_has_no_play_controls(self):
+        for b in ({'name': 'premium_on'}, {'name': 'premium_off'}, {'name': 'l4s_load_stop'}, {'name': 'qmp_stop'}, {'name': 'qmp_answer', 'secs': 30}):
+            s, r = post(b, port=LOAD_PORT); self.assertFalse(r['ok'] if isinstance(r, dict) else True, b)
+
+    def test_view_only_refuses_play_controls(self):
+        for b in ({'name': 'premium_on'}, {'name': 'l4s_load', 'secs': 30}, {'name': 'qmp_answer', 'secs': 30}, {'name': 'l4s_load_stop'}):
+            s, r = post(b, port=VIEW_PORT); self.assertEqual(s, 403, b)
+
+    def test_view_only_server_still_serves_the_state_with_the_new_fields(self):
+        d = json.loads(get('/api/state', port=VIEW_PORT)[1]); self.assertIn('cv', d); self.assertIn('profile', d)
 
 
 if __name__ == '__main__':
