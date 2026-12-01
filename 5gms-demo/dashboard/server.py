@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # Demo dashboard of the 5GMS rig: a local page that runs the demo steps and the load emulator through rig.sh and shows the live rate.
-# usage: python3 dashboard/server.py [--role demo|load] [--port 8190|8191] [--mock]     then open http://127.0.0.1:8190/ (demo) or :8191/ (load)
+# usage: python3 dashboard/server.py [--role demo|load] [--port 8190|8191] [--mock] [--portal-url http://localhost:8000]     then open http://127.0.0.1:8190/ (demo) or :8191/ (load)
 # Two roles of one server: demo runs the app and the scripted demos; load is the load emulator and the cell cap only (it needs the core, the gNB and an attached phone, nothing of the 5GMS stack).
 # It listens on 127.0.0.1 only and runs a fixed list of rig.sh commands. --mock needs no rig, no phone and no sudo.
 # --view-only: the page only shows the live rate; every control is refused (403), and the server runs no rig.sh, adb or capture of its own (only the 1 s counter read in the core namespace).
-import argparse, ast, collections, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, zlib
+import argparse, ast, collections, decimal, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); RUN = os.environ.get('DASH_RUN', R + '/run'); RIG = R + '/rig.sh'   # DASH_RUN: the tests use their own folder
 RIGDIR = os.environ.get('RIG_DIR', R)   # as in rig.sh: the folder with the flag files (l4s, qosmon)
 ROLE = 'demo'; PFX = 'dash'   # set in main(); PFX names the files of this role in run/
-LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off')
+LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off', 'service_url', 'bdt_create', 'bdt_off')
 def first_device():
     try: o = subprocess.run(['adb', 'devices'], capture_output=True, text=True, timeout=10).stdout.split('\n')[1:]
     except (OSError, subprocess.SubprocessError): return ''
@@ -18,13 +18,16 @@ SERIAL = os.environ.get('ANDROID_SERIAL') or first_device()
 NS, TUN, UPF = os.environ.get('RIG_NETNS', 'core'), os.environ.get('RIG_TUN', 'ogstun'), os.environ.get('RIG_UPF_IP', '10.45.0.1')   # as in rig.sh
 BUTTONS = ('Operation points', 'Background transfer', 'Activate', 'Deactivate', 'Status', 'Bit rate', 'Delivery boost')
 POINTS = ('Standard', 'Premium')
+POINT_NAMES = POINTS + ('BDT-live',)   # `point` also selects the BDT window template that rig.sh bdt creates (bdt-live.sh does the same)
+BDT_VOLUME = '--el detail_estimated_transfer_volume 500000'   # the intent extra that bdt-live.sh passes to the app (play), bytes
 TARGETS = 'Standard=3 Mbps/1 Mbps;Premium=8 Mbps/1 Mbps'
 VIEW_ONLY = False
-DEMOS = ('policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s')   # the last three (D3, D4, D5) are scripted in rig.sh, not run on the rig yet
+DEMOS = ('policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s', 'bdt-live', 'bdt-deactivate')   # the last three before l4s (D3, D4, D5) are scripted in rig.sh and have run on the rig: Project-Records evidence/e2e-all-features-2026-11-24 lists D3 and D4 "PASS (script)" and D5 "boost PASS (script)"; evidence/rehearsal-cmaf-l4s-qosmon-2026-11-30: "D5 boost that ends: PASS on all five checks"
+SCRIPT_DEMOS = {'bdt-live': 'bdt-live.sh', 'bdt-deactivate': 'bdt-deactivate.sh'}   # standalone scripts of this folder, not rig.sh demo <name>
 LOCK = threading.Lock()
 S = {'samples': collections.deque(maxlen=1800), 'events': collections.deque(maxlen=300), 'load': {'dl': 0.0, 'ul': 0.0}, 'cap': None, 'status': {}, 'busy': '',
      'job': {'name': '', 'running': False, 'rc': None, 'log': []}, 'limits': [], 'seq': 0, 'mock': False, 'qers': '', 'pcap': '', 'stop': False, 'pending': 0, 'boot': int(time.time()),
-     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None,
+     'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None, 'su': None, 'bdt': None,
      'cv': {'n': 0, 'last': None, 'groups': {}, 'hist': collections.deque(maxlen=20)}}   # cv: the client view; last = the last log line as the phone logged it, groups = the latest value of each group, kept here
 PROCS = {'l4s_load': {'p': None, 'until': 0}, 'qmp': {'p': None, 'until': 0}}   # the two background stand-ins, so that the page can stop them
 JOBQ = queue.Queue(); ACT = threading.Lock(); ADB = threading.Lock()
@@ -384,6 +387,104 @@ def status_loop():
             if S['stop']: return
             time.sleep(1)
 
+# ---- links to the Media Application Provider portal (mp-dev management-ui): the tabs that show CMCD, QoE and consumption reports. The tab is in the URL hash (events/src/ui-kit.js UIKit.tabs), the page is /monitor/
+# (server.py of the portal: @app.get("/monitor/")). #policies/bdt is the sub-tab BDT of the Policies tab (events/src/policies-view.js init). The base URL is a setting: --portal-url or MP_PORTAL_URL.
+PORTAL_DEFAULT = 'http://localhost:8000'
+PORTAL_LINKS = (('CMCD', '/monitor/#cmcd', 'CMCD reports, tab CMCD of the Event Consumer'), ('QoE', '/monitor/#qoe', 'QoE metrics reports, tab QoE'),
+                ('Consumption', '/monitor/#consumption', 'Consumption reports, tab Consumption'), ('BDT windows', '/monitor/#policies/bdt', 'Background Data Transfer windows, tab Policies, sub-tab BDT'),
+                ('Provisioning', '/', 'M1 provisioning page of the portal (Policy Templates, BDT windows, reporting configuration)'))
+
+def portal_base(v):
+    # an http or https URL with a host and an optional port, no user information, path, query or fragment; returned without a trailing slash. ValueError otherwise.
+    m = re.fullmatch(r'(https?)://([A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:]+\])(:\d{1,5})?/?', str(v).strip())
+    if not m or (m.group(4) and not 1 <= int(m.group(4)[1:]) <= 65535): raise ValueError('the portal URL has to be http(s)://host[:port], got %r' % (v,))
+    return str(v).strip().rstrip('/')
+
+def _portal_from_env():
+    try: return portal_base(os.environ.get('MP_PORTAL_URL') or PORTAL_DEFAULT)
+    except ValueError as ex: print('MP_PORTAL_URL ignored: %s' % ex, file=sys.stderr); return PORTAL_DEFAULT
+PORTAL = _portal_from_env()
+
+def portal_info(): return {'base': PORTAL, 'links': [{'label': l, 'url': PORTAL + p, 'title': t} for l, p, t in PORTAL_LINKS]}
+
+# ---- Service URL control: the intent of Project-Records evidence/service-url-intent-2026-11-17/run.sh, mode anon:
+#   adb shell am start -W -a android.intent.action.VIEW -d '<url>' -n com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity
+# <url> = http://launch.3gppservices.org/ms/<externalServiceId>?af-host-address=<AF host>:7777[&media-entry-point=<M4 manifest, percent-encoded>][&service-operation-point=..][&content-type=..][&content-id=..]
+# Only parameters that ServiceUrlParser.kt of the Media Session Handler reads (PARAM_AF_HOST_ADDRESS, PARAM_MEDIA_ENTRY_POINT, PARAM_SERVICE_OPERATION_POINT, PARAM_CONTENT_TYPE, PARAM_CONTENT_ID) are built;
+# the parser reads six more (access-token, estimated-volume, delivery-protocol, multipath-mode, client-data-reporting-mode, profile) that this control does not offer.
+# The parser turns media-entry-point together with content-type into an error (table 12.4-1), so this control refuses that combination before it sends anything.
+SU_SERVICE_ID = os.environ.get('RIG_SERVICE_ID', 'com.example.realnet')   # externalServiceId of the Provisioning Session (5gms-real.sh and pixel-play.sh create it with this name)
+SU_CONTENT_TYPE = 'application/dash+xml'   # the content-type of the evidence run E; the entry point is the DASH manifest as in pixel-play.sh
+SU_ID_RE = re.compile(r'[A-Za-z0-9._-]{1,64}')
+SU_STATUS_RE = re.compile(r'Service URL intent: HTTP (\d{3})\b')
+
+def su_session_id():
+    # the Provisioning Session id that 5gms-real.sh writes to $RIG_DIR/log/real5gms.session (mock: a fixed label)
+    if S['mock']: return 'mock-session'
+    try: v = open(os.path.join(RIGDIR, 'log', 'real5gms.session')).read().strip()
+    except OSError: v = ''
+    if not re.fullmatch(r'[A-Za-z0-9-]{1,64}', v): raise ValueError('no 5GMS session id ($RIG_DIR/log/real5gms.session is missing)')
+    return v
+
+def build_service_url(d):
+    # the Service URL for the options of the page; ValueError with the reason when an option is not allowed
+    entry, ctype, cid, point = d.get('entry', False), d.get('content_type'), d.get('content_id'), d.get('point')
+    if not isinstance(entry, bool): raise ValueError('entry must be true or false')
+    if ctype not in (None, '', SU_CONTENT_TYPE): raise ValueError('content_type is not offered')
+    if cid not in (None, '') and not (isinstance(cid, str) and SU_ID_RE.fullmatch(cid)): raise ValueError('content_id: 1 to 64 letters, digits, dot, underscore or hyphen')
+    if point not in (None, '') and point not in POINTS: raise ValueError('service_operation_point is not offered')
+    if entry and ctype: raise ValueError('media-entry-point together with content-type is an error for the Media Session Handler (ServiceUrlParser, table 12.4-1): choose one')
+    if not re.fullmatch(r'[A-Za-z0-9.-]{1,253}', UPF): raise ValueError('RIG_UPF_IP is not a host name or IPv4 address')
+    q = ['af-host-address=%s:7777' % UPF]
+    if entry: q.append('media-entry-point=' + urllib.parse.quote('http://%s:8080/m4d/provisioning-session-%s/manifest.mpd' % (UPF, su_session_id()), safe=''))
+    if point: q.append('service-operation-point=' + point)
+    if ctype: q.append('content-type=' + urllib.parse.quote(ctype, safe=''))
+    if cid: q.append('content-id=' + cid)
+    return 'http://launch.3gppservices.org/ms/%s?%s' % (urllib.parse.quote(SU_SERVICE_ID, safe=''), '&'.join(q))
+
+def su_options_text(d):
+    o = (['media-entry-point'] if d.get('entry') else []) + ['%s=%s' % (n, d[k]) for k, n in (('point', 'service-operation-point'), ('content_type', 'content-type'), ('content_id', 'content-id')) if d.get(k)]
+    return ', '.join(o) or 'af-host-address only'
+
+def parse_service_url_status(text):
+    # the HTTP status of the log line that ServiceUrlActivity writes ("Service URL intent: HTTP 200", tag 5GMS-ServiceUrlActivity, evidence run logs); the last one in the text, else None
+    m = SU_STATUS_RE.findall(text or ''); return int(m[-1]) if m else None
+
+def service_url_job(url, d):
+    # the rig action: rig.sh service-url <url> (real) or a generated log line (mock); both go through parse_service_url_status
+    def fn():
+        t = time.time()
+        if S['mock']: time.sleep(0.4); rc, out = 0, '%.3f  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 200' % t
+        else: rc, out = rig(['service-url', url], None, 60)
+        st = parse_service_url_status(out)
+        with LOCK: S['su'] = {'t': t, 'url': url, 'status': st, 'mock': S['mock'], 'options': {k: d.get(k) for k in ('entry', 'content_type', 'content_id', 'point')}, 'msg': '' if st else (out or '')[-200:]}
+        if st: return 'Service URL intent: HTTP %d%s' % (st, ' (MOCK: simulated, no phone was asked)' if S['mock'] else '')
+        return 'rc %d %s' % (rc, (out or '')[-200:])
+    return fn
+
+# ---- Background Data Transfer: the window template BDT-live at M1 (rig.sh bdt, provision/provision.py bdt) and the scripts bdt-live.sh and bdt-deactivate.sh. The limits are those of provision.py bdt_body.
+def _bdt_number(v, name, places, top):
+    if isinstance(v, bool) or not isinstance(v, (int, float)): raise ValueError('%s must be a number' % name)
+    t = format(decimal.Decimal(str(v)), 'f')
+    if not re.fullmatch(r'\d{1,9}(\.\d{1,%d})?' % places, t) or not 0 < decimal.Decimal(t) <= top: raise ValueError('%s must be above 0 and at most %s, with at most %d decimals' % (name, top, places))
+    return t
+
+def bdt_args(d):
+    # the arguments of rig.sh bdt <start s from now> <duration s> <Mbit/s> <MB>, checked like provision.py; ValueError with the reason
+    s, du = d.get('start'), d.get('duration')
+    if isinstance(s, bool) or not isinstance(s, int) or not 0 <= s <= 86399: raise ValueError('start: whole seconds from 0 to 86399')
+    if isinstance(du, bool) or not isinstance(du, int) or not 60 <= du <= 1339 * 60 or du % 60: raise ValueError('duration: whole minutes, 60 to 80340 s')
+    return [str(s), str(du), _bdt_number(d.get('rate'), 'rate', 3, 100000), _bdt_number(d.get('mb'), 'mb', 6, 1000000)]
+
+def bdt_flags():
+    # the flag file aspid makes 5gms-real.sh create the Provisioning Session with an aspId, which rig.sh bdt needs (realnet/AFTER-REBOOT.md names it as a flag in use); mock: counts as set
+    return {'aspid': True} if S['mock'] else {'aspid': os.path.exists(os.path.join(RIGDIR, 'aspid'))}
+
+# the log of the two scripts as the page reads it: a line that starts with @ is a step mark (rig.sh mark prints "HH:MM:SS <name>"), the others are the echo lines of the script; mock mode prints the same shape
+MOCK_SCRIPT_LOG = {
+    'bdt-live': ('MOCK: simulated run, no phone, no PFCP capture', '@start', '@points', 'activate BEFORE the window', '@info', '@before', 'activate INSIDE the window', '@inside', '@deactivate', 'QERs: mock, none read'),
+    'bdt-deactivate': ('MOCK: simulated run, no phone, no PFCP capture', '@start', '@points', 'activate INSIDE the window', '@inside', '@deactivate', 'QERs: mock, none read')}
+
 # ---- actions: one worker runs them one at a time; a scripted demo is a separate process and blocks the others
 def worker():
     while not S['stop']:
@@ -434,7 +535,8 @@ def mock_ce():
 def mock_tap(button):
     m = S['m']
     def f():
-        if button == 'Activate': m['limit'] = 3 if m['point'] == 'Standard' else 8; set_limit(m['limit'])
+        if button == 'Activate':
+            m['limit'] = (S['bdt'] or {}).get('rate', 3) if m['point'] == 'BDT-live' else 3 if m['point'] == 'Standard' else 8; set_limit(m['limit'])   # BDT-live: the rate of the window (mock: also before the window, as the rig does)
         elif button == 'Deactivate': m['limit'] = None; m['boost_until'] = 0; set_limit(None)
         elif button == 'Delivery boost' and m['point'] == 'Premium':
             m['boost_until'] = time.time() + 20; set_limit(8)
@@ -457,12 +559,16 @@ def start_demo(name):
     def run():
       try:
         if S['mock']:
-            for i, line in enumerate(('base', 'points', 'activate', 'deactivate')):
+            script = MOCK_SCRIPT_LOG.get(name) or tuple('mock step ' + x for x in ('base', 'points', 'activate', 'deactivate'))
+            for line in script:
                 if not job['running']: break
-                job['log'].append('mock step ' + line); time.sleep(2)
+                job['log'].append('%s %s' % (time.strftime('%H:%M:%S'), line[1:]) if line.startswith('@') else line)
+                if line == '@inside': S['m']['limit'] = (S['bdt'] or {}).get('rate', 3); set_limit(S['m']['limit'])   # the policy of the script is active inside the window
+                if line == '@deactivate' and name in MOCK_SCRIPT_LOG: S['m']['limit'] = None; set_limit(None)
+                time.sleep(0.5 if name in MOCK_SCRIPT_LOG else 2)
             job['rc'] = 0
         else:
-            p = subprocess.Popen([RIG, 'demo', name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env(), cwd=R, start_new_session=True)
+            p = subprocess.Popen([os.path.join(R, SCRIPT_DEMOS[name])] if name in SCRIPT_DEMOS else [RIG, 'demo', name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env(), cwd=R, start_new_session=True)
             job['pid'] = p.pid
             for line in p.stdout: job['log'] = (job['log'] + [line.rstrip()])[-200:]
             job['rc'] = p.wait()
@@ -512,12 +618,15 @@ def act(d):
         return enqueue('stop load and cap', fn)
     if n == 'play':
         p = d.get('point'); assert p in POINTS; plain = d.get('plain') is True   # plain: no launch targets, as demo na does
+        bdt = d.get('bdt') is True   # the estimated transfer volume of bdt-live.sh, for the BDT window demo
         def after():
             m.update(playing=True, point=p, limit=None, boost_until=0)
             if S['mock']: set_limit(None)
-        return enqueue('launch the app with %s' % p, run_rig_action(['play', p], extra=None if plain else {'POINT_TARGETS': TARGETS}, timeout=120, after=after))
+        extra = None if plain else {'POINT_TARGETS': TARGETS}
+        if bdt: extra = dict(extra or {}, PLAY_EXTRA=BDT_VOLUME)
+        return enqueue('launch the app with %s%s' % (p, ' (BDT volume)' if bdt else ''), run_rig_action(['play', p], extra=extra, timeout=120, after=after))
     if n == 'point':
-        p = d.get('point'); assert p in POINTS
+        p = d.get('point'); assert p in POINT_NAMES
         def after(): m['point'] = p
         return enqueue('select %s in the app' % p, run_rig_action(['point', p], after=after))
     if n == 'tap':
@@ -581,6 +690,21 @@ def act(d):
             if S['mock']: time.sleep(0.4); m.update(limit=None, boost_until=0); set_limit(None); return 'ok'
             return run_rig_action(['tap', 'Deactivate'])()
         return enqueue('Premium off', fn)
+    if n == 'service_url':   # the intent of the evidence run.sh through rig.sh (adb am start VIEW); the answer is the log line of ServiceUrlActivity
+        try: url = build_service_url(d)
+        except ValueError as ex: return False, str(ex)
+        return enqueue('Service URL (%s)' % su_options_text(d), service_url_job(url, d))
+    if n == 'bdt_create':   # the window template BDT-live at M1: rig.sh bdt; the window shown is computed here from the time of the call (the AF holds the real one)
+        try: a = bdt_args(d)
+        except ValueError as ex: return False, str(ex)
+        t0 = time.time()
+        def after():
+            with LOCK: S['bdt'] = {'created': t0, 'start_at': t0 + int(a[0]), 'end_at': t0 + int(a[0]) + int(a[1]), 'duration': int(a[1]), 'rate': float(a[2]), 'mb': float(a[3]), 'mock': S['mock']}
+        return enqueue('BDT window %s s from now, %d min, %s Mbit/s, %s MB' % (a[0], int(a[1]) // 60, a[2], a[3]), run_rig_action(['bdt'] + a, timeout=60, after=after))
+    if n == 'bdt_off':
+        def after():
+            with LOCK: S['bdt'] = None
+        return enqueue('BDT window off', run_rig_action(['bdt', 'off'], timeout=60, after=after))
     if n == 'abort': return abort_demo()
     if n == 'pfcp':
         f = '%s/dash-%d.pcap' % (RUN, time.time()); S['pcap'] = f
@@ -633,8 +757,14 @@ class H(http.server.BaseHTTPRequestHandler):
             with LOCK:
                 d = {'now': int(time.time()), 'mock': S['mock'], 'samples': [s for s in S['samples'] if s[0] > since][-1800:], 'events': [e for e in S['events'] if e[0] > ev],
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
-                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS)}
+                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
             return self.send(200, json.dumps(d))
+        if u == '/api/service-url':   # the Service URL for the options in the query (entry=1, content_type=dash, content_id, point); read only, nothing is sent to the phone
+            if ROLE == 'load': return self.send(404, 'not found', 'text/plain')
+            o = {k: v[-1] for k, v in urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '').items()}
+            try: url = build_service_url({'entry': o.get('entry') == '1', 'content_type': SU_CONTENT_TYPE if o.get('content_type') == 'dash' else (o.get('content_type') or None), 'content_id': o.get('content_id') or None, 'point': o.get('point') or None})
+            except ValueError as ex: return self.send(200, json.dumps({'ok': False, 'msg': str(ex)}))
+            return self.send(200, json.dumps({'ok': True, 'url': url}))
         if VIEW_ONLY and u in ('/api/shot', '/api/applog'): return self.send(403, 'view only', 'text/plain')
         if ROLE == 'load' and u in ('/api/shot', '/api/applog'): return self.send(404, 'not found', 'text/plain')
         if u == '/api/shot':
@@ -666,8 +796,11 @@ def read_state():
     except (subprocess.TimeoutExpired, OSError): pass
 
 def main():
-    global ROLE, PFX, VIEW_ONLY
-    ap = argparse.ArgumentParser(); ap.add_argument('--role', choices=('demo', 'load'), default='demo'); ap.add_argument('--port', type=int); ap.add_argument('--mock', action='store_true'); ap.add_argument('--view-only', action='store_true'); a = ap.parse_args()
+    global ROLE, PFX, VIEW_ONLY, PORTAL
+    ap = argparse.ArgumentParser(); ap.add_argument('--role', choices=('demo', 'load'), default='demo'); ap.add_argument('--port', type=int); ap.add_argument('--mock', action='store_true'); ap.add_argument('--view-only', action='store_true'); ap.add_argument('--portal-url', help='base URL of the Media Application Provider portal for the links (default http://localhost:8000, or MP_PORTAL_URL)'); a = ap.parse_args()
+    if a.portal_url:
+        try: PORTAL = portal_base(a.portal_url)
+        except ValueError as ex: ap.error(str(ex))
     VIEW_ONLY = a.view_only; ROLE = a.role; PFX = 'dash' if ROLE == 'demo' else 'dashload'; a.port = a.port or (8190 if ROLE == 'demo' else 8191)
     S['mock'] = a.mock; os.makedirs(RUN, exist_ok=True)
     srv = T(('127.0.0.1', a.port), H)   # bind first: a port in use ends here, before any thread or flag file

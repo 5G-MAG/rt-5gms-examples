@@ -5,11 +5,12 @@
 #        rig.sh point <name> | shot <name> | pfcp <seconds> <file> | qer <file> | load stop | demo tiers
 #        rig.sh demo policy | demo na | demo templates | demo newtier | demo boost      (AUTO=0: the presenter taps the phone buttons, the script waits for Enter)
 #        rig.sh point --list   (the Operation points list on the phone, one name per line)
+#        rig.sh service-url <3GPP Service URL>   (adb am start VIEW to the Media Session Handler; prints the line "Service URL intent: HTTP <n>" that it logs)
 #        rig.sh template-gbr <name> <max Mbit/s> <guaranteed Mbit/s> [qosReference] | template-rm <name> | bdt <start s from now> <duration s> <Mbit/s> <MB> | bdt off   (RIG_DRY=1: show the body only; see provision/README.md)
 # needs the sudo -n rules of rate.sh (ip netns exec core) and tc. Nothing here restarts the core, the gNB or the 5GMS stack, and the demos need the ladder flag file.
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)   # this folder (the scripts); R is the rig folder with log/real5gms.session and the flag files (ladder, policy-text), RIG_DIR
 [ -f "${RIG_ENV:-$D/rig.env}" ] && . "${RIG_ENV:-$D/rig.env}"   # see rig.env.example
-R=${RIG_DIR:-$D}; export RIG_DIR=$R RIG_DEMO_DIR=$D; RUN=$D/run; mkdir -p $RUN
+R=${RIG_DIR:-$D}; export RIG_DIR=$R RIG_DEMO_DIR=$D; RUN=${RIG_RUN:-$D/run}; mkdir -p $RUN   # RIG_RUN: another folder for run/ (the dashboard tests use it)
 NS=${RIG_NETNS:-core}; TUN=${RIG_TUN:-ogstun}; UPF=${RIG_UPF_IP:-10.45.0.1}; LOADIP=${RIG_LOAD_IP:-10.45.0.99}   # core namespace, its tunnel interface, the UPF address the phone reaches, the address of the unmatched load
 export RIG_NETNS=$NS RIG_TUN=$TUN RIG_UPF_IP=$UPF RIG_LOAD_IP=$LOADIP
 [ -n "$ANDROID_SERIAL" ] || ANDROID_SERIAL=$(adb devices 2> /dev/null | awk 'NR>1 && $2=="device" {print $1; exit}'); export ANDROID_SERIAL
@@ -142,6 +143,23 @@ bdt() {
   asp=$(printf '%s' "$HTTP_BODY" | python3 -I $PROV/provision.py asp)
   [ -n "$asp" ] || { echo "not sent: the Provisioning Session has no aspId, and the AF cannot ask the PCF for a BDT policy without it (provision/README.md, PROPOSED-5gms-real.patch)"; return 1; }
   tpl_send BDT-live "${out%%$'\n'*}" replace
+}
+
+# service-url <url>: the intent of Project-Records evidence/service-url-intent-2026-11-17/run.sh (mode anon): the Media Session Handler's ServiceUrlActivity takes the URL, answers
+# with an HTTP status as the activity result and logs "Service URL intent: HTTP <n>" (tag 5GMS-ServiceUrlActivity). The status is read from that log line, from the lines newer than the call (phone clock).
+# Exit status: 0 a status was read (also 501 or 502: they are answers), 1 none within SERVICE_URL_WAIT seconds (default 15), 2 not a Service URL of the form that the dashboard builds.
+service_url() {
+  local u=$1 t0 i st
+  local re='^https?://launch\.3gppservices\.org/ms/[A-Za-z0-9._%-]+\?[A-Za-z0-9._~:/?%=&-]+$'
+  [[ "$u" =~ $re ]] || { echo "not a Service URL for the service ms (characters outside the set that the dashboard builds)" >&2; return 2; }
+  t0=$(adb shell date +%s 2> /dev/null | tr -d '\r'); [[ "$t0" =~ ^[0-9]+$ ]] || { echo "no answer from the phone (adb)" >&2; return 1; }
+  adb shell am start -W -a android.intent.action.VIEW -d "'$u'" -n com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity > $RUN/service-url.am 2>&1
+  for i in $(seq 1 ${SERVICE_URL_WAIT:-15}); do
+    st=$(adb logcat -d -v epoch -s 5GMS-ServiceUrlActivity:I 2> /dev/null | tr -d '\r' | awk -v t=$t0 '$1+0 >= t && /Service URL intent: HTTP [0-9][0-9][0-9]$/ {s=$NF} END {print s}')
+    [ -n "$st" ] && { echo "Service URL intent: HTTP $st"; return 0; }
+    sleep 1
+  done
+  echo "Service URL intent: no status in ${SERVICE_URL_WAIT:-15} s (see $RUN/service-url.am)"; return 1
 }
 
 mark() { echo "$(date +%s),$1" >> $RUN/$(cat $RUN/label 2>/dev/null || echo current).events; echo "$(date +%T) $1"; }
@@ -290,7 +308,7 @@ demo_na() {
   plot $label
 }
 
-# ---- D3, D4, D5 (scripted, NOT RUN on the rig yet). The pass criteria are computed by repeat/demo_checks.py from the run's own files (run/<label>.*) and written to run/<label>.result
+# ---- D3, D4, D5 (scripted; run on the rig, PASS (script) in Project-Records evidence/e2e-all-features-2026-11-24, D5 again in evidence/rehearsal-cmaf-l4s-qosmon-2026-11-30). The pass criteria are computed by repeat/demo_checks.py from the run's own files (run/<label>.*) and written to run/<label>.result
 DC=$D/repeat/demo_checks.py
 ptpl() { echo $M1/$(cat $R/log/real5gms.session)/policy-templates; }
 tpl_ids() { local id; for id in $(session_tpl_ids); do core curl -s --http1.1 $(ptpl)/$id | python3 -I $DC tpl-line $id | awk '{print $1, $2}'; done; }
@@ -447,7 +465,7 @@ demo_l4s() {
 }
 
 case "$1" in
-  check) check;; play) play "$2";; tap) $D/tap-text.sh "$2";; templates) templates;; template) template "$2" "$3";; template-gbr) template_gbr "${@:2}";; template-rm) template_rm "${@:2}";; bdt) bdt "${@:2}";;
+  check) check;; play) play "$2";; tap) $D/tap-text.sh "$2";; templates) templates;; template) template "$2" "$3";; template-gbr) template_gbr "${@:2}";; template-rm) template_rm "${@:2}";; bdt) bdt "${@:2}";; service-url) service_url "$2";;
   load) load "$2" "$3" "$4";; cap) cap "$2";; mark) mark "$2";; watch) watch "$2";; plot) plot "$2";; shot) shot "$2";; point) point "$2";; pfcp) pfcp "$2" "$3";; qer) qer "$2";;
   l4s) l4s_cmd "${@:2}";;
   demo) phone_ready || exit 1; if declare -F demo_$2 > /dev/null; then demo_$2; else echo "demo policy | demo tiers | demo na | demo templates | demo newtier | demo boost | demo l4s"; exit 1; fi;;

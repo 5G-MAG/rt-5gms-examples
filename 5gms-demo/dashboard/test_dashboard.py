@@ -69,7 +69,7 @@ def texts(since): return [e[2] for e in state(ev=since)['events']]
 def start(port, role, extra=(), env_extra=None):
     s, _ = get('/', port=port)
     if s is not None: raise SystemExit('port %d is already in use' % port)
-    env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock', DASH_MOCK_PERIOD='0.5'); env.update(env_extra or {})   # ANDROID_SERIAL: no adb call; the mock QoS result comes every 0.5 s
+    env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock', DASH_MOCK_PERIOD='0.5'); [env.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP')]; env.update(env_extra or {})   # ANDROID_SERIAL: no adb call; the mock QoS result comes every 0.5 s
     p = subprocess.Popen([sys.executable, SERVER, '--mock', '--role', role, '--port', str(port), *extra], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=HERE, env=env)
     end = time.time() + 15
     while time.time() < end:
@@ -85,7 +85,7 @@ def setUpModule():
     if 8190 in (DEMO_PORT, LOAD_PORT, VIEW_PORT, JSON_PORT) or 8191 in (DEMO_PORT, LOAD_PORT, VIEW_PORT, JSON_PORT): raise SystemExit('never the ports of the real dashboards')
     TMP = tempfile.mkdtemp(prefix='dashtest-')
     PROC = start(DEMO_PORT, 'demo'); PROC2 = start(LOAD_PORT, 'load'); PROC3 = start(VIEW_PORT, 'demo', ('--view-only',))
-    PROC4 = start(JSON_PORT, 'demo', env_extra={'DASH_MOCK_LOG_FORMAT': 'json', 'DASH_MOCK_PROFILE': 'delay'})
+    PROC4 = start(JSON_PORT, 'demo', env_extra={'DASH_MOCK_LOG_FORMAT': 'json', 'DASH_MOCK_PROFILE': 'delay', 'MP_PORTAL_URL': 'http://portal.example:9000/'})
 
 
 def tearDownModule():
@@ -232,12 +232,13 @@ class TestRejected(Base):
 
     def test_new_demos_listed_and_page_shows_them(self):
         # D3, D4, D5: accepted by name, announced in /api/state (the page shows their buttons only when the server lists them), and every name in the page is a name the server accepts
-        self.assertEqual(state()['demos'], ['policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s'])
+        self.assertEqual(state()['demos'], ['policy', 'tiers', 'na', 'templates', 'newtier', 'boost', 'l4s', 'bdt-live', 'bdt-deactivate'])
         s, b = get('/'); page = b.decode()
         import re
         for name in re.findall(r'data-newdemo="(\w+)"', page): self.assertIn(name, state()['demos'])
         self.assertEqual(sorted(re.findall(r'data-newdemo="(\w+)"', page)), ['boost', 'newtier', 'templates'])
-        for m in re.findall(r'"name":"demo","demo":"(\w+)"', page): self.assertIn(m, state()['demos'])
+        for m in re.findall(r'"name":"demo","demo":"([\w-]+)"', page): self.assertIn(m, state()['demos'])
+        self.assertNotIn('not run yet', page)   # D3, D4, D5 ran on the rig (Project-Records evidence e2e-all-features-2026-11-24)
 
     def test_abort_without_demo(self):
         s, r = post({'name': 'abort'}); self.assertEqual(s, 200); self.assertFalse(r['ok'])
@@ -523,7 +524,7 @@ class TestViewOnly(unittest.TestCase):
 def load_server_module():
     # server.py without starting a server: ANDROID_SERIAL is set so that no adb is called on import
     import importlib.util
-    os.environ.setdefault('ANDROID_SERIAL', 'mock'); os.environ['DASH_RUN'] = TMP or tempfile.gettempdir()
+    [os.environ.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP')]; os.environ.setdefault('ANDROID_SERIAL', 'mock'); os.environ['DASH_RUN'] = TMP or tempfile.gettempdir()
     spec = importlib.util.spec_from_file_location('dash_server', SERVER); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
 
@@ -758,6 +759,262 @@ class TestPlayControlsRefused(unittest.TestCase):
 
     def test_view_only_server_still_serves_the_state_with_the_new_fields(self):
         d = json.loads(get('/api/state', port=VIEW_PORT)[1]); self.assertIn('cv', d); self.assertIn('profile', d)
+
+
+# ---- Service URL control, BDT tab and the portal links
+MP_DEV = os.environ.get('MP_DEV_DIR', os.path.expanduser('~/work-5gms-rel19/mp-dev'))   # a checkout of rt-media-application-provider, for the check that the linked tabs exist (skipped without it)
+EVIDENCE_URL = 'http://launch.3gppservices.org/ms/com.example.realnet?af-host-address=10.45.0.1:7777'   # run A of Project-Records evidence/service-url-intent-2026-11-17
+
+
+class TestServiceUrlParsers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls): cls.m = load_server_module(); cls.m.S['mock'] = True
+
+    def test_status_of_the_log_line(self):
+        f = self.m.parse_service_url_status
+        self.assertEqual(f('11-17 14:46:14.671 28293 28293 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 200'), 200)   # a line of the evidence logs
+        self.assertEqual(f('1700000000.123  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 501\r\n'), 501)
+        self.assertEqual(f('Service URL intent: HTTP 502'), 502)
+        self.assertEqual(f('Service URL intent: HTTP 200\nService URL intent: HTTP 501'), 501)   # the last one
+        for t in ('', None, 'Service URL intent: no status in 15 s', 'Service URL intent: HTTP 20', 'Service URL intent: HTTP 2000', 'service url intent: http 200', 'HTTP 200'):
+            self.assertIsNone(f(t), t)
+
+    def test_url_as_in_the_evidence(self):
+        b = self.m.build_service_url
+        self.assertEqual(b({}), EVIDENCE_URL)   # run A
+        self.assertEqual(b({'entry': True, 'content_id': 'news-42'}), EVIDENCE_URL + '&media-entry-point=http%3A%2F%2F10.45.0.1%3A8080%2Fm4d%2Fprovisioning-session-mock-session%2Fmanifest.mpd&content-id=news-42')   # run C, session id of the mock
+        self.assertEqual(b({'content_type': 'application/dash+xml', 'content_id': 'news-42'}), EVIDENCE_URL + '&content-type=application%2Fdash%2Bxml&content-id=news-42')   # run E
+        self.assertIn('&service-operation-point=Standard', b({'entry': True, 'point': 'Standard', 'content_id': 'news-42'}))   # run D
+
+    def test_only_parameters_that_the_parser_reads(self):
+        # PARAM_* of ServiceUrlParser.kt (msh-dev), the ones this control builds
+        import re
+        reads = {'af-host-address', 'media-entry-point', 'service-operation-point', 'content-type', 'content-id'}
+        url = self.m.build_service_url({'entry': True, 'point': 'Premium', 'content_id': 'a.b_c-1'}); names = set(re.findall(r'[?&]([a-z-]+)=', url))
+        self.assertTrue(names <= reads, names); self.assertEqual(names, {'af-host-address', 'media-entry-point', 'service-operation-point', 'content-id'})
+        self.assertEqual(set(re.findall(r'[?&]([a-z-]+)=', self.m.build_service_url({'content_type': 'application/dash+xml'}))), {'af-host-address', 'content-type'})
+
+    def test_refusals(self):
+        b = self.m.build_service_url
+        for d in ({'entry': True, 'content_type': 'application/dash+xml'},   # the parser makes media-entry-point with content-type an error
+                  {'entry': 1}, {'entry': 'yes'}, {'content_type': 'video/mp4'}, {'content_id': 'a b'}, {'content_id': 'x&access-token=1'}, {'content_id': "x'"}, {'content_id': 'x' * 65}, {'content_id': 7},
+                  {'point': 'Gold'}, {'point': 'BDT-live'}, {'point': 'Standard&x=1'}):
+            with self.assertRaises(ValueError, msg=d): b(d)
+
+    def test_url_characters_are_those_that_rig_sh_accepts(self):
+        import re
+        rx = re.compile(r'^https?://launch\.3gppservices\.org/ms/[A-Za-z0-9._%-]+\?[A-Za-z0-9._~:/?%=&-]+$')   # the pattern of service_url() in rig.sh
+        for d in ({}, {'entry': True, 'content_id': 'news-42', 'point': 'Premium'}, {'content_type': 'application/dash+xml', 'content_id': 'a.b_c'}): self.assertRegex(self.m.build_service_url(d), rx)
+
+    def test_session_id_is_needed_in_rig_mode(self):
+        m = self.m; m.S['mock'] = False; old = m.RIGDIR
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                m.RIGDIR = d
+                with self.assertRaises(ValueError): m.build_service_url({'entry': True})
+                self.assertEqual(m.build_service_url({}), EVIDENCE_URL)   # session only: no session id needed
+                os.makedirs(d + '/log'); open(d + '/log/real5gms.session', 'w').write('4186ca1a-ed6d-41f1-9f5c-8bdfbb22b7a5\n')
+                self.assertIn('provisioning-session-4186ca1a-ed6d-41f1-9f5c-8bdfbb22b7a5%2Fmanifest.mpd', m.build_service_url({'entry': True}))
+                open(d + '/log/real5gms.session', 'w').write('../x\n')
+                with self.assertRaises(ValueError): m.build_service_url({'entry': True})
+        finally: m.S['mock'] = True; m.RIGDIR = old
+
+    def test_portal_base(self):
+        f = self.m.portal_base
+        self.assertEqual(f('http://localhost:8000'), 'http://localhost:8000'); self.assertEqual(f('https://portal.example.org/'), 'https://portal.example.org'); self.assertEqual(f(' http://10.0.0.5:8001/ '), 'http://10.0.0.5:8001')
+        for v in ('', 'localhost:8000', 'ftp://x', 'http://u:p@x', 'http://x/path', 'http://x:99999', 'http://x?y=1', 'http://x#a', 'javascript:alert(1)', 'http://x y', None):
+            with self.assertRaises(ValueError, msg=v): f(v)
+
+    def test_portal_links(self):
+        info = self.m.portal_info(); links = {l['label']: l['url'] for l in info['links']}
+        self.assertEqual(info['base'], 'http://localhost:8000')
+        for k, tab in (('CMCD', '#cmcd'), ('QoE', '#qoe'), ('Consumption', '#consumption')): self.assertEqual(links[k], 'http://localhost:8000/monitor/' + tab)
+
+    def test_bdt_arguments_like_provision_py(self):
+        f = self.m.bdt_args
+        self.assertEqual(f({'start': 110, 'duration': 120, 'rate': 3, 'mb': 1}), ['110', '120', '3', '1'])   # rig.sh bdt 110 120 3 1
+        self.assertEqual(f({'start': 0, 'duration': 80340, 'rate': 2.5, 'mb': 0.5}), ['0', '80340', '2.5', '0.5'])
+        for d in ({'start': -1, 'duration': 120, 'rate': 3, 'mb': 1}, {'start': 86400, 'duration': 120, 'rate': 3, 'mb': 1}, {'start': 1.5, 'duration': 120, 'rate': 3, 'mb': 1}, {'start': '1', 'duration': 120, 'rate': 3, 'mb': 1},
+                  {'start': 1, 'duration': 59, 'rate': 3, 'mb': 1}, {'start': 1, 'duration': 90, 'rate': 3, 'mb': 1}, {'start': 1, 'duration': 80400, 'rate': 3, 'mb': 1},
+                  {'start': 1, 'duration': 120, 'rate': 0, 'mb': 1}, {'start': 1, 'duration': 120, 'rate': -1, 'mb': 1}, {'start': 1, 'duration': 120, 'rate': 3.0001, 'mb': 1}, {'start': 1, 'duration': 120, 'rate': True, 'mb': 1},
+                  {'start': 1, 'duration': 120, 'rate': 'x', 'mb': 1}, {'start': 1, 'duration': 120, 'rate': 100001, 'mb': 1}, {'start': 1, 'duration': 120, 'rate': 3, 'mb': 0}, {'start': 1, 'duration': 120, 'rate': 3, 'mb': None}, {'duration': 120, 'rate': 3, 'mb': 1}):
+            with self.assertRaises(ValueError, msg=d): f(d)
+
+
+class TestRigServiceUrl(unittest.TestCase):
+    # rig.sh service-url against a fake adb on PATH: the command line is the one of the evidence run.sh, the status is read from the log lines newer than the call
+    FAKE = """#!/bin/bash
+case "$*" in
+  *"shell date +%s"*) date +%s;;
+  *"shell am start"*) echo "Status: ok"; echo "$*" >> "$FAKE_ADB_LOG";;
+  *"logcat -d"*) printf '1.000  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 999\\r\\n'; [ -n "$FAKE_STATUS" ] && printf '%s.123  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP %s\\r\\n' $(( $(date +%s) + 1 )) "$FAKE_STATUS";;
+esac
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix='fakeadb-')
+        with open(cls.dir + '/adb', 'w') as f: f.write(cls.FAKE)
+        os.chmod(cls.dir + '/adb', 0o755)
+
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def rig(self, url, status='', wait='2'):
+        env = dict(os.environ, PATH=self.dir + ':' + os.environ['PATH'], ANDROID_SERIAL='fake', FAKE_STATUS=status, FAKE_ADB_LOG=self.dir + '/log', SERVICE_URL_WAIT=wait, RIG_ENV='/dev/null', RIG_RUN=self.dir + '/run')
+        p = subprocess.run([os.path.dirname(HERE) + '/rig.sh', 'service-url', url], capture_output=True, text=True, env=env, timeout=60); return p.returncode, p.stdout.strip(), p.stderr.strip()
+
+    def test_status_is_the_log_line(self):
+        for st in ('200', '501', '502'):
+            rc, out, err = self.rig(EVIDENCE_URL, st); self.assertEqual((rc, out), (0, 'Service URL intent: HTTP ' + st), err)
+
+    def test_intent_as_in_the_evidence(self):
+        open(self.dir + '/log', 'w').close(); self.rig(EVIDENCE_URL, '200')
+        with open(self.dir + '/log') as f: logged = f.read().strip()
+        self.assertEqual(logged,
+                         "shell am start -W -a android.intent.action.VIEW -d '%s' -n com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity" % EVIDENCE_URL)
+
+    def test_no_status_is_a_failure_and_old_lines_do_not_count(self):
+        rc, out, err = self.rig(EVIDENCE_URL, ''); self.assertEqual(rc, 1); self.assertIn('no status', out)   # the fake log holds an old HTTP 999 line
+
+    def test_other_urls_are_refused_before_adb(self):
+        open(self.dir + '/log', 'w').close()
+        for u in ('http://evil.example/ms/x?a=b', "http://launch.3gppservices.org/ms/x?a='b", 'http://launch.3gppservices.org/ms/x?a=b;id', 'http://launch.3gppservices.org/ms/x', 'http://launch.3gppservices.org/ms/x?a=b c', 'file:///x'):
+            rc, out, err = self.rig(u, '200'); self.assertEqual(rc, 2, u)
+        with open(self.dir + '/log') as f: self.assertEqual(f.read(), '')
+
+
+class TestServiceUrl(Base):
+    def test_state_has_the_new_fields(self):
+        st = state()
+        for k in ('su', 'bdt', 'portal', 'su_defaults'): self.assertIn(k, st)
+        self.assertEqual(st['su_defaults'], {'service_id': 'com.example.realnet', 'af': '10.45.0.1:7777'})
+
+    def test_preview_endpoint(self):
+        s, b = get('/api/service-url'); self.assertEqual(s, 200); self.assertEqual(json.loads(b), {'ok': True, 'url': EVIDENCE_URL})
+        s, b = get('/api/service-url?entry=1&content_id=news-42&point=Premium'); r = json.loads(b)
+        self.assertTrue(r['ok']); self.assertIn('media-entry-point=http%3A%2F%2F10.45.0.1%3A8080%2Fm4d%2Fprovisioning-session-mock-session%2Fmanifest.mpd&service-operation-point=Premium&content-id=news-42', r['url'])
+        r = json.loads(get('/api/service-url?content_type=dash')[1]); self.assertTrue(r['ok']); self.assertTrue(r['url'].endswith('&content-type=application%2Fdash%2Bxml'))
+        for q in ('entry=1&content_type=dash', 'content_id=a%20b', 'content_id=x%26y', 'point=Gold', 'content_type=video%2Fmp4'):
+            r = json.loads(get('/api/service-url?' + q)[1]); self.assertFalse(r['ok'], q); self.assertTrue(r['msg'], q)
+
+    def test_preview_has_the_host_check(self):
+        self.assertEqual(get('/api/service-url', host='evil.example.com')[0], 403)
+
+    def test_send_in_mock_mode_is_labelled(self):
+        mark = last_ev(); r = self.accepted({'name': 'service_url', 'entry': False}); wait_idle()
+        t = texts(mark); self.assertEqual(t[0], 'Service URL (af-host-address only) ...')
+        self.assertEqual(t[1], 'Service URL (af-host-address only): Service URL intent: HTTP 200 (MOCK: simulated, no phone was asked)')
+        su = state()['su']; self.assertEqual((su['status'], su['mock'], su['url']), (200, True, EVIDENCE_URL)); self.assertEqual(su['options'], {'entry': False, 'content_type': None, 'content_id': None, 'point': None})
+
+    def test_send_with_options(self):
+        mark = last_ev(); self.accepted({'name': 'service_url', 'entry': True, 'content_id': 'news-42', 'point': 'Standard'}); wait_idle()
+        self.assertIn('Service URL (media-entry-point, service-operation-point=Standard, content-id=news-42): Service URL intent: HTTP 200 (MOCK: simulated, no phone was asked)', texts(mark))
+        want = json.loads(get('/api/service-url?entry=1&content_id=news-42&point=Standard')[1])['url']; self.assertEqual(state()['su']['url'], want)   # what is sent is what the preview shows
+
+    def test_bad_requests_are_refused_without_effect(self):
+        for body in ({'name': 'service_url', 'entry': True, 'content_type': 'application/dash+xml'}, {'name': 'service_url', 'entry': 'yes'}, {'name': 'service_url', 'content_id': 'a b'},
+                     {'name': 'service_url', 'point': 'Gold'}, {'name': 'service_url', 'content_type': 'text/html'}, {'name': 'service_url', 'url': 'http://evil.example/'}, {'name': 'service_url', 'content_id': ['x']}):
+            s, r = post(body)
+            if body.get('url'):   # an unknown key is ignored: the URL is always built here, never taken from the request
+                self.assertTrue(r['ok']); wait_idle(); self.assertEqual(state()['su']['url'], EVIDENCE_URL); continue
+            self.assertFalse(r['ok'] if isinstance(r, dict) else True, body); self.assertEqual(s, 200)
+
+    def test_refused_requests_do_not_queue(self):
+        mark = last_ev(); s, r = post({'name': 'service_url', 'entry': True, 'content_type': 'application/dash+xml'}); self.assertFalse(r['ok']); self.assertIn('media-entry-point together with content-type', r['msg'])
+        time.sleep(0.2); self.assertEqual(texts(mark), [])
+
+    def test_page_has_the_control(self):
+        h = get('/')[1].decode()
+        for x in ('data-demo="su"', 'id="suplay"', 'id="suGo"', 'Service URL intent: HTTP', 'am start -W -a android.intent.action.VIEW', 'mock: simulated, no phone asked', 'anonymous invoker', 'function drawSu()'): self.assertIn(x, h)
+        self.assertNotIn('\u2014', h)
+
+    def test_load_role_and_view_only(self):
+        s, r = post({'name': 'service_url'}, port=LOAD_PORT); self.assertFalse(r['ok'] if isinstance(r, dict) else True)
+        self.assertEqual(get('/api/service-url', port=LOAD_PORT)[0], 404)
+        self.assertEqual(post({'name': 'service_url'}, port=VIEW_PORT)[0], 403)
+
+
+class TestBdt(Base):
+    def test_window_create_and_off(self):
+        t0 = time.time(); mark = last_ev(); self.accepted({'name': 'bdt_create', 'start': 110, 'duration': 120, 'rate': 3, 'mb': 1}); wait_idle()
+        self.assertIn('BDT window 110 s from now, 2 min, 3 Mbit/s, 1 MB: ok', texts(mark))
+        b = state()['bdt']; w = b['window']; self.assertTrue(b['flags']['aspid']); self.assertTrue(w['mock'])
+        self.assertEqual((w['duration'], w['rate'], w['mb']), (120, 3.0, 1.0)); self.assertEqual(w['end_at'] - w['start_at'], 120); self.assertTrue(t0 + 109 <= w['start_at'] <= time.time() + 111)
+        mark = last_ev(); self.accepted({'name': 'bdt_off'}); wait_idle(); self.assertIn('BDT window off: ok', texts(mark)); self.assertIsNone(state()['bdt']['window'])
+
+    def test_bad_window_arguments(self):
+        for body in ({'name': 'bdt_create'}, {'name': 'bdt_create', 'start': 10, 'duration': 90, 'rate': 3, 'mb': 1}, {'name': 'bdt_create', 'start': 90000, 'duration': 120, 'rate': 3, 'mb': 1},
+                     {'name': 'bdt_create', 'start': 10, 'duration': 120, 'rate': 0, 'mb': 1}, {'name': 'bdt_create', 'start': 10, 'duration': 120, 'rate': 3, 'mb': 'a'}, {'name': 'bdt_create', 'start': '10', 'duration': 120, 'rate': 3, 'mb': 1}):
+            s, r = post(body); self.assertFalse(r['ok'] if isinstance(r, dict) else True, body)
+
+    def test_bdt_template_point_only_for_point(self):
+        mark = last_ev(); self.accepted({'name': 'point', 'point': 'BDT-live'}); wait_idle(); self.assertIn('select BDT-live in the app: ok', texts(mark))
+        self.rejected({'name': 'play', 'point': 'BDT-live'})
+        for p in ('BDT', 'bdt-live', 'BDT-live; id', 'BDT-live2'): self.rejected({'name': 'point', 'point': p})
+        self.accepted({'name': 'point', 'point': 'Standard'}); wait_idle()
+
+    def test_play_with_volume_and_activate_under_the_window(self):
+        self.accepted({'name': 'bdt_create', 'start': 5, 'duration': 120, 'rate': 4, 'mb': 1})
+        mark = last_ev(); self.accepted({'name': 'play', 'point': 'Standard', 'bdt': True}); wait_idle(); self.assertIn('launch the app with Standard (BDT volume): ok', texts(mark))
+        self.accepted({'name': 'point', 'point': 'BDT-live'}); self.accepted({'name': 'tap', 'button': 'Activate'}); wait_idle()
+        self.assertEqual(state()['limits'][-1][1], 4)   # the rate of the window (mock: also before the window opens, as the rig does)
+        self.accepted({'name': 'tap', 'button': 'Deactivate'}); self.accepted({'name': 'bdt_off'}); self.accepted({'name': 'stop_app'}); wait_idle(); self.assertIsNone(state()['limits'][-1][1])
+
+    def test_scripts_run_through_the_demo_path_in_mock_mode(self):
+        for name, marks in (('bdt-live', ['start', 'points', 'info', 'before', 'inside', 'deactivate']), ('bdt-deactivate', ['start', 'points', 'inside', 'deactivate'])):
+            mark = last_ev(); self.accepted({'name': 'demo', 'demo': name}); wait_demo_end(30)
+            st = state(); self.assertEqual((st['job']['name'], st['job']['rc']), (name, 0)); log = st['job']['log']
+            self.assertIn('MOCK: simulated run, no phone, no PFCP capture', log[0])
+            import re
+            self.assertEqual([m.group(1) for l in log for m in [re.match(r'^\d\d:\d\d:\d\d (\S+)$', l)] if m], marks)   # the marks that the page follows
+            t = texts(mark); self.assertIn('scripted demo %s started' % name, t); self.assertIn('scripted demo %s finished, rc 0' % name, t)
+
+    def test_scripts_exist_and_are_executable(self):
+        for f in ('bdt-live.sh', 'bdt-deactivate.sh'): self.assertTrue(os.access(os.path.join(os.path.dirname(HERE), f), os.X_OK), f)
+        m = load_server_module(); self.assertEqual(m.SCRIPT_DEMOS, {'bdt-live': 'bdt-live.sh', 'bdt-deactivate': 'bdt-deactivate.sh'}); self.assertTrue(set(m.SCRIPT_DEMOS) <= set(m.DEMOS))
+
+    def test_page_has_the_bdt_tab_and_labels(self):
+        h = get('/')[1].decode()
+        for x in ('data-demo="bd"', 'id="bdplay"', 'id="bdGo"', 'bdt_off', 'Simulated (mock mode)', 'Computed here from the time of the call', 'function drawBd()',
+                  'shall be created prior to the start of that time window', 'No sentence makes the Media AF refuse an Activate before the window or delay the enforcement'): self.assertIn(x, h)
+        self.assertNotIn('\u2014', h)
+
+    def test_load_role_and_view_only(self):
+        for body in ({'name': 'bdt_create', 'start': 10, 'duration': 120, 'rate': 3, 'mb': 1}, {'name': 'bdt_off'}):
+            s, r = post(body, port=LOAD_PORT); self.assertFalse(r['ok'] if isinstance(r, dict) else True); self.assertEqual(post(body, port=VIEW_PORT)[0], 403)
+        self.assertEqual(post({'name': 'demo', 'demo': 'bdt-live'}, port=VIEW_PORT)[0], 403)
+
+
+class TestPortalLinks(unittest.TestCase):
+    def test_default_base_is_localhost_8000(self):
+        p = json.loads(get('/api/state')[1])['portal']; self.assertEqual(p['base'], 'http://localhost:8000')
+        self.assertEqual({l['label']: l['url'] for l in p['links']}['CMCD'], 'http://localhost:8000/monitor/#cmcd')
+
+    def test_base_is_configurable_by_environment(self):
+        p = json.loads(get('/api/state', port=JSON_PORT)[1])['portal']; self.assertEqual(p['base'], 'http://portal.example:9000')   # trailing slash dropped
+        self.assertEqual({l['label']: l['url'] for l in p['links']}['Consumption'], 'http://portal.example:9000/monitor/#consumption')
+
+    def test_bad_portal_url_on_the_command_line_is_refused(self):
+        env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock')
+        for v in ('javascript:alert(1)', 'http://x/path', 'localhost:8000'):
+            p = subprocess.run([sys.executable, SERVER, '--mock', '--port', str(DEMO_PORT + 9), '--portal-url', v], capture_output=True, text=True, env=env, timeout=20); self.assertEqual(p.returncode, 2, v); self.assertIn('portal URL', p.stderr)
+
+    def test_page_shows_the_links(self):
+        h = get('/')[1].decode()
+        for x in ('id="portalLinks"', 'function drawPortal()', 'rel="noopener"', 'MP_PORTAL_URL'): self.assertIn(x, h)
+
+    @unittest.skipUnless(os.path.isfile(MP_DEV + '/management-ui/events/templates/monitor.html'), 'no checkout of rt-media-application-provider (MP_DEV_DIR)')
+    def test_the_linked_tabs_and_the_page_exist_in_the_portal(self):
+        import re
+        m = load_server_module(); html = open(MP_DEV + '/management-ui/events/templates/monitor.html').read(); srv = open(MP_DEV + '/management-ui/server.py').read()
+        tabs = set(re.findall(r'id="tab-\w+" data-tab="([\w-]+)"', html)); subtabs = set(re.findall(r'id="pol-tab-\w+" data-tab="([\w-]+)"', html))
+        self.assertIn('@app.get("/monitor/")', srv); self.assertIn('@app.get("/")', srv)
+        for label, path, _ in m.PORTAL_LINKS:
+            if path == '/': continue
+            self.assertTrue(path.startswith('/monitor/#'), path); parts = path.split('#')[1].split('/')
+            self.assertIn(parts[0], tabs, path)
+            if len(parts) > 1: self.assertIn(parts[1], subtabs, path)
 
 
 if __name__ == '__main__':

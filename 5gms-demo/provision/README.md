@@ -1,6 +1,8 @@
 # provision: Policy Templates for the gap 3 and gap 5 demos
 
-NOT RUN on the rig. Everything here was tested offline against a fake M1 AF (`test_provision.py`). Run from `realnet/`. Findings and the AF side: `AF-GAPS.md`.
+Status, 2026-12-01. `rig.sh bdt` and the scripts that use it, `bdt-live.sh` and `bdt-deactivate.sh` (in the folder above), ran on the rig. Project-Records `evidence/e2e-all-features-2026-11-24` lists: "BDT inside the window | bdt-live.sh, bdt-deactivate.sh | Activate inside the window: POLICY_ACTIVATED, CreateQER 3000/3000 QFI 21 and 22, RemoveQER at Deactivate | works"; `evidence/e2e-rel19-2026-11-23` section 5 reports a CreateQER of 3000/3000 kbit/s 7 s after the tap. For `template-gbr` and `template-rm` the files read for this note record no run on the rig (unverified). The offline tests used a fake M1 AF.
+
+Files this README names that are not in this repository: `test_provision.py`, `AF-GAPS.md`, `PROPOSED-5gms-real.patch` (all three exist in `realnet/provision/`) and `DEMO-RUNBOOK.md` (in `realnet/`). `realnet/` is not under version control (see "Real mode" in ../README.md). `provision.py` here and in `realnet/provision/` are identical (`diff`, 2026-12-01). "Run from `realnet/`" is replaced by: run `./rig.sh` from this repository's `5gms-demo/` with `RIG_DIR` pointing at the rig folder (the `rig.sh` in `realnet/` is an older variant with fixed paths).
 
 ## Commands (rig.sh)
 
@@ -21,7 +23,7 @@ NOT RUN on the rig. Everything here was tested offline against a fake M1 AF (`te
 
 ## Before a live run (needs the other session)
 
-1. Quiet slot agreed with the other session (see DEMO-RUNBOOK.md). No sudo or AF access was used to build this.
+1. Quiet slot: the commands use `sudo -n ip netns exec core` and the AF; agree a slot with whoever else uses the rig (`realnet/DEMO-RUNBOOK.md`, outside this repository).
 2. `template-gbr`: a ladder session is enough. Launch the app with the printed target, for example `TARGET_DL="3 Mbps" ./rig.sh play Gold`. Without a qosReference the PCF picks the 5QI from the media type. With one, the PCF needs the profile (AF-GAPS.md, proposal 1) or Activate fails with 400. Check the GBR in the PFCP QER (`./rig.sh pfcp 120 run/x.pcap`, then `./rig.sh qer run/x.pcap`). Remove with `./rig.sh template-rm Gold`.
-3. `bdt`: the Provisioning Session needs an aspId, which today only the `bdt` flag file gives (and that mode drops Standard and Premium). Proposed: `PROPOSED-5gms-real.patch` (flag file `aspid`), applied by the owner of `5gms-real.sh` with `patch -p1 < realnet/provision/PROPOSED-5gms-real.patch` from the folder above `realnet/`. `rig.sh bdt` refuses with the reason when aspId is missing. The open5gs PCF needs no config for BDT (without `bdt.transfer_policies` it offers the desired window itself); the AF needs `open5gsIntegration` on (INVALID otherwise).
+3. `bdt`: the Provisioning Session needs an aspId. `realnet/5gms-real.sh` (line 133, read 2026-12-01, not run) now creates the session with `"aspId":"asp1"` when the flag file `bdt` or `aspid` exists in the rig folder, and `realnet/AFTER-REBOOT.md` names `ladder` and `aspid` as the flags in use, so the proposal in `PROPOSED-5gms-real.patch` is applied there (line 142 gives only the flag file `bdt` a separate mode, the one that dropped Standard and Premium; `aspid` only adds the aspId). `rig.sh bdt` refuses with the reason when aspId is missing. The open5gs PCF needs no config for BDT (without `bdt.transfer_policies` it offers the desired window itself); the AF needs `open5gsIntegration` on (INVALID otherwise).
 4. Watch the window: `GET .../policy-templates/<id>` shows READY when the PCF policy exists; the Service Access Information offers the window (the phone's client, not part of this).

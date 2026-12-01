@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # demo_checks.py: parsers and pass criteria of the scripted demos D3 (templates), D4 (newtier) and D5 (boost) of rig.sh.
 # rig.sh calls it; everything is computed from the run's own files (templates dumps, the points list read from the phone, the PFCP QERs, the events, the csv).
-# Offline only: it reads files and stdin. NOT RUN against the rig yet.
+# Offline only: it reads files and stdin. Its verdicts were PASS on the rig for D3, D4 and D5 (Project-Records evidence/e2e-all-features-2026-11-24: "PASS (script)").
 # usage: demo_checks.py tpl-ids < collection.json          prints "id state" per template
 #        demo_checks.py tpl-line <id> < template.json      prints "id state externalReference downlinkMbit/s" (one line)
 #        demo_checks.py ui-items <ui.xml>                  prints the texts of the CheckedTextView nodes (the open Operation points list)
