@@ -48,7 +48,7 @@ On a lab machine, the user that runs the scripts needs passwordless `sudo` for `
 cd 5gms-demo
 ./rig.sh check                              # every line should say yes, running or up
 python3 dashboard/server.py                 # demo dashboard, http://127.0.0.1:8190/
-python3 dashboard/server.py --role load     # load emulator, http://127.0.0.1:8191/
+python3 dashboard/server.py --role load     # load emulator and the overload Scenario, http://127.0.0.1:8191/
 python3 dashboard/server.py --mock          # try the pages without a rig
 ```
 Open the pages as `127.0.0.1` or `localhost`; other host names are refused. Both servers listen on 127.0.0.1 only.
@@ -156,6 +156,33 @@ In mock mode the same parser reads generated log lines, one group per line. Sett
 
 **What is real and what is simulated.** Real on the rig: the PFCP rule and its L4S marking indication, the UPF reports, the CE marking in the UPF, the load traffic and what the phone logs. Simulated: the gNB congestion report and the gNB answer to the probes. Not shown: that a real gNB reports congestion, and that an L4S sender slows down on CE. Not checked without the radio and the phone: the logcat reader (`adb logcat -v epoch`), the real client view, the stop of the stand-ins on the rig, and Premium on / off on the phone.
 
+## Overload scenario (load page)
+The load page (`--role load`, port 8191) is the one place that controls the overload scenario. The load emulator only creates the overload. The decision that the cell is congested is the gNB's; in real mode nothing on the page, neither the emulator nor the stand-in, triggers it. The Scenario panel has two modes (default: real gNB; the server keeps the mode, not the browser).
+
+| | Real gNB | Stand-in |
+|---|---|---|
+| The page | sets the load and shows what comes back from the radio | the same, and also a congestion percentage slider with Send, labelled `simulated report instead of the gNB (stock OCUDU sends none; the patched OCUDU sends it)` |
+| Congestion report | from the gNB (patched OCUDU with `congestion_info: true`) | `./rig.sh l4s congest <percent>` (tooling choice), the existing action; the server refuses it in real mode |
+| Needs | the patched gNB; for the gNB log row `log: cu_level: info` too | a stock gNB is enough |
+
+Common controls: load type, rate (Mbit/s), duration (5 to 600 s), Start and Stop. One scenario at a time. Load types: (1) TCP through the Premium flow, `./rig.sh l4s load <secs>` with `L4SRATE=<rate>` (ECN-capable segments from the UPF address to the phone; needs Premium active on the phone, start it on the demo page); (2) load on the default flow through the existing load action (`./rig.sh load dl <rate> <secs>`, loademu-dashboard when `RIG_LOADEMU_URL` is set). That existing mechanism is a TCP stream, it has no UDP mode, and the page says so. A default-flow run is switched off when its duration ends; Stop, the Off button and Stop load and cap end a run too.
+
+Results, each with its source label:
+- DL rate: the UPF interface counter (`ogstun`), the same sampler as the chart. It counts all traffic of the phone through the UPF, not only the load.
+- CE share, `UPF ECN marking`: button Measure CE share, `./rig.sh l4s ce 10`. `CE --` (no ECN-capable packet) is shown as such.
+- dlConInfo, `as received by the client`: the latest `QoS monitoring results of [id]: {"dlConInfo":N}` of the phone log (tag `5GMS-App`, the same parser as the Improved QoS demo; the load server now follows `adb logcat` as the demo server does). Shown as received, not interpreted.
+- gNB congestion level, `gNB log`: the last line `DL congestion information sent. QFI=.. level=../10000 fill=..permille oldest_sdu_age=..ms` of `$RIG_DIR/log/gnb.log` (`RIG_GNB_LOG` overrides; the last 256 KiB are read; the time stamp of that log is UTC). Shown only if the file is readable and holds such a line; otherwise the page says which. A view-only server reads no log.
+- Stand-in mode: the last simulated report. A failed send (no QER, frame not sent: `rig.sh` exits 1, `FAILED: ...`) is shown as FAILED in red with the reason, and the page says the other results then say nothing about congestion. The UPF keeps the last stand-in value, so Stop and the switch back to real mode send 0.
+
+Policy Template mode (read only; this repo cannot read or switch the template of the rig, the page only shows the flag files `l4s` and `qosmon`, which say what the stack script was asked to create). A template carries L4S or congestion monitoring, not both (TS 29.514 table 5.6.2.7-1 NOTE 3, as cited by the owner; the rehearsal note quotes it: the consumer may include either `l4sInd` or the request for congestion measurements in `evSubsc`).
+- CE share needs the Premium template with the L4S preference on. The UPF then marks CE on the share of ECN-capable packets that the gNB (or the stand-in) reports.
+- dlConInfo at the phone needs the Premium template with congestion monitoring and the L4S preference off. The AF must not send both. With the L4S preference off no QER carries EML4S, so the CE share is not expected to show congestion; the stand-in then uses the most recently created non-default QER (see above).
+- The gNB log row does not depend on the template.
+
+Run it, real mode: start the demo page and Premium (template mode as above), then on the load page keep Real gNB, choose the load (12 Mbit/s through Premium congested the 5 MHz cell of the radio session, about 6 Mbit/s downlink, per `evidence/radio-rehearsal-2026-12-01/RESULT.md` in Project-Records), Start, read the rows, Stop. Stand-in mode: choose Stand-in, Start, set the slider, Send, then Measure CE share.
+
+Mock mode (`--mock --role load`): the same code paths with generated values, marked `MOCK` on the page: dlConInfo as a generated phone log line read by the log parser, the gNB line as a generated text line read by the gNB log parser (real mode only; a stock gNB sends none), the CE share from a plain model (a mock cell of 6 Mbit/s, the share of the offered load that it cannot carry; stand-in mode follows the slider). Not shown by the mock: that any real gNB reports congestion. Not checked without the rig: the logcat follower of the load server, reading the real gNB log, `l4s load` with `L4SRATE` and the UPF marking on the rig.
+
 ## What not to say
 - The 3 Mbit/s of Standard is a limit, not a measurement of the cell. Without a policy the flow gets what the cell gives.
 - Launching the app does not activate a policy. The limit starts when Activate is pressed.
@@ -163,7 +190,7 @@ In mock mode the same parser reads generated log lines, one group per line. Sett
 
 ## Files
 - `rig.sh`: the demo operations (see the usage lines at its top).
-- `dashboard/`: the two pages and their server; `python3 dashboard/test_dashboard.py` runs the tests in mock mode (parsers of the phone log line and of the PFCP report, the Service URL, BDT and portal link controls included, `rig.sh` against a fake `adb` and stubs for the Service URL component, the app extras and `l4s congest`; `DASH_TEST_PORT=<n>` moves the four test servers, which use four consecutive ports from `n`, and `n+9` for one check).
+- `dashboard/`: the two pages and their server (the load page has the overload Scenario panel); `python3 dashboard/test_dashboard.py` runs the tests in mock mode (parsers of the phone log line and of the PFCP report, the Service URL, BDT and portal link controls included, `rig.sh` against a fake `adb` and stubs for the Service URL component, the app extras and `l4s congest`; `DASH_TEST_PORT=<n>` moves the four test servers, which use four consecutive ports from `n`, and `n+8` and `n+9` for two checks).
 - `provision/`: M1 request bodies for templates and BDT (see its README).
 - `pfcp-qer.py`, `plot.py`: read the QERs from a PFCP capture; draw a run.
 - `l4s/`: the L4S tools (ECN-capable sender, congestion report stand-in, CE counter, PFCP reader).

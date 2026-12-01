@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # Demo dashboard of the 5GMS rig: a local page that runs the demo steps and the load emulator through rig.sh and shows the live rate.
 # usage: python3 dashboard/server.py [--role demo|load] [--port 8190|8191] [--mock] [--portal-url http://localhost:8000]     then open http://127.0.0.1:8190/ (demo) or :8191/ (load)
-# Two roles of one server: demo runs the app and the scripted demos; load is the load emulator and the cell cap only (it needs the core, the gNB and an attached phone, nothing of the 5GMS stack).
+# Two roles of one server: demo runs the app and the scripted demos; load is the load emulator, the cell cap and the Scenario panel, the one place that controls the overload scenario (it needs the core, the gNB and an attached phone, nothing of the 5GMS stack).
 # It listens on 127.0.0.1 only and runs a fixed list of rig.sh commands. --mock needs no rig, no phone and no sudo.
 # --view-only: the page only shows the live rate; every control is refused (403), and the server runs no rig.sh, adb or capture of its own (only the 1 s counter read in the core namespace).
-import argparse, ast, collections, decimal, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, urllib.parse, zlib
+import argparse, ast, calendar, collections, decimal, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); RUN = os.environ.get('DASH_RUN', R + '/run'); RIG = R + '/rig.sh'   # DASH_RUN: the tests use their own folder
 RIGDIR = os.environ.get('RIG_DIR', R)   # as in rig.sh: the folder with the flag files (l4s, qosmon)
 ROLE = 'demo'; PFX = 'dash'   # set in main(); PFX names the files of this role in run/
-LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off', 'service_url', 'bdt_create', 'bdt_off')
+LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark', 'scn_mode', 'scn_start', 'scn_stop', 'scn_ce', 'scn_congest'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off', 'service_url', 'bdt_create', 'bdt_off')
 def first_device():
     try: o = subprocess.run(['adb', 'devices'], capture_output=True, text=True, timeout=10).stdout.split('\n')[1:]
     except (OSError, subprocess.SubprocessError): return ''
@@ -28,7 +28,8 @@ LOCK = threading.Lock()
 S = {'samples': collections.deque(maxlen=1800), 'events': collections.deque(maxlen=300), 'load': {'dl': 0.0, 'ul': 0.0}, 'cap': None, 'status': {}, 'busy': '',
      'job': {'name': '', 'running': False, 'rc': None, 'log': []}, 'limits': [], 'seq': 0, 'mock': False, 'qers': '', 'pcap': '', 'stop': False, 'pending': 0, 'boot': int(time.time()),
      'm': {'playing': False, 'point': 'Standard', 'limit': None, 'boost_until': 0, 'cong': 0}, 'l4s': None, 'qm': None, 'su': None, 'bdt': None,
-     'cv': {'n': 0, 'last': None, 'groups': {}, 'hist': collections.deque(maxlen=20)}}   # cv: the client view; last = the last log line as the phone logged it, groups = the latest value of each group, kept here
+     'cv': {'n': 0, 'last': None, 'groups': {}, 'hist': collections.deque(maxlen=20)},
+     'scn': {'mode': 'real', 'run': None, 'ce': None, 'standin': None, 'mock_gnb': ''}}   # cv: the client view; last = the last log line as the phone logged it, groups = the latest value of each group, kept here
 PROCS = {'l4s_load': {'p': None, 'until': 0}, 'qmp': {'p': None, 'until': 0}}   # the two background stand-ins, so that the page can stop them
 JOBQ = queue.Queue(); ACT = threading.Lock(); ADB = threading.Lock()
 
@@ -88,7 +89,7 @@ def sampler_mock():
         video = random.uniform(3.5, 6.5) if m['playing'] else 0.0
         lim = m['limit']
         if m['boost_until'] > now: lim = 8
-        dl = video + S['load']['dl']
+        dl = video + S['load']['dl'] + scn_mock_extra()
         for cap in (lim, S['cap']):
             if cap is not None: dl = min(dl, cap * random.uniform(0.96, 1.03))
         add_sample(int(now), dl, 0.1 + S['load']['ul'] * 0.95 if S['load']['ul'] else 0.1)
@@ -310,9 +311,9 @@ def stop_proc(k):
         try: os.killpg(p.pid, signal.SIGTERM)
         except OSError: pass
 
-def start_proc(k, args, secs):
+def start_proc(k, args, secs, extra=None):
     stop_proc(k); p = None
-    if not S['mock']: p = subprocess.Popen([RIG] + args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env(), cwd=R, start_new_session=True)
+    if not S['mock']: e = env(); e.update(extra or {}); p = subprocess.Popen([RIG] + args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=e, cwd=R, start_new_session=True)
     with LOCK: PROCS[k] = {'p': p, 'until': time.time() + secs}
 
 def proc_info(k):
@@ -605,6 +606,197 @@ def abort_demo():
     except (OSError, KeyError): return False, 'could not signal the demo'
     return True, 'abort sent'
 
+# ---- the Scenario of the load page (owner decision 2026-12-01): the one place that controls the overload scenario. The load emulator only creates the overload. Two modes:
+# real = the page sets the load and shows what comes back from the radio; standin = the page also sends a simulated congestion report instead of the gNB (stock OCUDU sends none).
+SCN_STANDIN_LABEL = 'simulated report instead of the gNB (stock OCUDU sends none; the patched OCUDU sends it)'
+SCN_TYPES = {'premium_tcp': 'TCP through the Premium flow (ECN-capable segments, rig.sh l4s load)',
+             'default': 'load on the default flow (the existing load emulator: rig.sh load dl, a TCP stream; the existing mechanism has no UDP mode)'}
+GNB_LOG = os.environ.get('RIG_GNB_LOG') or os.path.join(RIGDIR, 'log', 'gnb.log')   # the gNB log of the rig folder; the congestion lines need `log: cu_level: info` in the gNB config
+GNB_TAIL = 262144   # bytes read from the end of the gNB log
+CELL_MOCK_MBIT = 6.0   # mock only: the cell of the radio session (5 MHz) gives the phone about 6 Mbit/s downlink (Project-Records evidence/radio-rehearsal-2026-12-01/RESULT.md)
+GNB_CON_RE = re.compile(r'^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?\s.*?DL congestion information sent\. QFI=(\d+) level=(\d+)/10000 fill=(\d+)permille oldest_sdu_age=(\d+)ms', re.M)
+CE_RE = re.compile(r'CE (\d+(?:\.\d+)?|--) (\d+) (\d+)')
+SCN_MODES = ('real', 'standin')
+
+def parse_gnb_congestion(text):
+    # the last "DL congestion information sent. QFI=1 level=6625/10000 fill=15permille oldest_sdu_age=73ms" line of gNB log text (CU-UP logger, info level), else None.
+    # The time stamp of the gNB log is UTC (compared with the clock of the rig host); level is of 10000.
+    last = None
+    for m in GNB_CON_RE.finditer(text or ''):
+        lv = int(m.group(4))
+        if lv > 10000: continue
+        try: t = calendar.timegm(time.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S')) + (float(m.group(2)) if m.group(2) else 0.0)
+        except ValueError: continue
+        last = {'t': t, 'qfi': int(m.group(3)), 'level': lv, 'pct': lv / 100.0, 'fill_permille': int(m.group(5)), 'oldest_sdu_age_ms': int(m.group(6))}
+    return last
+
+def parse_ce_line(text):
+    # the last line of `rig.sh l4s ce`: "CE <share %> <ECN-capable packets> <CE packets>" ("CE -- 0 0": no ECN-capable packet seen) -> {'share': float or None, 'capable', 'ce'}, else None
+    lines = (text or '').strip().splitlines()
+    m = CE_RE.fullmatch(lines[-1].strip()) if lines else None
+    return {'share': None if m.group(1) == '--' else float(m.group(1)), 'capable': int(m.group(2)), 'ce': int(m.group(3))} if m else None
+
+_GNB = {'key': None, 'text': None}
+def gnb_log_text():
+    # the tail of the gNB log, or None when it is not readable; re-read only when the file changed
+    try:
+        st = os.stat(GNB_LOG); key = (st.st_mtime_ns, st.st_size)
+        if _GNB['key'] == key: return _GNB['text']
+        with open(GNB_LOG, 'rb') as f: f.seek(max(0, st.st_size - GNB_TAIL)); t = f.read().decode(errors='replace')
+    except OSError: key, t = None, None
+    _GNB['key'], _GNB['text'] = key, t; return t
+
+def gnb_info():
+    # what the gNB log says about congestion; None when this server does not read it. last is None when the log is readable but holds no such line.
+    if ROLE != 'load' or VIEW_ONLY: return None
+    if S['mock']:
+        with LOCK: t = S['scn']['mock_gnb']
+        return {'readable': True, 'source': 'MOCK: generated line, parsed like the gNB log', 'last': parse_gnb_congestion(t)}   # mock: the same parser on a generated line
+    t = gnb_log_text()
+    return {'readable': t is not None, 'source': 'gNB log', 'path': GNB_LOG, 'last': parse_gnb_congestion(t)}
+
+def scn_running():
+    with LOCK: r = S['scn']['run']
+    if not r or r.get('stopped') or r['until'] <= time.time(): return False
+    return r['type'] != 'premium_tcp' or proc_running('l4s_load')
+
+def scn_mock_extra():
+    # mock: the Premium TCP load adds its rate to the mock downlink (the default-flow load does so through S['load'])
+    r = S['scn']['run']; return r['rate'] if r and r['type'] == 'premium_tcp' and scn_running() else 0.0
+
+def scn_mock_cong_pct():
+    # mock only: stand-in mode follows the slider; real mode is a plain model, the share of the offered load that the mock cell (6 Mbit/s) cannot carry
+    if S['scn']['mode'] == 'standin': return float(S['m']['cong'])
+    r = S['scn']['run']; off = r['rate'] if r and scn_running() else 0.0
+    return max(0.0, (off - CELL_MOCK_MBIT) / off * 100.0) if off > 0 else 0.0
+
+def mock_scn_tick(now):
+    # mock results of a running scenario: one dlConInfo line in the app log format (read by ingest_line, as the phone log is) and, in real mode only, one gNB log line (read by parse_gnb_congestion)
+    if not scn_running(): return
+    pct = scn_mock_cong_pct(); mock_line(now, {'dlConInfo': int(round(pct))})   # an integer on the scale that the radio session saw (0 to 100); not interpreted
+    if S['scn']['mode'] == 'real':
+        lv = int(round(pct * 100)); ts = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(now)) + '.%06d' % int((now % 1) * 1e6)
+        with LOCK: S['scn']['mock_gnb'] = '%s [CU-UP   ] [I] DL congestion information sent. QFI=1 level=%d/10000 fill=%dpermille oldest_sdu_age=%dms' % (ts, lv, int(lv / 10000 * 28), int(20 + lv / 10000 * 80))
+
+def mock_scn():
+    nxt = time.time() + MOCK_PERIOD
+    while not S['stop']:
+        time.sleep(0.1)
+        if time.time() >= nxt: nxt = time.time() + MOCK_PERIOD; mock_scn_tick(time.time())
+
+def scn_template_info():
+    # read only: this repo cannot read or switch the Policy Template of the rig, so the page says what each result needs. TS 29.514 table 5.6.2.7-1 NOTE 3: a consumer may include either the L4S indication (l4sInd) or the request for congestion measurements (evSubsc), not both.
+    return {'changeable': False, 'flags': flags(), 'needs': [
+        {'result': 'CE share', 'template': 'Premium template with the L4S preference on (no congestion monitoring)'},
+        {'result': 'dlConInfo at the phone', 'template': 'Premium template with congestion monitoring and the L4S preference off'}],
+        'rule': 'One template carries L4S or congestion monitoring, not both (TS 29.514 table 5.6.2.7-1 NOTE 3). This page cannot read or switch the template; the flag files only say what the stack script was asked to create.'}
+
+def scn_info():
+    # the Scenario part of the state: the run, the mode and the results with their sources (load role only)
+    now = time.time(); running = scn_running(); proc_up = proc_running('l4s_load')
+    with LOCK:
+        sc = S['scn']; run = dict(sc['run']) if sc['run'] else None; ce = dict(sc['ce']) if sc['ce'] else None; standin = dict(sc['standin']) if sc['standin'] else None; mode = sc['mode']
+        last10 = [x[1] for x in list(S['samples'])[-10:]]; since = [x[1] for x in S['samples'] if run and x[0] >= run['t0'] + 3]
+        g = S['cv']['groups'].get('congestion'); recent = [{'v': h['report']['dlConInfo'], 't': h['t']} for h in S['cv']['hist'] if 'dlConInfo' in h['report']][-8:]
+    if run:
+        run['running'] = running; run['left'] = max(0, int(run['until'] - now)) if running else 0
+        run['ended_early'] = bool(run['type'] == 'premium_tcp' and not run.get('stopped') and run['until'] > now and not proc_up)
+    cl = {'dlConInfo': None, 'recent': recent, 'source': 'as received by the client (phone log, tag 5GMS-App)'}
+    if g and 'dlConInfo' in g['report']: cl.update(dlConInfo=g['report']['dlConInfo'], t=g['t'], phone_t=g['phone_t'], mock=g['source'] == 'mock')
+    return {'mode': mode, 'types': SCN_TYPES, 'run': run, 'standin_label': SCN_STANDIN_LABEL,
+            'dl': {'last10': round(sum(last10) / len(last10), 2) if last10 else None, 'run_mean': round(sum(since) / len(since), 2) if since else None, 'source': 'UPF interface counter (ogstun)'},
+            'ce': ce, 'client': cl, 'gnb': gnb_info(), 'standin': standin, 'template': scn_template_info()}
+
+def ce_job(secs):
+    # rig.sh l4s ce <secs> (real) or a generated "CE ..." line (mock); both go through parse_ce_line and the result is kept for the Scenario panel
+    def fn():
+        t = time.time()
+        if S['mock']:
+            time.sleep(0.4); r = S['scn']['run']; pct = scn_mock_cong_pct()
+            if r and r['type'] == 'premium_tcp' and scn_running(): cap = int(r['rate'] * 100); out = 'CE %.1f %d %d' % (pct, cap, int(round(cap * pct / 100)))
+            else: out = 'CE -- 0 0'
+            rc = 0
+        else: rc, out = rig(['l4s', 'ce', str(secs)], None, secs + 40)
+        r = parse_ce_line(out) if rc == 0 else None
+        with LOCK: S['scn']['ce'] = {'t': t, 'secs': secs, 'mock': S['mock'], 'ok': r is not None, 'msg': '' if r else (out or '')[-200:], **(r or {})}
+        if r is None: return 'rc %d %s' % (rc, (out or '')[-200:]) if rc else 'no CE line: %s' % (out or '')[-200:]
+        return 'ok CE %s %d %d' % ('--' if r['share'] is None else r['share'], r['capable'], r['ce'])
+    return fn
+
+def congest_job(pct):
+    # rig.sh l4s congest <pct>, the stand-in for the congestion report of a gNB; the result (also a failure: rc 1 and FAILED on stdout) is kept for the Scenario panel
+    base = run_rig_action(['l4s', 'congest', '%g' % pct], after=lambda: S['m'].update(cong=pct))
+    def fn():
+        t = time.time(); msg = base()
+        with LOCK: S['scn']['standin'] = {'t': t, 'pct': pct, 'ok': msg == 'ok', 'msg': '' if msg == 'ok' else msg, 'mock': S['mock']}
+        return msg
+    return fn
+
+def scn_expire(run):
+    # the run ends by itself after its duration: the default-flow load is switched off (the Premium sender ends on its own)
+    with LOCK:
+        if S['scn']['run'] is not run or run.get('stopped'): return
+        run['stopped'] = True
+    if run['type'] == 'default': enqueue('load off (scenario ended)', run_rig_action(['load', 'off'], after=lambda: S['load'].update(dl=0.0, ul=0.0)))
+
+def scn_start(d):
+    t = d.get('type'); assert t in SCN_TYPES; rate = num(d, 'rate', 0.5, 30); secs = int(num(d, 'secs', 5, 600))
+    if scn_running(): return False, 'a scenario is running, stop it first'
+    with LOCK: prev = S['scn']['run']
+    now = time.time(); run = {'id': (prev or {}).get('id', 0) + 1, 'type': t, 'rate': rate, 'secs': secs, 't0': now, 'until': now + secs, 'mode': S['scn']['mode'], 'mock': S['mock']}
+    if t == 'premium_tcp':
+        with LOCK: S['scn']['run'] = run
+        start_proc('l4s_load', ['l4s', 'load', str(secs)], secs, {'L4SRATE': '%g' % rate})   # the existing ECN-capable load; the rate is L4SRATE of rig.sh l4s load
+        event('scenario: TCP through the Premium flow at %g Mbit/s for %d s' % (rate, secs)); ok, msg = True, 'started'
+    else:
+        base = run_rig_action(['load', 'dl', '%g' % rate, str(secs)], after=lambda: S['load'].update(dl=rate))   # the existing load action
+        def fn():
+            m = base()
+            if m != 'ok':
+                with LOCK: run['stopped'] = True; run['failed'] = m
+            return m
+        with LOCK: S['scn']['run'] = run
+        ok, msg = enqueue('scenario: load dl %g Mbit/s for %d s' % (rate, secs), fn)
+        if not ok:
+            with LOCK: S['scn']['run'] = prev
+            return False, msg
+    tm = threading.Timer(secs, scn_expire, args=(run,)); tm.daemon = True; tm.start()
+    return ok, msg
+
+def scn_stop():
+    with LOCK: r = S['scn']['run']; st = S['scn']['standin']
+    out = []
+    if r and not r.get('stopped'):
+        with LOCK: r['stopped'] = True
+    if r and r['type'] == 'premium_tcp': was = proc_running('l4s_load'); stop_proc('l4s_load'); out.append('Premium load stopped' if was else 'Premium load was not running'); event('scenario: stopped')
+    elif r and r['type'] == 'default':
+        ok, msg = enqueue('load off (scenario stopped)', run_rig_action(['load', 'off'], after=lambda: S['load'].update(dl=0.0, ul=0.0))); out.append('load off queued' if ok else 'load off NOT queued: ' + msg)
+    else: out.append('no scenario was running')
+    if st and st['ok'] and st['pct'] > 0:   # the UPF keeps the last congestion report of the stand-in
+        ok, msg = enqueue('simulated congestion report 0 %', congest_job(0)); out.append('stand-in report cleared (0 %)' if ok else 'stand-in report NOT cleared: ' + msg)
+    return True, '; '.join(out)
+
+def scn_end_default():
+    # the Off button of the load controls ends a default-flow scenario run too
+    with LOCK:
+        r = S['scn']['run']
+        if r and r['type'] == 'default': r['stopped'] = True
+
+def scn_end_all():
+    with LOCK:
+        r = S['scn']['run']
+        if r: r['stopped'] = True
+
+def scn_set_mode(mode):
+    assert mode in SCN_MODES
+    with LOCK: st = S['scn']['standin']; S['scn']['mode'] = mode
+    msg = 'mode ' + mode
+    if S['mock']:
+        with LOCK: S['scn']['mock_gnb'] = ''   # mock: lines of the other mode are not kept
+    if mode == 'real' and st and st['ok'] and st['pct'] > 0:   # the UPF keeps the last report of the stand-in: clear it, a real run must not start on it
+        ok, m = enqueue('simulated congestion report 0 %', congest_job(0)); msg += '; stand-in report cleared (0 %)' if ok else '; WARNING: the stand-in report of %g %% was NOT cleared: %s' % (st['pct'], m)
+    return True, msg
+
 def num(d, key, lo, hi):
     v = float(d.get(key)); assert lo <= v <= hi, key; return v
 
@@ -618,7 +810,7 @@ def act(d):
             if dr != 'dl': S['load']['ul'] = r
         return enqueue('load %s %g Mbit/s' % (dr, r), run_rig_action(['load', dr, '%g' % r, '3600'], after=after))
     if n == 'load_off':
-        def after(): S['load'].update(dl=0.0, ul=0.0)
+        def after(): S['load'].update(dl=0.0, ul=0.0); scn_end_default()
         return enqueue('load off', run_rig_action(['load', 'off'], after=after))
     if n == 'cap':
         r = num(d, 'rate', 1, 40)
@@ -630,7 +822,7 @@ def act(d):
     if n == 'stop_all':
         def fn():
             if not S['mock']: rig(['load', 'off']); rig(['cap', 'off'])
-            S['load'].update(dl=0.0, ul=0.0); S['cap'] = None; return 'load and cap off'
+            S['load'].update(dl=0.0, ul=0.0); S['cap'] = None; stop_proc('l4s_load'); scn_end_all(); return 'load and cap off'
         return enqueue('stop load and cap', fn)
     if n == 'play':
         p = d.get('point'); assert p in POINTS; plain = d.get('plain') is True   # plain: no launch targets, as demo na does
@@ -672,8 +864,15 @@ def act(d):
         assert d.get('demo') in DEMOS; return start_demo(d['demo'])
     if n == 'l4s_congest':   # a stand-in for the congestion report of a gNB: say so on the page
         pct = num(d, 'pct', 0, 100)
-        def after(): S['m']['cong'] = pct
-        return enqueue('simulated congestion report %g %%' % pct, run_rig_action(['l4s', 'congest', '%g' % pct], after=after))
+        return enqueue('simulated congestion report %g %%' % pct, congest_job(pct))
+    if n == 'scn_mode': return scn_set_mode(d.get('mode'))
+    if n == 'scn_start': return scn_start(d)
+    if n == 'scn_stop': return scn_stop()
+    if n == 'scn_ce':   # the CE share of the UPF marking, measured on N3 (rig.sh l4s ce)
+        secs = int(num(d, 'secs', 3, 30)); return enqueue('CE share %d s' % secs, ce_job(secs))
+    if n == 'scn_congest':   # only in stand-in mode: the same report as l4s_congest, which is a stand-in for the gNB
+        if S['scn']['mode'] != 'standin': return False, 'stand-in mode is off: in real gNB mode the congestion report comes from the gNB'
+        pct = num(d, 'pct', 0, 100); return enqueue('simulated congestion report %g %%' % pct, congest_job(pct))
     if n == 'l4s_ce':
         secs = int(num(d, 'secs', 3, 30)); return enqueue('l4s ce %d s' % secs, run_rig_value(['l4s', 'ce', str(secs)], timeout=secs + 40, mock=mock_ce))
     if n == 'qmp_answer':   # a stand-in for the answer of a gNB to the QoS monitoring probes of the UPF
@@ -771,10 +970,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if u == '/api/state':
             since = int(q.get('since', 0)) if q.get('since', '0').isdigit() else 0; ev = int(q.get('ev', 0)) if q.get('ev', '0').isdigit() else 0
             ecn, qmp, pinfo = proc_info('l4s_load'), proc_info('qmp'), profile_info()   # these take LOCK themselves
+            scn = scn_info() if ROLE == 'load' else None
             with LOCK:
                 d = {'now': int(time.time()), 'mock': S['mock'], 'samples': [s for s in S['samples'] if s[0] > since][-1800:], 'events': [e for e in S['events'] if e[0] > ev],
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
-                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'app_extras': app_extras_info(), 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
+                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'app_extras': app_extras_info(), 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'scn': scn, 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
             return self.send(200, json.dumps(d))
         if u == '/api/service-url':   # the Service URL for the options in the query (entry=1, content_type=dash, content_id, point); read only, nothing is sent to the phone
             if ROLE == 'load': return self.send(404, 'not found', 'text/plain')
@@ -827,7 +1027,7 @@ def main():
             try: fn()
             except Exception as ex: event('%s crashed: %s' % (fn.__name__, ex))
         return g
-    threads = (sampler_mock if a.mock else sampler_real,) if VIEW_ONLY else (worker, status_loop, sampler_mock if a.mock else sampler_real) + (((mock_qos,) if a.mock else (limits_real, logcat_reader)) if ROLE == 'demo' else ())
+    threads = (sampler_mock if a.mock else sampler_real,) if VIEW_ONLY else (worker, status_loop, sampler_mock if a.mock else sampler_real) + (((mock_qos,) if a.mock else (limits_real, logcat_reader)) if ROLE == 'demo' else ((mock_scn,) if a.mock else (logcat_reader,)))
     for f in threads: threading.Thread(target=guard(f), daemon=True).start()
     def bye(*_):
         S['stop'] = True

@@ -30,11 +30,45 @@ input[type=range]{width:100%}
 .big div{font-size:40px;font-weight:600;line-height:1.1}.big small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .big .dl{color:var(--dl)}.big .ul{color:var(--ul)}
 svg{display:block;width:100%;height:auto}
+select,input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button.on{background:var(--ink);color:var(--bg)}
+.scgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start;margin-top:10px}
+@media (max-width:820px){.scgrid{grid-template-columns:minmax(0,1fr)}}
+table.res{border-collapse:collapse;width:100%;font-size:14px}table.res td,table.res th{border-top:1px solid var(--line);padding:6px 8px 6px 0;text-align:left;vertical-align:top}
+table.res th{font-weight:600;white-space:nowrap}table.res td.src{color:var(--mute);font-size:12px}
+.fail{color:var(--bad);font-weight:600}.box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
 </style></head><body>
 <header>
   <h1>Load emulator</h1>
   <span><a class="btn" href="http://127.0.0.1:8190/">Demo dashboard</a> <span class="chip" id="status">...</span></span>
 </header>
+<section class="panel" id="scn">
+  <h2>Scenario: overload of the cell</h2>
+  <div class="seg" id="scnMode"><button data-mode="real">Real gNB</button><button data-mode="standin">Stand-in</button></div>
+  <div class="sub" id="scnModeText" style="margin-top:6px"></div>
+  <div class="scgrid">
+    <div>
+      <label for="scnType">Load</label>
+      <select id="scnType"><option value="premium_tcp">TCP through the Premium flow</option><option value="default">Load on the default flow</option></select>
+      <div class="sub" id="scnTypeText"></div>
+      <label><b id="vScnRate">12</b> Mbit/s</label><input type="range" id="rScnRate" min="1" max="30" step="1" value="12" aria-label="load rate">
+      <label><b id="vScnSecs">60</b> s duration</label><input type="range" id="rScnSecs" min="10" max="600" step="10" value="60" aria-label="duration">
+      <div class="row"><button class="main" id="scnStart">Start</button><button class="danger" data-nolock id="scnStop">Stop</button></div>
+      <div class="sub" id="scnRun"></div>
+      <div class="sub" id="scnMsg"></div>
+      <div class="box" id="scnStandin" hidden>
+        <b>Stand-in: congestion percentage</b>
+        <div class="row" style="margin:6px 0"><input type="range" id="scR" min="0" max="100" step="5" value="30" aria-label="congestion percentage"> <output id="scV">30 %</output> <button id="scGo">Send</button></div>
+        <div class="sub">simulated report instead of the gNB (stock OCUDU sends none; the patched OCUDU sends it). The UPF keeps the last value; 0 ends it. Stop and the switch to Real gNB send 0.</div>
+      </div>
+    </div>
+    <div>
+      <table class="res" id="scnRes"></table>
+      <div class="row" style="margin:8px 0 0"><button id="scnCe">Measure CE share (10 s)</button></div>
+      <div class="box sub" id="scnTpl"></div>
+    </div>
+  </div>
+</section>
 <div class="grid">
   <section class="panel">
     <h2>Load</h2>
@@ -57,7 +91,7 @@ svg{display:block;width:100%;height:auto}
 var lastT=0,lastEv=0,samples=[],events=[],state={},polling=false;
 function $(i){return document.getElementById(i)}
 function isStale(){var l=samples[samples.length-1];return !!(l&&state.now&&state.now-l[0]>5)}
-function post(body){return fetch('/api/act',{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)$('last').textContent='refused: '+j.msg;poll()}).catch(function(){$('last').textContent='request failed'})}
+function post(body){return fetch('/api/act',{method:'POST',headers:{'X-Dash':'1','Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(/^scn_/.test(body.name))$('scnMsg').textContent=(j.ok?'':'refused: ')+j.msg;else if(!j.ok)$('last').textContent='refused: '+j.msg;poll()}).catch(function(){$('last').textContent='request failed'})}
 document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){post(JSON.parse(b.dataset.act))}});
 [['rDl','vDl'],['rUl','vUl'],['rCap','vCap']].forEach(function(p){$(p[0]).oninput=function(){$(p[1]).textContent=$(p[0]).value}});
 $('loadBtn').onclick=function(){var d=parseFloat($('rDl').value),u=parseFloat($('rUl').value),L=state.load||{},p=Promise.resolve();
@@ -73,8 +107,40 @@ function drawStatus(){var s=state.status||{};var st=$('status');
  else if(down.length){st.className='chip bad';st.textContent='Check: '+down.join(', ')}
  else{st.className='chip ok';st.textContent='Ready'}
  var lock=!!state.busy||!!state.demo_running||(down.length>0&&!state.mock);
- document.querySelectorAll('button').forEach(function(b){b.disabled=lock})}
+ document.querySelectorAll('button').forEach(function(b){b.disabled=lock&&!b.hasAttribute('data-nolock')})}
 function drawText(){var ld=state.load||{},cp=state.cap;$('emState').textContent=((ld.dl||ld.ul)?('Load on: '+ld.dl+' down, '+ld.ul+' up Mbit/s. '):'Load off. ')+(cp?'Cap on: '+cp+' Mbit/s.':'Cap off.')}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ago(t){if(t==null||!state.now)return '';var a=Math.max(0,Math.round(state.now-t));return a+' s ago'}
+var TYPETEXT={premium_tcp:'ECN-capable TCP segments from the UPF address to the phone (rig.sh l4s load, rate = L4SRATE). Needs Premium active on the phone (start it on the demo page).',default:'The existing load emulator on the default flow: a rated TCP stream (rig.sh load dl). The existing mechanism has no UDP mode.'};
+var MODETEXT={real:'The load emulator only creates the overload. Whether the cell is congested is decided by the gNB, which reports it; this page sets the load and shows what comes back. Needs a gNB that sends the report (patched OCUDU, congestion_info true).',standin:'STAND-IN. The load emulator still only creates the overload, and the slider below sends a simulated report instead of the gNB. Results shown follow that simulated report.'};
+function resRow(k,v,src){return '<tr><th>'+esc(k)+'</th><td>'+v+'</td><td class="src">'+esc(src)+'</td></tr>'}
+function drawScn(){var sc=state.scn;if(!sc)return;var mode=sc.mode,run=sc.run,mk=state.mock?'MOCK: ':'';
+ document.querySelectorAll('#scnMode button').forEach(function(b){b.className=b.dataset.mode===mode?'on':''});
+ $('scnModeText').textContent=MODETEXT[mode];$('scnTypeText').textContent=TYPETEXT[$('scnType').value]||'';
+ $('scnStandin').hidden=mode!=='standin';
+ $('scnRun').textContent=run?(run.running?'Running: ':'Last run (ended): ')+(run.type==='premium_tcp'?'TCP through the Premium flow':'load on the default flow')+' at '+run.rate+' Mbit/s for '+run.secs+' s'+(run.running?', '+run.left+' s left':'')+(run.failed?'. FAILED: '+run.failed:'')+(run.ended_early?'. The sender ended early (rig.sh l4s load: no UE address or no Premium rule?).':'')+(run.mock?' (mock)':''):'No scenario run yet.';
+ var h='',t0=run?run.t0:0,d=sc.dl;
+ h+=resRow('DL rate of the offered load',(d.last10==null?'--':d.last10.toFixed(1))+' Mbit/s (last 10 s)'+(d.run_mean!=null?', '+d.run_mean.toFixed(1)+' Mbit/s mean of the run':'')+(run?'; set '+run.rate+' Mbit/s':''),(state.mock?'MOCK: generated rate; ':'')+d.source+'; all traffic of the phone through the UPF, not the load alone');
+ var ce=sc.ce,cs;if(!ce)cs='--';else if(!ce.ok)cs='<span class="fail">measurement failed</span>: '+esc(ce.msg);else if(ce.share==null)cs='no ECN-capable packet seen (the load is not on the Premium flow, or no L4S rule)';else cs='<b>'+ce.share+' %</b> of '+ce.capable+' ECN-capable packets (CE '+ce.ce+'), '+ce.secs+' s window, '+ago(ce.t)+(ce.t<t0?' (before this run)':'');
+ h+=resRow('CE share',cs,(ce&&ce.mock?'MOCK: generated; ':'')+'UPF ECN marking (measured on N3, rig.sh l4s ce)');
+ var c=sc.client,v=c.dlConInfo==null?'--':'<b>'+esc(c.dlConInfo)+'</b>, '+ago(c.t)+(c.t<t0?' (before this run)':'')+(c.recent.length>1?'<div class="sub">latest values: '+c.recent.map(function(x){return esc(x.v)}).join(', ')+'</div>':'');
+ h+=resRow('dlConInfo',v,(c.mock?'MOCK: generated line; ':'')+c.source+'; shown as received, not interpreted');
+ var g=sc.gnb;if(g&&g.readable&&g.last){var l=g.last;h+=resRow('gNB congestion level','<b>'+l.level+'/10000</b> ('+(l.pct).toFixed(1)+' %), fill '+l.fill_permille+' permille, oldest SDU age '+l.oldest_sdu_age_ms+' ms, QFI '+l.qfi+', '+ago(l.t)+(l.t<t0?' (before this run)':''),g.source+(g.path?' ('+g.path+')':'')+'; last line sent')}
+ else if(g)h+='<tr><th>gNB congestion level</th><td class="sub" colspan="2">'+(g.readable?'No congestion line in the gNB log (needs congestion_info true and log cu_level info).':'The gNB log is not readable here ('+esc(g.path||'')+').')+'</td></tr>';
+ if(mode==='standin'){var s=sc.standin;h+=resRow('Simulated report',!s?'none sent':(s.ok?'<b>'+s.pct+' %</b> sent, '+ago(s.t):'<span class="fail">FAILED</span>: the report was NOT sent ('+esc(s.msg)+'). The CE share and dlConInfo say nothing about congestion.'),(s&&s.mock?'MOCK: no frame sent; ':'')+sc.standin_label)}
+ else if(sc.standin&&sc.standin.ok&&sc.standin.pct>0)h+='<tr><th>Stand-in</th><td class="fail" colspan="2">A simulated report of '+sc.standin.pct+' % is still set in the UPF (the clearing did not run). Switch to Stand-in and send 0.</td></tr>';
+ $('scnRes').innerHTML=h;
+ var tp=sc.template,tx='<b>Policy Template mode needed</b> (read only)<ul style="margin:4px 0;padding-left:18px">'+tp.needs.map(function(n){return '<li>'+esc(n.result)+': '+esc(n.template)+'</li>'}).join('')+'</ul>'+esc(tp.rule)+' Flag files in the rig folder: l4s '+(tp.flags.l4s?'set':'not set')+', qosmon '+(tp.flags.qosmon?'set':'not set')+(state.mock?' (mock)':'')+'.';
+ $('scnTpl').innerHTML=tx;
+ if(state.view_only)document.querySelectorAll('#scn button,#scn input,#scn select').forEach(function(e){e.disabled=true})}
+function scnInit(){document.querySelectorAll('#scnMode button').forEach(function(b){b.onclick=function(){post({name:'scn_mode',mode:b.dataset.mode})}});
+ $('scnType').onchange=function(){$('scnTypeText').textContent=TYPETEXT[$('scnType').value]};
+ [['rScnRate','vScnRate'],['rScnSecs','vScnSecs']].forEach(function(p){$(p[0]).oninput=function(){$(p[1]).textContent=$(p[0]).value}});
+ $('scR').oninput=function(){$('scV').textContent=$('scR').value+' %'};
+ $('scnStart').onclick=function(){post({name:'scn_start',type:$('scnType').value,rate:parseFloat($('rScnRate').value),secs:parseInt($('rScnSecs').value,10)})};
+ $('scnStop').onclick=function(){post({name:'scn_stop'})};
+ $('scGo').onclick=function(){post({name:'scn_congest',pct:+$('scR').value})};
+ $('scnCe').onclick=function(){post({name:'scn_ce',secs:10})}}
 function drawChart(){var W=900,H=300,L=36,R=10,T=10,B=24,win=120;var end=samples.length?samples[samples.length-1][0]:Math.floor(Date.now()/1000),start=end-win;
  var vis=samples.filter(function(s){return s[0]>=start}),mx=10;vis.forEach(function(s){mx=Math.max(mx,s[1],s[2])});var ld=(state.load||{}).dl||0,cp=state.cap;mx=Math.max(mx,ld,cp||0);mx=Math.ceil(mx/5)*5;
  function X(t){return L+(W-L-R)*(t-start)/win}function Y(v){return H-B-(H-T-B)*v/mx}
@@ -90,6 +156,6 @@ var vo=0;function viewOnly(){if(!vo){vo=1;var b=document.createElement('div');b.
 function poll(){if(polling)return;polling=true;fetch('/api/state?since='+lastT+'&ev='+lastEv).then(function(r){return r.json()}).then(function(d){polling=false;if(d.view_only)viewOnly();var ob=state.boot;state=d;if(ob&&ob!==d.boot){lastT=0;lastEv=0;samples=[]}
  d.samples.forEach(function(s){samples.push(s);lastT=Math.max(lastT,s[0])});samples=samples.slice(-1800);
  d.events.forEach(function(e){lastEv=Math.max(lastEv,e[0]);if(!/ \.\.\.$/.test(e[2]))$('last').textContent=new Date(e[1]*1000).toTimeString().slice(0,8)+'  '+e[2]});
- drawStatus();drawChart();drawText()}).catch(function(){polling=false;state={status:{}};drawStatus()})}
-setInterval(poll,1000);poll();
+ drawStatus();drawChart();drawText();drawScn()}).catch(function(){polling=false;state={status:{}};drawStatus()})}
+scnInit();setInterval(poll,1000);poll();
 </script></body></html>

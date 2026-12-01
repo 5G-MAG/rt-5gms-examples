@@ -1243,6 +1243,246 @@ class TestPortalLinks(unittest.TestCase):
             if len(parts) > 1: self.assertIn(parts[1], subtabs, path)
 
 
+# ---- the Scenario panel of the load page: parsers, the stand-in and the run controls, mock mode through the same code paths
+GNB_LINES = ('2026-12-01T13:06:45.165518 [CU-UP   ] [I] DL congestion information sent. QFI=1 level=625/10000 fill=0permille oldest_sdu_age=25ms\n'
+             '2026-12-01T13:08:18.776619 [CU-UP   ] [I] DL congestion information sent. QFI=1 level=6625/10000 fill=15permille oldest_sdu_age=73ms\n')   # the form of raw/gnb-congestion-sent-sample.txt of the radio rehearsal
+
+
+class TestScenarioParsers(unittest.TestCase):
+    def setUp(self): self.m = load_server_module()   # a fresh module, so no state of another test is left
+
+    def test_gnb_congestion_line(self):
+        r = self.m.parse_gnb_congestion(GNB_LINES)   # the last line wins
+        self.assertEqual((r['qfi'], r['level'], r['pct'], r['fill_permille'], r['oldest_sdu_age_ms']), (1, 6625, 66.25, 15, 73))
+        import calendar; self.assertAlmostEqual(r['t'], calendar.timegm((2026, 12, 1, 13, 8, 18)) + 0.776619, 5)   # the gNB log is UTC
+
+    def test_gnb_congestion_other_lines_and_bad_values(self):
+        self.assertIsNone(self.m.parse_gnb_congestion('')); self.assertIsNone(self.m.parse_gnb_congestion(None))
+        self.assertIsNone(self.m.parse_gnb_congestion('2026-12-01T13:18:57.888141 [RF      ] [W] Real-time failure in RF: late\n'))
+        self.assertIsNone(self.m.parse_gnb_congestion('2026-12-01T13:08:18.776619 [CU-UP   ] [I] DL congestion information sent. QFI=1 level=10001/10000 fill=15permille oldest_sdu_age=73ms\n'))
+        part = 'ation sent. QFI=1 level=1/10000 fill=0permille oldest_sdu_age=1ms\n'   # the first line of a tail read can start in the middle
+        self.assertIsNone(self.m.parse_gnb_congestion(part)); self.assertEqual(self.m.parse_gnb_congestion(part + GNB_LINES)['level'], 6625)
+        self.assertEqual(self.m.parse_gnb_congestion(GNB_LINES + '2026-12-01T13:08:19 [RF      ] [W] late\n')['level'], 6625)   # a later other line does not hide it
+        self.assertEqual(self.m.parse_gnb_congestion('2026-12-01T13:08:18 [CU-UP   ] [I] DL congestion information sent. QFI=2 level=0/10000 fill=0permille oldest_sdu_age=0ms')['t'] % 1, 0)   # no fraction
+
+    def test_ce_line(self):
+        self.assertEqual(self.m.parse_ce_line('CE 29.3 3534 1036'), {'share': 29.3, 'capable': 3534, 'ce': 1036})
+        self.assertEqual(self.m.parse_ce_line('CE 0 120 0\n'), {'share': 0.0, 'capable': 120, 'ce': 0})
+        self.assertEqual(self.m.parse_ce_line('CE -- 0 0'), {'share': None, 'capable': 0, 'ce': 0})   # no ECN-capable packet seen
+        self.assertEqual(self.m.parse_ce_line('tcpdump: listening\n08:00:00 congestion-30\nCE 41.89 12087 5063'), {'share': 41.89, 'capable': 12087, 'ce': 5063})
+        for bad in ('', None, 'FAILED: no QER', 'CE x 1 2', 'CE 5 6', 'CE 5 6 7 8', 'CE 5 6 7\nnoise'): self.assertIsNone(self.m.parse_ce_line(bad), bad)
+
+    def test_gnb_log_tail_is_read_and_cached(self):
+        m = self.m; f = tempfile.mkdtemp(prefix='gnblog-') + '/gnb.log'
+        try:
+            with open(f, 'w') as h: h.write(GNB_LINES + 'x' * 10 + '\n' + ('2026-12-01T13:18:57.888141 [RF      ] [W] Real-time failure in RF: late\n' * 6000))   # more than the tail: the congestion lines are out of reach
+            m.GNB_LOG = f; m._GNB.update(key=None, text=None); t = m.gnb_log_text()
+            self.assertLessEqual(len(t), m.GNB_TAIL); self.assertIsNone(m.parse_gnb_congestion(t))
+            with open(f, 'a') as h: h.write('2026-12-01T13:20:00.000000 [CU-UP   ] [I] DL congestion information sent. QFI=1 level=10000/10000 fill=28permille oldest_sdu_age=129ms\n')
+            self.assertEqual(m.parse_gnb_congestion(m.gnb_log_text())['level'], 10000)   # the file changed: read again
+            first = m._GNB['key']; m.gnb_log_text(); self.assertEqual(m._GNB['key'], first)
+            m.GNB_LOG = f + '.missing'; self.assertIsNone(m.gnb_log_text())
+        finally: shutil.rmtree(os.path.dirname(f), ignore_errors=True)
+
+    def test_gnb_info_real_mode_says_unreadable_or_gives_the_last_line(self):
+        m = self.m; m.S['mock'] = False; m.ROLE = 'load'; m.VIEW_ONLY = False
+        try:
+            m.GNB_LOG = '/nonexistent/gnb.log'; m._GNB.update(key=None, text=None); g = m.gnb_info()
+            self.assertEqual((g['readable'], g['last'], g['source']), (False, None, 'gNB log'))
+            f = tempfile.mkdtemp(prefix='gnblog-') + '/gnb.log'
+            with open(f, 'w') as h: h.write(GNB_LINES)
+            m.GNB_LOG = f
+            g = m.gnb_info(); self.assertEqual((g['readable'], g['last']['level'], g['source']), (True, 6625, 'gNB log')); shutil.rmtree(os.path.dirname(f))
+            m.VIEW_ONLY = True; self.assertIsNone(m.gnb_info())   # a view-only server reads no log
+            m.VIEW_ONLY = False; m.ROLE = 'demo'; self.assertIsNone(m.gnb_info())
+        finally: m.S['mock'] = False; m.ROLE = 'demo'; m.VIEW_ONLY = False
+
+    def test_ce_job_reads_the_last_line_of_rig_sh_and_keeps_the_result(self):
+        m = self.m; m.S['mock'] = False; seen = []
+        def rig(args, extra=None, timeout=120): seen.append((args, timeout)); return 0, 'tcpdump: listening on veth-core\nCE 12.5 100 13'
+        m.rig = rig
+        msg = m.ce_job(10)(); self.assertEqual(msg, 'ok CE 12.5 100 13'); self.assertEqual(seen, [(['l4s', 'ce', '10'], 50)])
+        ce = m.S['scn']['ce']; self.assertEqual((ce['share'], ce['capable'], ce['ce'], ce['ok'], ce['mock'], ce['secs']), (12.5, 100, 13, True, False, 10))
+        m.rig = lambda *a, **k: (0, 'CE -- 0 0'); self.assertEqual(m.ce_job(5)(), 'ok CE -- 0 0'); self.assertIsNone(m.S['scn']['ce']['share'])
+        m.rig = lambda *a, **k: (1, 'tcpdump: permission denied'); msg = m.ce_job(5)(); self.assertTrue(msg.startswith('rc 1 '), msg); self.assertFalse(m.S['scn']['ce']['ok']); self.assertIn('permission denied', m.S['scn']['ce']['msg'])
+        m.rig = lambda *a, **k: (0, 'no line here'); msg = m.ce_job(5)(); self.assertTrue(msg.startswith('no CE line'), msg); self.assertFalse(m.S['scn']['ce']['ok'])
+
+    def test_congest_job_failure_is_kept_loud_and_changes_nothing(self):
+        m = self.m; m.S['mock'] = False; m.S['m']['cong'] = 0; seen = []
+        def rig(args, extra=None, timeout=120): seen.append(args); return 1, 'FAILED: no QER with a UPF TEID in the PFCP captures, nothing was sent'
+        m.rig = rig; msg = m.congest_job(30)()
+        self.assertEqual(seen, [['l4s', 'congest', '30']]); self.assertTrue(msg.startswith('rc 1 FAILED: no QER'), msg)
+        s = m.S['scn']['standin']; self.assertFalse(s['ok']); self.assertIn('FAILED: no QER', s['msg']); self.assertEqual(s['pct'], 30); self.assertEqual(m.S['m']['cong'], 0)
+        m.rig = lambda *a, **k: (0, 'ok'); self.assertEqual(m.congest_job(45)(), 'ok'); s = m.S['scn']['standin']; self.assertEqual((s['ok'], s['pct'], s['msg'], m.S['m']['cong']), (True, 45, '', 45))
+
+    def test_premium_start_passes_the_rate_as_l4srate_to_rig_sh_l4s_load(self):
+        import unittest.mock as um
+        m = self.m; m.S['mock'] = False; m.S['scn'].update(run=None); calls = []
+        class P:
+            pid = 4242
+            def poll(self): return None
+        def popen(args, **kw): calls.append((args, kw.get('env', {}))); return P()
+        with um.patch.object(m.subprocess, 'Popen', popen), um.patch.object(m.os, 'killpg') as kp:
+            ok, msg = m.scn_start({'type': 'premium_tcp', 'rate': 12, 'secs': 60}); self.assertEqual((ok, msg), (True, 'started'))
+            self.assertEqual(calls[0][0], [m.RIG, 'l4s', 'load', '60']); self.assertEqual(calls[0][1]['L4SRATE'], '12')
+            self.assertEqual(m.scn_start({'type': 'premium_tcp', 'rate': 3, 'secs': 60}), (False, 'a scenario is running, stop it first'))
+            ok, msg = m.scn_stop(); self.assertTrue(ok); self.assertIn('Premium load stopped', msg); kp.assert_called_once()   # the sender is ended by its process group
+            self.assertEqual(kp.call_args[0][0], 4242)
+        m.S['mock'] = True
+
+    def test_default_start_uses_the_existing_load_action_and_a_failure_ends_the_run(self):
+        m = self.m; m.S['mock'] = False; m.ROLE = 'load'; m.S['scn'].update(run=None); seen = []
+        try:
+            m.rig = lambda args, extra=None, timeout=120: (seen.append(args), (0, ''))[1]
+            self.assertEqual(m.act({'name': 'scn_start', 'type': 'default', 'rate': 7, 'secs': 20}), (True, 'queued'))
+            label, fn = m.JOBQ.get_nowait(); self.assertIn('load dl 7 Mbit/s', label); m.S['pending'] = 0; self.assertEqual(fn(), 'ok')
+            self.assertEqual(seen, [['load', 'dl', '7', '20']]); self.assertEqual(m.S['load']['dl'], 7); self.assertTrue(m.scn_running())
+            m.act({'name': 'scn_stop'}); label, fn = m.JOBQ.get_nowait(); m.S['pending'] = 0; fn(); self.assertEqual(seen[-1], ['load', 'off']); self.assertEqual(m.S['load']['dl'], 0.0); self.assertFalse(m.scn_running())
+            m.rig = lambda args, extra=None, timeout=120: (1, 'boom'); m.act({'name': 'scn_start', 'type': 'default', 'rate': 7, 'secs': 20})
+            label, fn = m.JOBQ.get_nowait(); m.S['pending'] = 0; self.assertTrue(fn().startswith('rc 1 boom')); self.assertFalse(m.scn_running()); self.assertIn('rc 1 boom', m.S['scn']['run']['failed'])
+        finally: m.S['mock'] = True; m.ROLE = 'demo'
+
+
+class TestScenario(LoadBase):
+    # the mock load server (LOAD_PORT): a 12 Mbit/s load on the mock cell of 6 Mbit/s gives the plain mock model 50 %
+    def tearDown(self):
+        post({'name': 'scn_stop'}); wait_idle(); post({'name': 'scn_mode', 'mode': 'real'}); wait_idle(); post({'name': 'stop_all'}); wait_idle()
+        self.assertEqual(state()['scn']['mode'], 'real')
+
+    def scn(self): return state()['scn']
+
+    def test_state_has_the_scenario_with_real_mode_as_the_default(self):
+        s = self.scn()
+        for k in ('mode', 'types', 'run', 'standin_label', 'dl', 'ce', 'client', 'gnb', 'standin', 'template'): self.assertIn(k, s)
+        self.assertEqual(s['mode'], 'real'); self.assertEqual(s['standin_label'], 'simulated report instead of the gNB (stock OCUDU sends none; the patched OCUDU sends it)')
+        self.assertEqual(set(s['types']), {'premium_tcp', 'default'}); self.assertIn('no UDP mode', s['types']['default'])
+        self.assertIn('as received by the client', s['client']['source']); self.assertEqual(s['dl']['source'], 'UPF interface counter (ogstun)')
+        t = s['template']; self.assertIs(t['changeable'], False); self.assertEqual(t['flags'], {'l4s': True, 'qosmon': True}); self.assertIn('NOTE 3', t['rule'])
+        self.assertEqual([n['result'] for n in t['needs']], ['CE share', 'dlConInfo at the phone'])
+        self.assertIn('L4S preference on', t['needs'][0]['template']); self.assertIn('L4S preference off', t['needs'][1]['template'])
+
+    def test_scenario_is_on_the_load_dashboard_only(self):
+        self.assertIsNone(json.loads(get('/api/state', port=DEMO_PORT)[1])['scn'])
+        for b in ({'name': 'scn_mode', 'mode': 'real'}, {'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 10}, {'name': 'scn_stop'}, {'name': 'scn_ce', 'secs': 5}, {'name': 'scn_congest', 'pct': 5}):
+            s, r = post(b, port=DEMO_PORT); self.assertEqual((s, r['ok'], r['msg']), (200, False, 'not available on this dashboard'), b)
+
+    def test_page_has_the_panel_and_the_labels(self):
+        h = get('/')[1].decode()
+        for x in ('id="scn"', 'Real gNB', 'Stand-in', 'Policy Template mode needed', 'shown as received, not interpreted', 'UPF ECN marking', 'gNB congestion level', 'DL rate of the offered load', 'simulated report instead of the gNB (stock OCUDU sends none; the patched OCUDU sends it)',
+                  'The load emulator only creates the overload', 'decided by the gNB', 'FAILED', 'function drawScn()', "name:'scn_start'", "name:'scn_congest'", "name:'scn_stop'", 'data-nolock'): self.assertIn(x, h)
+        self.assertNotIn('\u2014', h)   # no em dash
+        self.assertLess(h.index('id="scn"'), h.index('<h2>Load</h2>')); self.assertIn('id="rCap"', h); self.assertIn('id="loadBtn"', h)   # the existing controls are still there
+
+    def test_mode_switch_and_bad_modes(self):
+        self.assertEqual(self.accepted({'name': 'scn_mode', 'mode': 'standin'})['msg'], 'mode standin'); self.assertEqual(self.scn()['mode'], 'standin')
+        self.assertEqual(self.accepted({'name': 'scn_mode', 'mode': 'real'})['msg'], 'mode real'); self.assertEqual(self.scn()['mode'], 'real')
+        for mode in ('simulated', '', None, 'REAL', ['real'], 5): self.rejected({'name': 'scn_mode', 'mode': mode})
+        self.rejected({'name': 'scn_mode'}); self.assertEqual(self.scn()['mode'], 'real')
+
+    def test_bad_start_stop_ce_and_congest(self):
+        run0 = self.scn()['run']
+        for t in ('udp', '', None, 'TCP', ['default'], 5): self.rejected({'name': 'scn_start', 'type': t, 'rate': 5, 'secs': 10})
+        for rate in (0, 0.4, 30.1, -1, 'x', None, 'nan', 'inf'): self.rejected({'name': 'scn_start', 'type': 'default', 'rate': rate, 'secs': 10})
+        for secs in (0, 4, 601, -5, 'x', None, 'nan'): self.rejected({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': secs})
+        self.rejected({'name': 'scn_start', 'type': 'default'}); self.rejected({'name': 'scn_start'})
+        for secs in (0, 2, 31, 'x', None): self.rejected({'name': 'scn_ce', 'secs': secs})
+        self.rejected({'name': 'scn_ce'}); self.assertEqual(self.scn()['run'], run0)
+        self.accepted({'name': 'scn_mode', 'mode': 'standin'})
+        for pct in (-1, 101, 'x', None, [30], 'nan'): self.rejected({'name': 'scn_congest', 'pct': pct})
+        self.rejected({'name': 'scn_congest'})
+
+    def test_the_stand_in_is_refused_in_real_mode_and_sends_nothing(self):
+        before = self.scn()['standin']; self.assertEqual(self.scn()['mode'], 'real'); s, r = self.rejected({'name': 'scn_congest', 'pct': 30})
+        self.assertEqual(r['msg'], 'stand-in mode is off: in real gNB mode the congestion report comes from the gNB'); self.assertEqual(self.scn()['standin'], before)
+
+    def test_premium_run_real_mode_results_with_their_sources(self):
+        mark = last_ev(); r = self.accepted({'name': 'scn_start', 'type': 'premium_tcp', 'rate': 12, 'secs': 60}); self.assertEqual(r['msg'], 'started')
+        run = self.scn()['run']; self.assertEqual((run['type'], run['rate'], run['secs'], run['mode'], run['running'], run['mock']), ('premium_tcp', 12.0, 60, 'real', True, True)); self.assertTrue(55 <= run['left'] <= 60)
+        self.assertTrue(state()['play']['ecn']['running'])   # the existing ECN-capable load runs
+        self.assertEqual(self.rejected({'name': 'scn_start', 'type': 'default', 'rate': 3, 'secs': 10})[1]['msg'], 'a scenario is running, stop it first')
+        # the results come through the same paths as the real ones: the log parser (dlConInfo), the gNB log parser, the rate counter
+        s = wait_for(lambda: (lambda c: c if c['client']['dlConInfo'] is not None and c['gnb']['last'] and c['dl']['run_mean'] else None)(self.scn()))
+        self.assertEqual(s['client']['dlConInfo'], 50); self.assertIs(s['client']['mock'], True)
+        g = s['gnb']; self.assertEqual((g['last']['level'], g['last']['pct'], g['last']['qfi']), (5000, 50.0, 1)); self.assertTrue(g['source'].startswith('MOCK')); self.assertTrue(g['readable'])
+        self.assertGreater(s['dl']['run_mean'], 10); self.assertIn('scenario: TCP through the Premium flow at 12 Mbit/s for 60 s', texts(mark))
+        self.accepted({'name': 'scn_ce', 'secs': 10}); wait_idle()
+        ce = self.scn()['ce']; self.assertEqual((ce['ok'], ce['share'], ce['capable'], ce['ce'], ce['mock'], ce['secs']), (True, 50.0, 1200, 600, True, 10)); self.assertIn('CE share 10 s: ok CE 50.0 1200 600', texts(mark))
+        self.assertEqual(self.accepted({'name': 'scn_stop'})['msg'], 'Premium load stopped'); run = self.scn()['run']; self.assertFalse(run['running']); self.assertEqual(run['left'], 0)
+        self.assertFalse(state()['play']['ecn']['running'])
+
+    def test_a_low_load_does_not_congest_the_mock_cell(self):
+        self.accepted({'name': 'scn_start', 'type': 'premium_tcp', 'rate': 4, 'secs': 30})
+        s = wait_for(lambda: (lambda c: c if c['client']['dlConInfo'] is not None else None)(self.scn())); self.assertEqual(s['client']['dlConInfo'], 0)
+        self.accepted({'name': 'scn_ce', 'secs': 3}); wait_idle(); self.assertEqual(self.scn()['ce']['share'], 0.0)
+        self.accepted({'name': 'scn_stop'})
+
+    def test_ce_without_a_premium_run_says_no_ecn_capable_packets(self):
+        self.accepted({'name': 'scn_ce', 'secs': 3}); wait_idle(); ce = self.scn()['ce']; self.assertEqual((ce['ok'], ce['share'], ce['capable']), (True, None, 0))
+
+    def test_default_flow_run_uses_the_load_emulator_and_ends_by_itself(self):
+        mark = last_ev(); self.accepted({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 5}); wait_idle()
+        self.assertEqual(state()['load']['dl'], 5.0); self.assertTrue(self.scn()['run']['running']); self.assertIn('scenario: load dl 5 Mbit/s for 5 s: ok', texts(mark))
+        wait_for(lambda: not self.scn()['run']['running'], 10); wait_for(lambda: state()['load']['dl'] == 0.0, 10)   # the timer switched the load off
+        wait_idle(); self.assertIn('load off (scenario ended): ok', texts(mark))
+
+    def test_stop_ends_a_default_flow_run(self):
+        self.accepted({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 60}); wait_idle(); self.assertEqual(state()['load']['dl'], 5.0)
+        self.assertEqual(self.accepted({'name': 'scn_stop'})['msg'], 'load off queued'); wait_idle(); self.assertEqual(state()['load']['dl'], 0.0); self.assertFalse(self.scn()['run']['running'])
+        self.assertEqual(self.accepted({'name': 'scn_stop'})['msg'], 'load off queued'); wait_idle()   # a stopped run: stopping again is harmless
+
+    def test_stop_without_a_run_and_the_existing_controls_end_the_run(self):
+        self.accepted({'name': 'scn_stop'}); wait_idle()
+        self.accepted({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 60}); wait_idle(); self.accepted({'name': 'load_off'}); wait_idle(); self.assertFalse(self.scn()['run']['running'])   # the Off button
+        self.accepted({'name': 'scn_start', 'type': 'premium_tcp', 'rate': 5, 'secs': 60}); self.assertTrue(self.scn()['run']['running'])
+        self.accepted({'name': 'stop_all'}); wait_idle(); self.assertFalse(self.scn()['run']['running']); self.assertFalse(state()['play']['ecn']['running'])   # Stop load and cap
+
+    def test_the_existing_load_and_cap_controls_still_work_beside_the_scenario(self):
+        self.accepted({'name': 'load', 'dir': 'dl', 'rate': 3}); self.accepted({'name': 'cap', 'rate': 4}); wait_idle(); st = state(); self.assertEqual((st['load']['dl'], st['cap']), (3.0, 4.0))
+
+    def test_stand_in_mode_sends_the_report_and_labels_it(self):
+        mark = last_ev(); self.accepted({'name': 'scn_mode', 'mode': 'standin'}); self.accepted({'name': 'scn_start', 'type': 'premium_tcp', 'rate': 12, 'secs': 60})
+        self.accepted({'name': 'scn_congest', 'pct': 40}); wait_idle(); si = self.scn()['standin']
+        self.assertEqual((si['pct'], si['ok'], si['msg'], si['mock']), (40, True, '', True)); self.assertIn('simulated congestion report 40 %: ok', texts(mark))
+        # in stand-in mode the results follow the slider, and the gNB log line of real mode is not shown
+        s = wait_for(lambda: (lambda c: c if c['client']['dlConInfo'] == 40 else None)(self.scn())); self.assertEqual(s['mode'], 'standin'); self.assertIsNone(s['gnb']['last'])
+        self.accepted({'name': 'scn_ce', 'secs': 3}); wait_idle(); self.assertEqual(self.scn()['ce']['share'], 40.0)
+
+    def test_stop_and_the_switch_to_real_clear_the_stand_in_report(self):
+        mark = last_ev(); self.accepted({'name': 'scn_mode', 'mode': 'standin'}); self.accepted({'name': 'scn_congest', 'pct': 25}); wait_idle(); self.assertEqual(self.scn()['standin']['pct'], 25)
+        r = self.accepted({'name': 'scn_mode', 'mode': 'real'}); self.assertIn('stand-in report cleared (0 %)', r['msg']); wait_idle(); self.assertEqual(self.scn()['standin']['pct'], 0)
+        self.accepted({'name': 'scn_mode', 'mode': 'standin'}); self.accepted({'name': 'scn_congest', 'pct': 60}); wait_idle()
+        self.accepted({'name': 'scn_start', 'type': 'premium_tcp', 'rate': 3, 'secs': 30}); r = self.accepted({'name': 'scn_stop'}); self.assertIn('stand-in report cleared (0 %)', r['msg']); wait_idle()
+        self.assertEqual(self.scn()['standin']['pct'], 0); self.assertEqual([t for t in texts(mark) if t.startswith('simulated congestion report') and t.endswith(': ok')], ['simulated congestion report 25 %: ok', 'simulated congestion report 0 %: ok', 'simulated congestion report 60 %: ok', 'simulated congestion report 0 %: ok'])
+
+    def test_a_scenario_is_refused_while_a_demo_runs(self):
+        flag = TMP + '/demo.running'
+        with open(flag, 'w') as h: h.write(str(os.getpid()))
+        try:
+            run0 = self.scn()['run']; s, r = post({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 10}); self.assertEqual((s, r['ok'], r['msg']), (200, False, 'a scripted demo is running')); self.assertEqual(self.scn()['run'], run0)
+            s, r = post({'name': 'scn_ce', 'secs': 5}); self.assertFalse(r['ok'])
+        finally: os.remove(flag)
+
+    def test_demo_dashboard_congest_still_works_and_records_the_result(self):
+        # the Improved QoS control of the demo page goes through the same job; mock mode
+        global PORT
+        PORT = DEMO_PORT
+        try:
+            mark = last_ev(); self.accepted({'name': 'l4s_congest', 'pct': 20}); wait_idle(); self.assertIn('simulated congestion report 20 %: ok', texts(mark)); self.accepted({'name': 'l4s_congest', 'pct': 0}); wait_idle()
+        finally: PORT = LOAD_PORT
+
+
+class TestScenarioViewOnly(unittest.TestCase):
+    def test_a_view_only_load_server_refuses_the_controls_and_reads_no_log(self):
+        port = DEMO_PORT + 8; p = start(port, 'load', ('--view-only',))
+        try:
+            s, b = get('/api/state', port=port); d = json.loads(b); self.assertTrue(d['view_only']); self.assertIsNone(d['scn']['gnb'])
+            for b in ({'name': 'scn_start', 'type': 'default', 'rate': 5, 'secs': 10}, {'name': 'scn_stop'}, {'name': 'scn_mode', 'mode': 'standin'}, {'name': 'scn_ce', 'secs': 5}, {'name': 'scn_congest', 'pct': 5}):
+                s, r = post(b, port=port); self.assertEqual(s, 403, b)
+        finally:
+            p.kill(); p.wait(5)
+
+
+
 if __name__ == '__main__':
     try: unittest.main(verbosity=2)
     finally: tearDownModule()
