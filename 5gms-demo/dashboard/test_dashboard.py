@@ -69,7 +69,7 @@ def texts(since): return [e[2] for e in state(ev=since)['events']]
 def start(port, role, extra=(), env_extra=None):
     s, _ = get('/', port=port)
     if s is not None: raise SystemExit('port %d is already in use' % port)
-    env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock', DASH_MOCK_PERIOD='0.5'); [env.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP')]; env.update(env_extra or {})   # ANDROID_SERIAL: no adb call; the mock QoS result comes every 0.5 s
+    env = dict(os.environ, DASH_RUN=TMP, ANDROID_SERIAL='mock', DASH_MOCK_PERIOD='0.5'); [env.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP', 'APP_EXTRAS', 'RIG_SERVICE_URL_COMPONENT')]; env.update(env_extra or {})   # ANDROID_SERIAL: no adb call; the mock QoS result comes every 0.5 s
     p = subprocess.Popen([sys.executable, SERVER, '--mock', '--role', role, '--port', str(port), *extra], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=HERE, env=env)
     end = time.time() + 15
     while time.time() < end:
@@ -524,7 +524,7 @@ class TestViewOnly(unittest.TestCase):
 def load_server_module():
     # server.py without starting a server: ANDROID_SERIAL is set so that no adb is called on import
     import importlib.util
-    [os.environ.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP')]; os.environ.setdefault('ANDROID_SERIAL', 'mock'); os.environ['DASH_RUN'] = TMP or tempfile.gettempdir()
+    [os.environ.pop(k, None) for k in ('MP_PORTAL_URL', 'RIG_SERVICE_ID', 'RIG_UPF_IP', 'APP_EXTRAS', 'RIG_SERVICE_URL_COMPONENT')]; os.environ.setdefault('ANDROID_SERIAL', 'mock'); os.environ['DASH_RUN'] = TMP or tempfile.gettempdir()
     spec = importlib.util.spec_from_file_location('dash_server', SERVER); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 
 
@@ -748,6 +748,20 @@ class TestJsonLogAndDelayProfile(unittest.TestCase):
         post({'name': 'qmp_stop'}, port=self.P)
 
 
+class TestImprovedQosLaunch(Base):
+    def test_state_names_the_launch_extras(self):
+        a = state()['app_extras']; self.assertEqual((a['extras'], a['source']), ('--ez detail_qos_monitoring true --ez detail_l4s_capable true', 'default'))
+
+    def test_play_with_the_l4s_flag_is_accepted_and_the_flag_must_be_boolean(self):
+        mark = last_ev(); self.accepted({'name': 'play', 'point': 'Premium', 'l4s': True}); self.accepted({'name': 'play', 'point': 'Premium', 'l4s': 'yes'}); wait_idle()
+        self.assertEqual(texts(mark).count('launch the app with Premium: ok'), 2); self.accepted({'name': 'stop_app'}); wait_idle()
+
+    def test_page_launches_the_improved_qos_demo_with_the_flag_and_explains_why(self):
+        h = get('/')[1].decode()
+        for x in ("{name:'play',point:'Premium',l4s:true}", 'App launch extras', 'TS 26.512 clause 4.7.3', 'APP_EXTRAS in the server environment', 'function failSince(', 'FAILED: '): self.assertIn(x, h)
+        self.assertNotIn('\u2014', h)
+
+
 class TestPlayControlsRefused(unittest.TestCase):
     def test_load_role_has_no_play_controls(self):
         for b in ({'name': 'premium_on'}, {'name': 'premium_off'}, {'name': 'l4s_load_stop'}, {'name': 'qmp_stop'}, {'name': 'qmp_answer', 'secs': 30}):
@@ -846,6 +860,7 @@ class TestRigServiceUrl(unittest.TestCase):
     FAKE = """#!/bin/bash
 case "$*" in
   *"shell date +%s"*) date +%s;;
+  *"pm list packages"*) printf '%b' "$FAKE_PACKAGES";;
   *"shell am start"*) echo "Status: ok"; echo "$*" >> "$FAKE_ADB_LOG";;
   *"logcat -d"*) printf '1.000  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 999\\r\\n'; [ -n "$FAKE_STATUS" ] && printf '%s.123  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP %s\\r\\n' $(( $(date +%s) + 1 )) "$FAKE_STATUS";;
 esac
@@ -860,19 +875,57 @@ esac
     @classmethod
     def tearDownClass(cls): shutil.rmtree(cls.dir, ignore_errors=True)
 
-    def rig(self, url, status='', wait='2'):
-        env = dict(os.environ, PATH=self.dir + ':' + os.environ['PATH'], ANDROID_SERIAL='fake', FAKE_STATUS=status, FAKE_ADB_LOG=self.dir + '/log', SERVICE_URL_WAIT=wait, RIG_ENV='/dev/null', RIG_RUN=self.dir + '/run')
+    EMBEDDED = 'com.fivegmag.a5gmsdawareapplication/com.fivegmag.a5gmsmediasessionhandler.ServiceUrlActivity'; STANDALONE = 'com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity'
+    APP = 'package:com.fivegmag.a5gmsdawareapplication\\r\\n'; MSH = 'package:com.fivegmag.a5gmsmediasessionhandler\\r\\n'; OTHER = 'package:com.android.settings\\r\\n'   # pm list packages lines (printf %b in the fake adb)
+
+    def rig(self, url, status='', wait='2', packages='', component=None):
+        env = dict(os.environ, PATH=self.dir + ':' + os.environ['PATH'], ANDROID_SERIAL='fake', FAKE_STATUS=status, FAKE_ADB_LOG=self.dir + '/log', FAKE_PACKAGES=packages, SERVICE_URL_WAIT=wait, RIG_ENV='/dev/null', RIG_RUN=self.dir + '/run')
+        env.pop('RIG_SERVICE_URL_COMPONENT', None)
+        if component is not None: env['RIG_SERVICE_URL_COMPONENT'] = component
         p = subprocess.run([os.path.dirname(HERE) + '/rig.sh', 'service-url', url], capture_output=True, text=True, env=env, timeout=60); return p.returncode, p.stdout.strip(), p.stderr.strip()
 
     def test_status_is_the_log_line(self):
         for st in ('200', '501', '502'):
-            rc, out, err = self.rig(EVIDENCE_URL, st); self.assertEqual((rc, out), (0, 'Service URL intent: HTTP ' + st), err)
+            rc, out, err = self.rig(EVIDENCE_URL, st); self.assertEqual((rc, out.splitlines()[-1]), (0, 'Service URL intent: HTTP ' + st), err)   # the line before it names the component
 
     def test_intent_as_in_the_evidence(self):
         open(self.dir + '/log', 'w').close(); self.rig(EVIDENCE_URL, '200')
         with open(self.dir + '/log') as f: logged = f.read().strip()
         self.assertEqual(logged,
-                         "shell am start -W -a android.intent.action.VIEW -d '%s' -n com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity" % EVIDENCE_URL)
+                         "shell am start -W -a android.intent.action.VIEW -d '%s' -n %s" % (EVIDENCE_URL, self.STANDALONE))   # no package list: the standalone one, as before
+
+    def used(self, **kw):
+        # the component that the am start line carries, and the component line of the output
+        open(self.dir + '/log', 'w').close(); rc, out, err = self.rig(EVIDENCE_URL, '200', **kw)
+        with open(self.dir + '/log') as f: logged = f.read().strip()
+        self.assertEqual((rc, out.splitlines()[-1]), (0, 'Service URL intent: HTTP 200'), err)
+        comp = logged.rsplit(' -n ', 1)[1]; line = out.splitlines()[0]; self.assertTrue(line.startswith('Service URL component: %s (' % comp), line); return comp, line
+
+    def test_component_embedded_when_only_the_sample_app_is_installed(self):
+        comp, line = self.used(packages=self.OTHER + self.APP); self.assertEqual(comp, self.EMBEDDED); self.assertIn('single app setup', line)
+
+    def test_component_standalone_when_only_the_standalone_handler_is_installed(self):
+        comp, line = self.used(packages=self.OTHER + self.MSH); self.assertEqual(comp, self.STANDALONE); self.assertIn('standalone', line)
+
+    def test_component_embedded_is_preferred_when_both_are_installed(self):
+        for pk in (self.APP + self.MSH, self.MSH + self.APP): self.assertEqual(self.used(packages=pk)[0], self.EMBEDDED)
+
+    def test_component_default_when_neither_package_is_listed(self):
+        comp, line = self.used(packages=self.OTHER); self.assertEqual(comp, self.STANDALONE); self.assertIn('neither package', line)
+        self.assertEqual(self.used(packages='')[0], self.STANDALONE)   # no package list at all
+
+    def test_package_names_must_match_in_full(self):
+        self.assertEqual(self.used(packages='package:com.fivegmag.a5gmsdawareapplication.test\\r\\n' + self.MSH)[0], self.STANDALONE)
+
+    def test_component_can_be_set_and_wins_over_the_packages(self):
+        comp, line = self.used(packages=self.APP + self.MSH, component='org.example.msh/.UrlActivity'); self.assertEqual(comp, 'org.example.msh/.UrlActivity'); self.assertIn('RIG_SERVICE_URL_COMPONENT', line)
+        self.assertEqual(self.used(packages=self.MSH, component=self.EMBEDDED)[0], self.EMBEDDED)
+        self.assertEqual(self.used(packages=self.APP, component='')[0], self.EMBEDDED)   # empty = not set: auto-detect
+
+    def test_bad_component_is_refused_before_am_start(self):
+        for c in ('noslash', 'a/b;id', 'a/b c', 'a/$b', "a/b'c", '/x', 'a/'):
+            open(self.dir + '/log', 'w').close(); rc, out, err = self.rig(EVIDENCE_URL, '200', packages=self.APP, component=c); self.assertEqual(rc, 2, c); self.assertIn('RIG_SERVICE_URL_COMPONENT', err)
+            with open(self.dir + '/log') as f: self.assertEqual(f.read(), '', c)
 
     def test_no_status_is_a_failure_and_old_lines_do_not_count(self):
         rc, out, err = self.rig(EVIDENCE_URL, ''); self.assertEqual(rc, 1); self.assertIn('no status', out)   # the fake log holds an old HTTP 999 line
@@ -882,6 +935,179 @@ esac
         for u in ('http://evil.example/ms/x?a=b', "http://launch.3gppservices.org/ms/x?a='b", 'http://launch.3gppservices.org/ms/x?a=b;id', 'http://launch.3gppservices.org/ms/x', 'http://launch.3gppservices.org/ms/x?a=b c', 'file:///x'):
             rc, out, err = self.rig(u, '200'); self.assertEqual(rc, 2, u)
         with open(self.dir + '/log') as f: self.assertEqual(f.read(), '')
+
+
+DEMO_DIR = os.path.dirname(HERE)
+
+
+def rig_copy(prefix):
+    # a throwaway copy of the scripts that rig.sh play and the demo need, with a tap-text.sh that taps nothing, so that no real /tmp/ui.xml and no phone is touched; returns the folder
+    d = tempfile.mkdtemp(prefix=prefix)
+    for f in ('rig.sh', 'pixel-play.sh'): shutil.copy(DEMO_DIR + '/' + f, d + '/' + f)
+    with open(d + '/tap-text.sh', 'w') as f: f.write('#!/bin/bash\necho "tapped $1 (fake)"\n')
+    for f in os.listdir(d): os.chmod(d + '/' + f, 0o755)
+    os.makedirs(d + '/log'); open(d + '/log/real5gms.session', 'w').write('sess-1\n')
+    return d
+
+
+class TestRigAppExtras(unittest.TestCase):
+    # rig.sh play (pixel-play.sh) against a fake adb: the extras of the am start line. Default none; PLAY_L4S=1 (demo l4s, the dashboard's Improved QoS steps) adds QoS monitoring + L4S capable; APP_EXTRAS overrides, empty disables
+    L4S = '--ez detail_qos_monitoring true --ez detail_l4s_capable true'
+    FAKE = '#!/bin/bash\ncase "$*" in *"shell am start"*) echo "$*" >> "$FAKE_ADB_LOG";; esac\n'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = rig_copy('rigplay-'); cls.bin = tempfile.mkdtemp(prefix='fakeadb-')
+        with open(cls.bin + '/adb', 'w') as f: f.write(cls.FAKE)
+        os.chmod(cls.bin + '/adb', 0o755)
+
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.dir, ignore_errors=True); shutil.rmtree(cls.bin, ignore_errors=True)
+
+    def start_line(self, play_l4s=None, extras=None, script='rig'):
+        env = dict(os.environ, PATH=self.bin + ':' + os.environ['PATH'], ANDROID_SERIAL='fake', FAKE_ADB_LOG=self.bin + '/log', RIG_ENV='/dev/null', RIG_RUN=self.dir + '/run', RIG_DIR=self.dir, PLAY_WAIT='0')
+        for k in ('APP_EXTRAS', 'PLAY_L4S'): env.pop(k, None)
+        if play_l4s: env['PLAY_L4S'] = play_l4s
+        if extras is not None: env['APP_EXTRAS'] = extras
+        open(self.bin + '/log', 'w').close()
+        cmd = [self.dir + '/rig.sh', 'play', 'Premium'] if script == 'rig' else [self.dir + '/pixel-play.sh']
+        p = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=60, cwd=self.dir); self.assertEqual(p.returncode, 0, p.stderr)
+        with open(self.bin + '/log') as f: lines = f.read().strip().splitlines()
+        self.assertEqual(len(lines), 1, lines); return lines[0]
+
+    def test_no_extras_by_default(self):
+        l = self.start_line(); self.assertNotIn('detail_qos_monitoring', l); self.assertNotIn('detail_l4s_capable', l); self.assertTrue(l.rstrip().endswith('"1 Mbps"') or l.rstrip().endswith("1 Mbps\""), l)
+
+    def test_l4s_demo_launches_qos_monitoring_and_l4s_capable(self):
+        l = self.start_line(play_l4s='1'); self.assertTrue(l.endswith(' ' + self.L4S) or (' ' + self.L4S) in l, l)
+        self.assertIn('--ez detail_qos_monitoring true', l); self.assertIn('--ez detail_l4s_capable true', l); self.assertIn('detail_service_operation_point Premium', l)
+
+    def test_app_extras_override_the_default(self):
+        l = self.start_line(play_l4s='1', extras='--ez detail_qos_monitoring true'); self.assertIn('--ez detail_qos_monitoring true', l); self.assertNotIn('detail_l4s_capable', l)
+
+    def test_empty_app_extras_disable_the_default(self):
+        l = self.start_line(play_l4s='1', extras=''); self.assertNotIn('detail_qos_monitoring', l); self.assertNotIn('detail_l4s_capable', l)
+
+    def test_other_demos_use_app_extras_alone(self):
+        l = self.start_line(extras='--ez detail_qos_monitoring true'); self.assertIn('--ez detail_qos_monitoring true', l); self.assertNotIn('detail_l4s_capable', l)   # the documented switch
+
+    def test_pixel_play_appends_app_extras_to_the_am_start_line(self):
+        l = self.start_line(extras='--ez detail_foo true', script='pixel-play'); self.assertTrue(l.endswith('--ez detail_foo true'), l)
+        self.assertNotIn('detail_foo', self.start_line(script='pixel-play'))
+
+    def test_the_default_is_the_one_of_the_dashboard(self):
+        import re
+        m = re.search(r"^L4S_APP_EXTRAS='([^']*)'", open(DEMO_DIR + '/rig.sh').read(), re.M); self.assertEqual(m.group(1), self.L4S)
+        self.assertEqual(load_server_module().L4S_APP_EXTRAS, self.L4S)
+
+
+class TestRigL4sCongest(unittest.TestCase):
+    # rig.sh l4s congest and demo l4s with stubs for the PFCP reader and the frame sender (RIG_L4S_DIR); nothing touches a network
+    HEAD = '12:00:00.000 SessionEstablishmentRequest seid=0x0\n    CreateQER id=1 qfi=1 gate(ul,dl)=(\'open\', \'open\') MBR kbps(ul,dl)=(1000000, 1000000) GBR kbps(ul,dl)=None indications=-\n12:00:00.001 SessionEstablishmentResponse seid=0x3e\n    Created PDR 2: UPF Local F-TEID 0x0000c9fe (51710) addr 10.200.0.2\n'
+    def qer(kind, qfi, ind, teid): return ('12:01:00.000 SessionModificationRequest seid=0xfdc\n    %s id=%d qfi=%d gate(ul,dl)=(\'open\', \'open\') MBR kbps(ul,dl)=(1000, 8000) GBR kbps(ul,dl)=(1000, 8000) indications=%s\n12:01:00.001 SessionModificationResponse seid=0x3e\n    Created PDR 6: UPF Local F-TEID 0x%08x (%d) addr 10.200.0.2\n') % (kind, qfi, qfi, ind, teid, teid)
+    PROBE = '#!/usr/bin/env python3\nimport sys; sys.stdout.write(open(sys.argv[1] + ".txt").read())\n'   # the "capture" x.pcap holds nothing; x.pcap.txt holds the text that pfcp_probe.py would print
+    SEND = '#!/usr/bin/env python3\nimport os, sys; open(os.environ["FAKE_SEND_LOG"], "a").write(" ".join(sys.argv[1:]) + "\\n"); sys.exit(int(os.environ.get("FAKE_SEND_RC", "0")))\n'
+    qer = staticmethod(qer)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = rig_copy('rigl4s-'); cls.l4s = cls.dir + '/stubs'; os.makedirs(cls.l4s); cls.rundir = cls.dir + '/run'; os.makedirs(cls.rundir)
+        for n, c in (('pfcp_probe.py', cls.PROBE), ('gtpu_congestion.py', cls.SEND)):
+            with open(cls.l4s + '/' + n, 'w') as f: f.write(c)
+        open(cls.rundir + '/x.pcap', 'w').write('not empty')
+
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def congest(self, text, rc='0'):
+        with open(self.rundir + '/x.pcap.txt', 'w') as f: f.write(text)
+        log = self.dir + '/send.log'; open(log, 'w').close()
+        env = dict(os.environ, ANDROID_SERIAL='fake', RIG_ENV='/dev/null', RIG_RUN=self.rundir, RIG_DIR=self.dir, RIG_L4S_DIR=self.l4s, FAKE_SEND_LOG=log, FAKE_SEND_RC=rc, L4S_PFCP=self.rundir + '/x.pcap')   # the demo tests leave newer captures in the folder
+        p = subprocess.run([self.dir + '/rig.sh', 'l4s', 'congest', '30'], capture_output=True, text=True, env=env, timeout=60, cwd=self.dir)
+        with open(log) as f: sent = f.read().strip().splitlines()
+        return p.returncode, p.stdout.strip(), p.stderr.strip(), sent
+
+    def test_eml4s_qer_is_used_as_before(self):
+        rc, out, err, sent = self.congest(self.HEAD + self.qer('CreateQER', 2, "['EML4S']", 0x1234))
+        self.assertEqual(rc, 0, err); self.assertNotIn('without EML4S', out); self.assertEqual(len(sent), 1); self.assertIn('--teid 0x00001234 --qfi 2 --dl 30', sent[0])
+
+    def test_without_eml4s_the_newest_non_default_qer_is_used_and_said(self):
+        rc, out, err, sent = self.congest(self.HEAD + self.qer('CreateQER', 2, '-', 0x1111) + self.qer('CreateQER', 3, '-', 0x2222))
+        self.assertEqual(rc, 0, err); self.assertIn('QER without EML4S: QFI 3', out); self.assertIn('stand-in', out)
+        self.assertEqual(len(sent), 1); self.assertIn('--teid 0x00002222 --qfi 3 --dl 30', sent[0])
+
+    def test_eml4s_wins_over_a_newer_qer_without_it(self):
+        rc, out, err, sent = self.congest(self.HEAD + self.qer('CreateQER', 2, "['EML4S']", 0x1111) + self.qer('CreateQER', 3, '-', 0x2222))
+        self.assertEqual(rc, 0, err); self.assertNotIn('without EML4S', out); self.assertIn('--qfi 2 ', sent[0])
+
+    def test_only_the_default_qer_is_no_qer_for_the_stand_in(self):
+        rc, out, err, sent = self.congest(self.HEAD); self.assertEqual(rc, 1); self.assertIn('FAILED', out); self.assertIn('nothing was sent', out); self.assertEqual(sent, [])
+
+    def test_no_qer_at_all_fails_loudly_on_stdout(self):
+        rc, out, err, sent = self.congest(''); self.assertEqual(rc, 1); self.assertIn('FAILED: no QER', out); self.assertEqual(sent, [])
+
+    def test_a_sender_failure_is_a_failure(self):
+        rc, out, err, sent = self.congest(self.HEAD + self.qer('CreateQER', 2, "['EML4S']", 0x1234), rc='3'); self.assertEqual(rc, 1); self.assertIn('FAILED: the stand-in congestion frame was not sent', out)
+
+    def test_l4s_probe_keeps_its_meaning(self):
+        # probe prints the EML4S QER only: "TEID QFI" or status 1
+        for text, want in ((self.HEAD + self.qer('CreateQER', 2, "['EML4S']", 0x1234), (0, '0x00001234 2')), (self.HEAD + self.qer('CreateQER', 2, '-', 0x1234), (1, ''))):
+            with open(self.rundir + '/x.pcap.txt', 'w') as f: f.write(text)
+            env = dict(os.environ, ANDROID_SERIAL='fake', RIG_ENV='/dev/null', RIG_RUN=self.rundir, RIG_DIR=self.dir, RIG_L4S_DIR=self.l4s, L4S_PFCP=self.rundir + '/x.pcap')
+            p = subprocess.run([self.dir + '/rig.sh', 'l4s', 'probe'], capture_output=True, text=True, env=env, timeout=60, cwd=self.dir); self.assertEqual((p.returncode, p.stdout.strip()), want)
+
+    def demo(self, text, rc='0'):
+        # demo_l4s with every phone, capture and load step stubbed out; the real l4s_congest runs against the stubs
+        with open(self.rundir + '/x.pcap.txt', 'w') as f: f.write(text)
+        open(self.dir + '/l4s', 'w').close(); log = self.dir + '/send.log'; open(log, 'w').close()
+        env = dict(os.environ, ANDROID_SERIAL='fake', RIG_ENV='/dev/null', RIG_RUN=self.rundir, RIG_DIR=self.dir, RIG_L4S_DIR=self.l4s, FAKE_SEND_LOG=log, FAKE_SEND_RC=rc, L4S_PFCP='', D=self.dir)
+        script = 'source %s/rig.sh > /dev/null 2>&1; need_ladder(){ :; }; start_run(){ :; }; pfcp(){ echo x > "$2"; cp "$RUN/x.pcap.txt" "$2.txt"; }; reattach_phone(){ :; }; play(){ echo "play $1 PLAY_L4S=$PLAY_L4S"; }; press(){ :; }; l4s_load(){ :; }; l4s_ce(){ echo CE; }; l4s_qmp(){ :; }; qer(){ :; }; plot(){ :; }; nap(){ :; }; sleep(){ :; }; demo_l4s' % self.dir
+        p = subprocess.run(['bash', '-c', script], capture_output=True, text=True, env=env, timeout=60, cwd=self.dir); return p.returncode, p.stdout
+
+    def test_demo_marks_failed_steps_in_the_output_and_summary(self):
+        rc, out = self.demo(''); self.assertEqual(rc, 1)
+        self.assertIn('FAILED: no QER', out); self.assertIn('SUMMARY: FAILED step(s): congestion-30 congestion-0', out); self.assertNotIn('all steps ran', out)
+        self.assertIn('play Premium PLAY_L4S=1', out)   # the demo launches the app QoS-monitoring and L4S capable (default extras of rig.sh play)
+
+    def test_demo_without_failures_says_so(self):
+        rc, out = self.demo(self.HEAD + self.qer('CreateQER', 2, "['EML4S']", 0x1234)); self.assertEqual(rc, 0, out); self.assertIn('SUMMARY: all steps ran', out); self.assertNotIn('FAILED', out)
+
+    def test_demo_with_the_stand_in_fallback_runs_and_says_which_qer(self):
+        rc, out = self.demo(self.HEAD + self.qer('CreateQER', 2, '-', 0x1234)); self.assertEqual(rc, 0, out); self.assertIn('QER without EML4S: QFI 2', out); self.assertIn('SUMMARY: all steps ran', out)
+
+
+class TestComponentAndExtrasInTheServer(unittest.TestCase):
+    EMBEDDED = 'com.fivegmag.a5gmsdawareapplication/com.fivegmag.a5gmsmediasessionhandler.ServiceUrlActivity'
+
+    @classmethod
+    def setUpClass(cls): cls.m = load_server_module(); cls.m.S['mock'] = True
+
+    def test_component_line_parser(self):
+        f = self.m.parse_service_url_component
+        self.assertEqual(f('Service URL component: a.b/.C (embedded in the sample app (single app setup), auto-detected)\nService URL intent: HTTP 200'), ('a.b/.C', 'embedded in the sample app (single app setup), auto-detected'))
+        self.assertIsNone(f('Service URL intent: HTTP 200')); self.assertIsNone(f(None))
+
+    def test_mock_job_uses_the_embedded_component_and_follows_the_setting(self):
+        old = os.environ.pop('RIG_SERVICE_URL_COMPONENT', None)
+        try:
+            for env, want in ((None, self.EMBEDDED), ('org.example.msh/.UrlActivity', 'org.example.msh/.UrlActivity')):
+                if env: os.environ['RIG_SERVICE_URL_COMPONENT'] = env
+                else: os.environ.pop('RIG_SERVICE_URL_COMPONENT', None)
+                r = self.m.service_url_job(EVIDENCE_URL, {})(); su = self.m.S['su']
+                self.assertEqual(r, 'Service URL intent: HTTP 200 (MOCK: simulated, no phone was asked)'); self.assertEqual((su['status'], su['component']), (200, want)); self.assertIn('MOCK', su['component_how'])
+        finally:
+            os.environ.pop('RIG_SERVICE_URL_COMPONENT', None)
+            if old is not None: os.environ['RIG_SERVICE_URL_COMPONENT'] = old
+
+    def test_app_extras_info_follows_the_environment(self):
+        old = os.environ.pop('APP_EXTRAS', None)
+        try:
+            self.assertEqual(self.m.app_extras_info(), {'extras': '--ez detail_qos_monitoring true --ez detail_l4s_capable true', 'source': 'default'})
+            os.environ['APP_EXTRAS'] = '--ez detail_qos_monitoring true'; self.assertEqual(self.m.app_extras_info(), {'extras': '--ez detail_qos_monitoring true', 'source': 'APP_EXTRAS'})
+            os.environ['APP_EXTRAS'] = ''; i = self.m.app_extras_info(); self.assertEqual(i['extras'], ''); self.assertIn('disabled', i['source'])
+        finally:
+            os.environ.pop('APP_EXTRAS', None)
+            if old is not None: os.environ['APP_EXTRAS'] = old
 
 
 class TestServiceUrl(Base):
@@ -905,7 +1131,7 @@ class TestServiceUrl(Base):
         mark = last_ev(); r = self.accepted({'name': 'service_url', 'entry': False}); wait_idle()
         t = texts(mark); self.assertEqual(t[0], 'Service URL (af-host-address only) ...')
         self.assertEqual(t[1], 'Service URL (af-host-address only): Service URL intent: HTTP 200 (MOCK: simulated, no phone was asked)')
-        su = state()['su']; self.assertEqual((su['status'], su['mock'], su['url']), (200, True, EVIDENCE_URL)); self.assertEqual(su['options'], {'entry': False, 'content_type': None, 'content_id': None, 'point': None})
+        su = state()['su']; self.assertEqual((su['status'], su['mock'], su['url']), (200, True, EVIDENCE_URL)); self.assertEqual(su['component'], TestComponentAndExtrasInTheServer.EMBEDDED); self.assertIn('single app setup', su['component_how']); self.assertEqual(su['options'], {'entry': False, 'content_type': None, 'content_id': None, 'point': None})
 
     def test_send_with_options(self):
         mark = last_ev(); self.accepted({'name': 'service_url', 'entry': True, 'content_id': 'news-42', 'point': 'Standard'}); wait_idle()
@@ -926,7 +1152,7 @@ class TestServiceUrl(Base):
 
     def test_page_has_the_control(self):
         h = get('/')[1].decode()
-        for x in ('data-demo="su"', 'id="suplay"', 'id="suGo"', 'Service URL intent: HTTP', 'am start -W -a android.intent.action.VIEW', 'mock: simulated, no phone asked', 'anonymous invoker', 'function drawSu()'): self.assertIn(x, h)
+        for x in ('RIG_SERVICE_URL_COMPONENT', 'single app setup', 'u.component', 'data-demo="su"', 'id="suplay"', 'id="suGo"', 'Service URL intent: HTTP', 'am start -W -a android.intent.action.VIEW', 'mock: simulated, no phone asked', 'anonymous invoker', 'function drawSu()'): self.assertIn(x, h)
         self.assertNotIn('\u2014', h)
 
     def test_load_role_and_view_only(self):

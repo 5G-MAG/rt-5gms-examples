@@ -5,7 +5,7 @@
 #        rig.sh point <name> | shot <name> | pfcp <seconds> <file> | qer <file> | load stop | demo tiers
 #        rig.sh demo policy | demo na | demo templates | demo newtier | demo boost      (AUTO=0: the presenter taps the phone buttons, the script waits for Enter)
 #        rig.sh point --list   (the Operation points list on the phone, one name per line)
-#        rig.sh service-url <3GPP Service URL>   (adb am start VIEW to the Media Session Handler; prints the line "Service URL intent: HTTP <n>" that it logs)
+#        rig.sh service-url <3GPP Service URL>   (adb am start VIEW to the Media Session Handler, the one embedded in the sample app or the standalone one, see RIG_SERVICE_URL_COMPONENT; prints the component and the line "Service URL intent: HTTP <n>" that it logs)
 #        rig.sh template-gbr <name> <max Mbit/s> <guaranteed Mbit/s> [qosReference] | template-rm <name> | bdt <start s from now> <duration s> <Mbit/s> <MB> | bdt off   (RIG_DRY=1: show the body only; see provision/README.md)
 # needs the sudo -n rules of rate.sh (ip netns exec core) and tc. Nothing here restarts the core, the gNB or the 5GMS stack, and the demos need the ladder flag file.
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)   # this folder (the scripts); R is the rig folder with log/real5gms.session and the flag files (ladder, policy-text), RIG_DIR
@@ -42,13 +42,19 @@ check() {
 
 # the sample app as pixel-play.sh starts it, with the Service Operation Point named (the app has no chooser: it takes this extra, else the first point)
 # the target rates of pixel-play.sh (3 and 1 Mbit/s) stay as they are
+# APP_EXTRAS (environment): more intent extras for the launch, appended by pixel-play.sh; unset = none, except that PLAY_L4S=1 (set by demo l4s and by the dashboard's Improved QoS steps)
+# makes the default L4S_APP_EXTRAS: the app registers a QoS monitoring results consumer and declares an L4S-capable stack. Why (TS 26.512 V19.3.0 clause 4.7.3): the Media Session Handler
+# sets l4SRequired or qoSMonitoringRequired in the Dynamic Policy request only if the player is L4S-capable or can consume QoS monitoring results; without the extras the phone shows nothing.
+# APP_EXTRAS set to another value replaces the default, set but empty disables it. The extra names are those of the sample app (tooling, not from a spec).
+L4S_APP_EXTRAS='--ez detail_qos_monitoring true --ez detail_l4s_capable true'
 play() {
-  local s rep=" -e detail_service_operation_point ${1:-Standard}"
+  local s ex=${APP_EXTRAS-} rep=" -e detail_service_operation_point ${1:-Standard}"
+  [ -z "${APP_EXTRAS+x}" ] && [ "$PLAY_L4S" = 1 ] && ex=$L4S_APP_EXTRAS
   [ -n "$PLAY_EXTRA" ] && rep="$rep $PLAY_EXTRA"   # more intent extras, e.g. --el detail_estimated_transfer_volume 500000
   [ -n "$POINT_TARGETS" ] && rep="$rep -e detail_point_targets \\\"$POINT_TARGETS\\\""   # POINT_TARGETS="Standard=3 Mbps/1 Mbps;Premium=8 Mbps/1 Mbps": a target for each point
   s=$(<$D/pixel-play.sh); s=${s/" -e detail_title "/"$rep -e detail_title "}
   s=${s/"detail_target_downlink_bit_rate \\\"3 Mbps"/"detail_target_downlink_bit_rate \\\"${TARGET_DL:-3 Mbps}"}
-  bash <(printf '%s\n' "$s") < /dev/null
+  APP_EXTRAS=$ex bash <(printf '%s\n' "$s") < /dev/null
 }
 
 # the AF answers 405 to a GET of the policy-templates collection (TS 26.510 clause 8.7 defines no such operation): the ids are the
@@ -147,13 +153,30 @@ bdt() {
 
 # service-url <url>: the intent of Project-Records evidence/service-url-intent-2026-11-17/run.sh (mode anon): the Media Session Handler's ServiceUrlActivity takes the URL, answers
 # with an HTTP status as the activity result and logs "Service URL intent: HTTP <n>" (tag 5GMS-ServiceUrlActivity). The status is read from that log line, from the lines newer than the call (phone clock).
-# Exit status: 0 a status was read (also 501 or 502: they are answers), 1 none within SERVICE_URL_WAIT seconds (default 15), 2 not a Service URL of the form that the dashboard builds.
+# Which ServiceUrlActivity (tooling choice, not from a spec): RIG_SERVICE_URL_COMPONENT=<package>/<activity class> if set; else the one embedded in the sample app (the single app setup:
+# the app embeds the Media Session Handler library, no second app) when the sample app is installed, also when the standalone Media Session Handler is installed too; else the standalone one.
+# Both log the same line with the same tag. The component used is printed ("Service URL component: ...").
+# Exit status: 0 a status was read (also 501 or 502: they are answers), 1 none within SERVICE_URL_WAIT seconds (default 15), 2 not a Service URL of the form that the dashboard builds
+# or a component that is not <package>/<class>.
+SU_EMBEDDED=com.fivegmag.a5gmsdawareapplication/com.fivegmag.a5gmsmediasessionhandler.ServiceUrlActivity
+SU_STANDALONE=com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity
 service_url() {
-  local u=$1 t0 i st
+  local u=$1 t0 i st comp how pk
   local re='^https?://launch\.3gppservices\.org/ms/[A-Za-z0-9._%-]+\?[A-Za-z0-9._~:/?%=&-]+$'
   [[ "$u" =~ $re ]] || { echo "not a Service URL for the service ms (characters outside the set that the dashboard builds)" >&2; return 2; }
+  if [ -n "$RIG_SERVICE_URL_COMPONENT" ]; then
+    [[ "$RIG_SERVICE_URL_COMPONENT" =~ ^[A-Za-z0-9._]+/[A-Za-z0-9._]+$ ]] || { echo "RIG_SERVICE_URL_COMPONENT must be <package>/<activity class> (letters, digits, dot, underscore)" >&2; return 2; }
+    comp=$RIG_SERVICE_URL_COMPONENT; how="set by RIG_SERVICE_URL_COMPONENT"
+  fi
   t0=$(adb shell date +%s 2> /dev/null | tr -d '\r'); [[ "$t0" =~ ^[0-9]+$ ]] || { echo "no answer from the phone (adb)" >&2; return 1; }
-  adb shell am start -W -a android.intent.action.VIEW -d "'$u'" -n com.fivegmag.a5gmsmediasessionhandler/.ServiceUrlActivity > $RUN/service-url.am 2>&1
+  if [ -z "$comp" ]; then
+    pk=$(adb shell pm list packages 2> /dev/null | tr -d '\r')
+    if grep -qx 'package:com.fivegmag.a5gmsdawareapplication' <<< "$pk"; then comp=$SU_EMBEDDED; how="embedded in the sample app (single app setup), auto-detected"
+    elif grep -qx 'package:com.fivegmag.a5gmsmediasessionhandler' <<< "$pk"; then comp=$SU_STANDALONE; how="standalone Media Session Handler, auto-detected (the sample app is not installed)"
+    else comp=$SU_STANDALONE; how="standalone Media Session Handler, default (neither package found on the phone)"; fi
+  fi
+  echo "Service URL component: $comp ($how)"
+  adb shell am start -W -a android.intent.action.VIEW -d "'$u'" -n $comp > $RUN/service-url.am 2>&1
   for i in $(seq 1 ${SERVICE_URL_WAIT:-15}); do
     st=$(adb logcat -d -v epoch -s 5GMS-ServiceUrlActivity:I 2> /dev/null | tr -d '\r' | awk -v t=$t0 '$1+0 >= t && /Service URL intent: HTTP [0-9][0-9][0-9]$/ {s=$NF} END {print s}')
     [ -n "$st" ] && { echo "Service URL intent: HTTP $st"; return 0; }
@@ -394,25 +417,34 @@ demo_boost() {
 #   l4s ce <seconds>            CE share of the ECN-capable downlink packets on N3, measured with a capture: prints "CE <share %> <ECN-capable> <CE>"
 #   l4s qmp <seconds>           the stand-in answer of a gNB to the QoS monitoring probes of the UPF (simulated gNB delay 4 ms down, 6 ms up)
 #   l4s load <seconds>          ECN-capable TCP segments from the UPF address to the phone (the filter of the PCC rule is tcp from the UPF address to the UE)
-L4S=$D/l4s; N3IF=${RIG_N3_IF:-veth-core}; N3UPF=${RIG_N3_UPF:-10.200.0.2}; N3GNB=${RIG_N3_GNB:-10.200.0.1}; UEPFX=${RIG_UE_PREFIX:-10.45.}
+L4S=${RIG_L4S_DIR:-$D/l4s}; N3IF=${RIG_N3_IF:-veth-core}; N3UPF=${RIG_N3_UPF:-10.200.0.2}; N3GNB=${RIG_N3_GNB:-10.200.0.1}; UEPFX=${RIG_UE_PREFIX:-10.45.}
 ue_ip() { adb shell ip -4 addr 2> /dev/null | grep -o "inet ${UEPFX//./\\.}[0-9.]*" | head -1 | cut -d' ' -f2; }
-l4s_probe() {
-  local f=${1:-${L4S_PFCP:-$(ls -t $RUN/*.pcap 2> /dev/null | grep -v "/ce-" | head -1)}}; [ -s "$f" ] || { echo "no PFCP capture in $RUN" >&2; return 1; }   # L4S_PFCP: the capture of this demo; ce-*.pcap are N3 captures
+# l4s_pick <eml4s|any> [capture]: "<UPF TEID> <QFI>" of a QER of the PFCP capture, else status 1. eml4s: the QER with the EML4S indication (the newest). any: the stand-in choice of
+# l4s congest when there is none, the most recently created non-default QER (CreateQER, QFI other than 1, the QFI of the default QoS flow on this rig), with the UPF TEID of the PDR created after it.
+l4s_pick() {
+  local f=${2:-${L4S_PFCP:-$(ls -t $RUN/*.pcap 2> /dev/null | grep -v "/ce-" | head -1)}}; [ -s "$f" ] || { echo "no PFCP capture in $RUN" >&2; return 1; }   # L4S_PFCP: the capture of this demo; ce-*.pcap are N3 captures
   python3 -I $L4S/pfcp_probe.py "$f" 2> /dev/null | python3 -I -c '
 import re, sys
+mode = sys.argv[1]
 qfi = teid = out = None
 for l in sys.stdin:
-    m = re.search(r"qfi=(\d+).*EML4S", l)
-    if m: qfi, teid = m.group(1), None
+    m = re.search(r"qfi=(\d+).*EML4S", l) if mode == "eml4s" else re.search(r"CreateQER .*qfi=(\d+)", l)
+    if m and (mode == "eml4s" or m.group(1) != "1"): qfi, teid = m.group(1), None
     m = re.search(r"F-TEID (0x[0-9a-f]+)", l)
     if m and qfi and teid is None: teid = m.group(1); out = (teid, qfi)
 if out: print(*out)
-else: sys.exit(1)'
+else: sys.exit(1)' "$1"
 }
+l4s_probe() { l4s_pick eml4s "$1"; }
+# l4s congest <percent> [repeat s]: the stand-in for the congestion report of a gNB. Exit status 1, with the reason on stdout, when no QER is found or the frame was not sent.
 l4s_congest() {
-  local pct=${1:?percent} rep=${2:-0} te qf; read -r te qf < <(l4s_probe) || true
-  [ -n "$te" ] || { echo "no L4S QER with a UPF TEID in the PFCP captures (is the flag file l4s set, the stack restarted, and the policy active?)" >&2; return 1; }
-  python3 -I $L4S/gtpu_congestion.py --teid $te --qfi $qf --dl $pct --target $N3UPF:2152 --bind $N3GNB --i-know-this-touches-the-rig $([ "$rep" -gt 0 ] && echo --repeat-for $rep --interval 2)
+  local pct=${1:?percent} rep=${2:-0} te qf; read -r te qf < <(l4s_pick eml4s) || true
+  if [ -z "$te" ]; then
+    read -r te qf < <(l4s_pick any) || true
+    [ -n "$te" ] && echo "QER without EML4S: QFI $qf (stand-in: the most recently created non-default QER and its UPF TEID $te; the Policy Template has no L4S preference)"
+  fi
+  [ -n "$te" ] || { echo "FAILED: no QER with a UPF TEID in the PFCP captures, nothing was sent (is the PFCP capture running, the policy active, the stack restarted?)"; return 1; }
+  python3 -I $L4S/gtpu_congestion.py --teid $te --qfi $qf --dl $pct --target $N3UPF:2152 --bind $N3GNB --i-know-this-touches-the-rig $([ "$rep" -gt 0 ] && echo --repeat-for $rep --interval 2) || { echo "FAILED: the stand-in congestion frame was not sent"; return 1; }
   mark "congestion-$pct"
 }
 l4s_ce() {
@@ -447,21 +479,24 @@ l4s_cmd() { case "$1" in probe) l4s_probe "$2";; congest) l4s_congest "$2" "$3";
 # Improved QoS demo: Premium with L4S, ECN-capable traffic to the phone, then the stand-in congestion report. Prints the CE share before, during and after.
 demo_l4s() {
   need_ladder; [ -e $R/l4s ] || { echo "flag file l4s missing: the Policy Templates have no l4SEnablementPreference (touch $R/l4s, restart the stack)"; exit 1; }
-  local label=l4s-$(date +%H%M) B LP; B=$RUN/$label; start_run $label; pfcp 400 $B.pcap; export L4S_PFCP=$B.pcap; sleep 2
+  local label=l4s-$(date +%H%M) B LP failed=; B=$RUN/$label; export PLAY_L4S=1; start_run $label; pfcp 400 $B.pcap; export L4S_PFCP=$B.pcap; sleep 2
   mark reattach; reattach_phone || exit 1
   mark base; TARGET_DL="8 Mbps" play Premium; nap 20
   press points "Operation points" 5
   press activate "Activate" 15
   l4s_load 80 > $B.sender.log 2>&1 & LP=$!
   nap 3; mark ce-before; l4s_ce 10 | tee $B.ce-before
-  l4s_congest 30; nap 2; l4s_ce 12 | tee $B.ce-during
-  l4s_congest 0; nap 2; l4s_ce 10 | tee $B.ce-after
+  l4s_congest 30 || failed="$failed congestion-30"; nap 2; l4s_ce 12 | tee $B.ce-during
+  l4s_congest 0 || failed="$failed congestion-0"; nap 2; l4s_ce 10 | tee $B.ce-after
   mark qmp; l4s_qmp 25 | tee $B.qmp
   wait $LP 2> /dev/null
   press deactivate "Deactivate" 10
   sleep 3; qer $B.pcap > $B.qers 2>&1; l4s_probe $B.pcap > $B.l4s 2>&1
   echo "the congestion report is a stand-in for a gNB (OCUDU sends none); the ECN marking in the UPF is real"
   plot $label
+  # a failed stand-in step is not silent: the CE shares above then say nothing about congestion
+  [ -z "$failed" ] || { echo "SUMMARY: FAILED step(s):$failed (stand-in congestion report not sent, see the lines marked FAILED above)"; exit 1; }
+  echo "SUMMARY: all steps ran"
 }
 
 case "$1" in

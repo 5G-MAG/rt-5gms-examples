@@ -405,6 +405,13 @@ def _portal_from_env():
     except ValueError as ex: print('MP_PORTAL_URL ignored: %s' % ex, file=sys.stderr); return PORTAL_DEFAULT
 PORTAL = _portal_from_env()
 
+# What the Improved QoS steps launch the sample app with (rig.sh play, PLAY_L4S): QoS monitoring results consumer and L4S-capable stack (TS 26.512 V19.3.0 clause 4.7.3), else the phone shows nothing.
+# APP_EXTRAS in the environment of this server replaces it, an empty one disables it; the default is the one of rig.sh (L4S_APP_EXTRAS, the test compares them).
+L4S_APP_EXTRAS = '--ez detail_qos_monitoring true --ez detail_l4s_capable true'
+def app_extras_info():
+    v = os.environ.get('APP_EXTRAS')
+    return {'extras': L4S_APP_EXTRAS if v is None else v, 'source': 'default' if v is None else ('APP_EXTRAS' if v else 'disabled by an empty APP_EXTRAS')}
+
 def portal_info(): return {'base': PORTAL, 'links': [{'label': l, 'url': PORTAL + p, 'title': t} for l, p, t in PORTAL_LINKS]}
 
 # ---- Service URL control: the intent of Project-Records evidence/service-url-intent-2026-11-17/run.sh, mode anon:
@@ -417,6 +424,9 @@ SU_SERVICE_ID = os.environ.get('RIG_SERVICE_ID', 'com.example.realnet')   # exte
 SU_CONTENT_TYPE = 'application/dash+xml'   # the content-type of the evidence run E; the entry point is the DASH manifest as in pixel-play.sh
 SU_ID_RE = re.compile(r'[A-Za-z0-9._-]{1,64}')
 SU_STATUS_RE = re.compile(r'Service URL intent: HTTP (\d{3})\b')
+SU_COMPONENT_RE = re.compile(r'^Service URL component: (\S+) \((.*)\)$', re.M)   # the line that rig.sh service-url prints: which ServiceUrlActivity was used and why
+SU_EMBEDDED = 'com.fivegmag.a5gmsdawareapplication/com.fivegmag.a5gmsmediasessionhandler.ServiceUrlActivity'   # the single app setup: the sample app embeds the Media Session Handler library (the owner's choice)
+
 
 def su_session_id():
     # the Provisioning Session id that 5gms-real.sh writes to $RIG_DIR/log/real5gms.session (mock: a fixed label)
@@ -450,14 +460,20 @@ def parse_service_url_status(text):
     # the HTTP status of the log line that ServiceUrlActivity writes ("Service URL intent: HTTP 200", tag 5GMS-ServiceUrlActivity, evidence run logs); the last one in the text, else None
     m = SU_STATUS_RE.findall(text or ''); return int(m[-1]) if m else None
 
+def parse_service_url_component(text):
+    # (component, reason) of the "Service URL component: <package>/<class> (<reason>)" line of rig.sh service-url, else None
+    m = SU_COMPONENT_RE.findall(text or ''); return m[-1] if m else None
+
 def service_url_job(url, d):
     # the rig action: rig.sh service-url <url> (real) or a generated log line (mock); both go through parse_service_url_status
     def fn():
         t = time.time()
-        if S['mock']: time.sleep(0.4); rc, out = 0, '%.3f  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 200' % t
+        if S['mock']:
+            time.sleep(0.4); c = os.environ.get('RIG_SERVICE_URL_COMPONENT') or SU_EMBEDDED   # mock: what rig.sh would use with the sample app installed
+            rc, out = 0, 'Service URL component: %s (MOCK: simulated, %s)\n%.3f  1  1 I 5GMS-ServiceUrlActivity: Service URL intent: HTTP 200' % (c, 'set by RIG_SERVICE_URL_COMPONENT' if os.environ.get('RIG_SERVICE_URL_COMPONENT') else 'the embedded one of the single app setup', t)
         else: rc, out = rig(['service-url', url], None, 60)
-        st = parse_service_url_status(out)
-        with LOCK: S['su'] = {'t': t, 'url': url, 'status': st, 'mock': S['mock'], 'options': {k: d.get(k) for k in ('entry', 'content_type', 'content_id', 'point')}, 'msg': '' if st else (out or '')[-200:]}
+        st = parse_service_url_status(out); comp = parse_service_url_component(out)
+        with LOCK: S['su'] = {'t': t, 'url': url, 'status': st, 'mock': S['mock'], 'component': comp[0] if comp else None, 'component_how': comp[1] if comp else None, 'options': {k: d.get(k) for k in ('entry', 'content_type', 'content_id', 'point')}, 'msg': '' if st else (out or '')[-200:]}
         if st: return 'Service URL intent: HTTP %d%s' % (st, ' (MOCK: simulated, no phone was asked)' if S['mock'] else '')
         return 'rc %d %s' % (rc, (out or '')[-200:])
     return fn
@@ -624,6 +640,7 @@ def act(d):
             if S['mock']: set_limit(None)
         extra = None if plain else {'POINT_TARGETS': TARGETS}
         if bdt: extra = dict(extra or {}, PLAY_EXTRA=BDT_VOLUME)
+        if d.get('l4s') is True: extra = dict(extra or {}, PLAY_L4S='1')   # the Improved QoS steps: the app launches QoS-monitoring and L4S capable unless APP_EXTRAS says otherwise (rig.sh play)
         return enqueue('launch the app with %s%s' % (p, ' (BDT volume)' if bdt else ''), run_rig_action(['play', p], extra=extra, timeout=120, after=after))
     if n == 'point':
         p = d.get('point'); assert p in POINT_NAMES
@@ -677,7 +694,7 @@ def act(d):
         def fn():
             if S['mock']:
                 time.sleep(0.4); m.update(playing=True, point='Premium', limit=8, boost_until=0); set_limit(8); return 'ok'
-            steps = [] if (m['playing'] and m['point'] == 'Premium') else [(['play', 'Premium'], {'POINT_TARGETS': TARGETS}, 120)]
+            steps = [] if (m['playing'] and m['point'] == 'Premium') else [(['play', 'Premium'], {'POINT_TARGETS': TARGETS, 'PLAY_L4S': '1'}, 120)]
             steps += [(['tap', 'Operation points'], None, 60), (['tap', 'Activate'], None, 60)]
             for a, x, t in steps:
                 r = run_rig_action(a, x, t)()
@@ -757,7 +774,7 @@ class H(http.server.BaseHTTPRequestHandler):
             with LOCK:
                 d = {'now': int(time.time()), 'mock': S['mock'], 'samples': [s for s in S['samples'] if s[0] > since][-1800:], 'events': [e for e in S['events'] if e[0] > ev],
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
-                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
+                     'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'app_extras': app_extras_info(), 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
             return self.send(200, json.dumps(d))
         if u == '/api/service-url':   # the Service URL for the options in the query (entry=1, content_type=dash, content_id, point); read only, nothing is sent to the phone
             if ROLE == 'load': return self.send(404, 'not found', 'text/plain')
