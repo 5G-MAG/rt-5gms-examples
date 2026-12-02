@@ -3,11 +3,14 @@
 # usage: python3 dashboard/server.py [--role demo|load] [--port 8190|8191] [--mock] [--portal-url http://localhost:8000]     then open http://127.0.0.1:8190/ (demo) or :8191/ (load)
 # Two roles of one server: demo runs the app and the scripted demos; load is the load emulator, the cell cap and the Scenario panel, the one place that controls the overload scenario (it needs the core, the gNB and an attached phone, nothing of the 5GMS stack).
 # It listens on 127.0.0.1 only and runs a fixed list of rig.sh commands. --mock needs no rig, no phone and no sudo.
+# The load page also shows the stored rig measurements (studies from RIG_STUDIES_DIR, default <RIG_DIR>/studies), read only; see studies.py.
 # --view-only: the page only shows the live rate; every control is refused (403), and the server runs no rig.sh, adb or capture of its own (only the 1 s counter read in the core namespace).
 import argparse, ast, calendar, collections, decimal, glob, http.server, json, os, queue, random, re, signal, socketserver, struct, subprocess, sys, threading, time, urllib.parse, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); RUN = os.environ.get('DASH_RUN', R + '/run'); RIG = R + '/rig.sh'   # DASH_RUN: the tests use their own folder
 RIGDIR = os.environ.get('RIG_DIR', R)   # as in rig.sh: the folder with the flag files (l4s, qosmon)
+import studies
+STUDIES_DIR = os.environ.get('RIG_STUDIES_DIR') or studies.default_folder(RIGDIR)   # rig measurements for the Studies section of the load page (read only): one folder for each study, default <rig folder>/studies
 ROLE = 'demo'; PFX = 'dash'   # set in main(); PFX names the files of this role in run/
 LOAD_ACTS = ('load', 'load_off', 'cap', 'cap_off', 'stop_all', 'mark', 'scn_mode', 'scn_start', 'scn_stop', 'scn_ce', 'scn_congest'); DEMO_ACTS = ('play', 'point', 'tap', 'stop_app', 'reattach', 'mark', 'demo', 'abort', 'pfcp', 'qers', 'l4s_congest', 'l4s_ce', 'l4s_load', 'qmp_answer', 'l4s_load_stop', 'qmp_stop', 'premium_on', 'premium_off', 'service_url', 'bdt_create', 'bdt_off')
 def first_device():
@@ -976,6 +979,11 @@ class H(http.server.BaseHTTPRequestHandler):
                      'load': S['load'], 'cap': S['cap'], 'status': S['status'], 'busy': S['busy'] or ('queued' if S['pending'] else ''), 'boot': S['boot'], 'job': {k: S['job'][k] for k in ('name', 'running', 'rc')} | {'log': S['job']['log'][-12:]},
                      'qers': S['qers'], 'qm': S['qm'], 'l4s': (S['m']['limit'] is not None and S['m']['point'] == 'Premium') if S['mock'] else (S['l4s'] if S['limits'] and S['limits'][-1][1] is not None else None), 'limits': S['limits'][-60:], 'cv': {'n': S['cv']['n'], 'last': S['cv']['last'], 'groups': dict(S['cv']['groups']), 'hist': list(S['cv']['hist'])[-8:]}, 'play': {'ecn': ecn, 'qmp': qmp, 'cong': S['m']['cong']}, 'app_extras': app_extras_info(), 'profile': pinfo, 'role': ROLE, 'view_only': VIEW_ONLY, 'demo_running': ROLE == 'load' and demo_elsewhere(), 'demos': list(DEMOS), 'su': S['su'], 'bdt': {'window': S['bdt'], 'flags': bdt_flags()}, 'portal': portal_info(), 'scn': scn, 'su_defaults': {'service_id': SU_SERVICE_ID, 'af': '%s:7777' % UPF}}
             return self.send(200, json.dumps(d))
+        if u == '/api/studies' or u.startswith('/api/studies/'):   # the stored rig measurements, read only (load role only; the files are read each time, nothing is kept)
+            if ROLE != 'load': return self.send(404, 'not found', 'text/plain')
+            if u == '/api/studies': return self.send(200, json.dumps(studies.listing(STUDIES_DIR)))
+            try: return self.send(200, json.dumps(studies.load(STUDIES_DIR, urllib.parse.unquote(u[len('/api/studies/'):]))))
+            except studies.StudyError as ex: return self.send(ex.status, json.dumps({'detail': str(ex)}))
         if u == '/api/service-url':   # the Service URL for the options in the query (entry=1, content_type=dash, content_id, point); read only, nothing is sent to the phone
             if ROLE == 'load': return self.send(404, 'not found', 'text/plain')
             o = {k: v[-1] for k, v in urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '').items()}

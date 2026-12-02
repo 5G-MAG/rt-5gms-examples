@@ -4,6 +4,7 @@
 # usage: python3 dashboard/test_dashboard.py
 # Teardown uses SIGKILL on purpose: on SIGTERM server.py removes run/dash.run even in mock mode, which would stop the sampler of a real dashboard.
 import http.client, json, os, shutil, subprocess, sys, tempfile, time, unittest
+import test_studies
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SERVER = HERE + '/server.py'; RUN = os.path.dirname(HERE) + '/run'
 DEMO_PORT = int(os.environ.get('DASH_TEST_PORT', 8291)); LOAD_PORT = DEMO_PORT + 1; VIEW_PORT = DEMO_PORT + 2; JSON_PORT = DEMO_PORT + 3; PORT = DEMO_PORT   # PORT is the port the helpers talk to; the load tests switch it. DASH_TEST_PORT moves both (8291 and 8292 by default)
@@ -1480,6 +1481,36 @@ class TestScenarioViewOnly(unittest.TestCase):
                 s, r = post(b, port=port); self.assertEqual(s, 403, b)
         finally:
             p.kill(); p.wait(5)
+
+
+class TestStudiesRoutes(unittest.TestCase):
+    # the stored rig measurements on the load page: read only routes of the load role, the folder from RIG_STUDIES_DIR, else <RIG_DIR>/studies; made-up studies in a temporary folder
+    def test_the_load_role_lists_and_serves_studies_read_only_and_the_demo_role_does_not(self):
+        root = os.path.join(TMP, 'studies-a'); test_studies.write_study(root); port = DEMO_PORT + 9; p = start(port, 'load', env_extra={'RIG_STUDIES_DIR': root})
+        try:
+            s, b = get('/api/studies', port=port); self.assertEqual(s, 200); d = json.loads(b); self.assertEqual((d['folder'], d['error'], [x['id'] for x in d['studies']]), (root, None, [test_studies.ID]))
+            s, b = get('/api/studies/' + test_studies.ID, port=port); self.assertEqual(s, 200); d = json.loads(b); self.assertEqual((d['title'], len(d['sets']), len(d['sets'][0]['rows'])), ('Test study', 2, 24))
+            self.assertEqual(sum(1 for r in d['sets'][0]['rows'] if r['failed']), 4)
+            for path in ('/api/studies/..', '/api/studies/%2e%2e', '/api/studies/a%2Fb', '/api/studies/..%2F..%2Fetc'): self.assertIn(get(path, port=port)[0], (400, 404), path)
+            self.assertEqual(get('/api/studies/nope', port=port)[0], 404); self.assertEqual(get('/api/studies/' + test_studies.ID + '/study.json', port=port)[0], 400)
+            s, b = req('POST', '/api/studies', body={'name': 'x'}, headers={'X-Dash': '1'}, port=port); self.assertFalse(json.loads(b)['ok'])   # no write route: a POST goes to the action handler, which refuses an unknown action
+            self.assertEqual(get('/api/studies', host='evil.example', port=port)[0], 403); self.assertEqual(get('/api/studies', headers={'Sec-Fetch-Site': 'cross-site'}, port=port)[0], 403)
+            s, b = get('/', port=port); self.assertEqual(s, 200); self.assertIn(b'id="study"', b); self.assertIn(b'Rig measurement', b)
+        finally: p.kill(); p.wait(5)
+        self.assertEqual(get('/api/studies', port=DEMO_PORT)[0], 404); self.assertNotIn(b'id="study"', get('/', port=DEMO_PORT)[1])
+
+    def test_the_default_folder_is_studies_under_the_rig_folder_and_a_missing_one_is_one_line(self):
+        rig = os.path.join(TMP, 'rig-b'); test_studies.write_study(os.path.join(rig, 'studies'), 'mine'); port = DEMO_PORT + 9; p = start(port, 'load', env_extra={'RIG_DIR': rig, 'RIG_STUDIES_DIR': ''})
+        try: d = json.loads(get('/api/studies', port=port)[1]); self.assertEqual((d['folder'], [x['id'] for x in d['studies']]), (os.path.join(rig, 'studies'), ['mine']))
+        finally: p.kill(); p.wait(5)
+        p = start(port, 'load', env_extra={'RIG_STUDIES_DIR': os.path.join(TMP, 'nowhere')})
+        try: self.assertEqual(json.loads(get('/api/studies', port=port)[1]), {'folder': os.path.join(TMP, 'nowhere'), 'error': 'Studies folder not found', 'studies': []}); self.assertEqual(get('/api/studies/x', port=port)[0], 404)
+        finally: p.kill(); p.wait(5)
+
+    def test_a_view_only_load_server_still_shows_the_studies(self):
+        root = os.path.join(TMP, 'studies-c'); test_studies.write_study(root); port = DEMO_PORT + 9; p = start(port, 'load', ('--view-only',), env_extra={'RIG_STUDIES_DIR': root})
+        try: self.assertEqual(get('/api/studies/' + test_studies.ID, port=port)[0], 200)
+        finally: p.kill(); p.wait(5)
 
 
 

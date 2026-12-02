@@ -37,6 +37,9 @@ select,input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border-rad
 table.res{border-collapse:collapse;width:100%;font-size:14px}table.res td,table.res th{border-top:1px solid var(--line);padding:6px 8px 6px 0;text-align:left;vertical-align:top}
 table.res th{font-weight:600;white-space:nowrap}table.res td.src{color:var(--mute);font-size:12px}
 .fail{color:var(--bad);font-weight:600}.box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
+.chip.rig{border-style:dashed}h2 .chip{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px;padding:1px 9px;margin-left:6px}
+table.st th.n,table.st td.n{text-align:right;font-variant-numeric:tabular-nums}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:baseline}.sw.dashed{background:none!important;border-top:2px dashed var(--mute);height:0;border-radius:0;vertical-align:middle}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:4px 0 8px}.lg{display:inline-flex;gap:5px;align-items:center;margin:0}.stv{display:block;font-size:12px}.stv .fail{font-weight:400;text-decoration:line-through}.tw{overflow-x:auto}
 </style></head><body>
 <header>
   <h1>Load emulator</h1>
@@ -87,6 +90,12 @@ table.res th{font-weight:600;white-space:nowrap}table.res td.src{color:var(--mut
     <div class="sub" id="last">&nbsp;</div>
   </section>
 </div>
+<section class="panel" id="study">
+  <h2>Studies <span class="chip rig" title="Stored measurements of the rig (study.json and CSV files in RIG_STUDIES_DIR), read only. Not records of the Media AF.">Rig measurement</span></h2>
+  <div id="stBar" class="row" style="margin:0 0 8px"><select id="stSel" aria-label="study"></select></div>
+  <div id="stTitle"></div>
+  <div id="stSets"></div>
+</section>
 <script>
 var lastT=0,lastEv=0,samples=[],events=[],state={},polling=false;
 function $(i){return document.getElementById(i)}
@@ -152,10 +161,113 @@ function drawChart(){var W=900,H=300,L=36,R=10,T=10,B=24,win=120;var end=samples
  if(ld>0)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(ld)+'" y2="'+Y(ld)+'" stroke="var(--load)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(ld)-4)+'" text-anchor="end" font-size="12" fill="var(--load)">load set</text>';
  if(cp)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cp)+'" y2="'+Y(cp)+'" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(cp)-4)+'" text-anchor="end" font-size="12" fill="var(--ink)">cap</text>';
  $('chart').innerHTML=g;var last=samples.slice(-10),ad=0,au=0;last.forEach(function(s){ad+=s[1];au+=s[2]});var st=isStale();$('nDl').firstChild.nodeValue=st?'--':(last.length?(ad/last.length).toFixed(1):'0.0');$('nUl').firstChild.nodeValue=st?'--':(last.length?(au/last.length).toFixed(1):'0.0')}
-var vo=0;function viewOnly(){if(!vo){vo=1;var b=document.createElement('div');b.id='viewonly';b.textContent='View only: the controls are disabled while the rig is used by another session.';b.style.cssText='position:sticky;top:0;z-index:99;background:#a65a00;color:#fff;padding:6px 12px;font:600 13px sans-serif';document.body.insertBefore(b,document.body.firstChild)}document.querySelectorAll('button,input,select,textarea').forEach(function(e){e.disabled=true})}
+var vo=0;function viewOnly(){if(!vo){vo=1;var b=document.createElement('div');b.id='viewonly';b.textContent='View only: the controls are disabled while the rig is used by another session.';b.style.cssText='position:sticky;top:0;z-index:99;background:#a65a00;color:#fff;padding:6px 12px;font:600 13px sans-serif';document.body.insertBefore(b,document.body.firstChild)}document.querySelectorAll('button,input,select,textarea').forEach(function(e){if(!e.closest('#study'))e.disabled=true})}   /* the view of a stored study is read only and stays usable */
 function poll(){if(polling)return;polling=true;fetch('/api/state?since='+lastT+'&ev='+lastEv).then(function(r){return r.json()}).then(function(d){polling=false;if(d.view_only)viewOnly();var ob=state.boot;state=d;if(ob&&ob!==d.boot){lastT=0;lastEv=0;samples=[]}
  d.samples.forEach(function(s){samples.push(s);lastT=Math.max(lastT,s[0])});samples=samples.slice(-1800);
  d.events.forEach(function(e){lastEv=Math.max(lastEv,e[0]);if(!/ \.\.\.$/.test(e[2]))$('last').textContent=new Date(e[1]*1000).toTimeString().slice(0,8)+'  '+e[2]});
  drawStatus();drawChart();drawText();drawScn()}).catch(function(){polling=false;state={status:{}};drawStatus()})}
 scnInit();setInterval(poll,1000);poll();
+</script>
+<script id="studyjs">
+/* Studies: stored rig measurements (GET /api/studies, /api/studies/<id>; studies.py). Not data of the Media AF, read only. A flagged run (note "measurement failed...") is drawn and left out of every mean and sd. The functions below build strings from the data (no DOM), so the tests run them in node; every text from the files goes through esc(). */
+var Study=(function(){
+var PAL=['#4e79a7','#f28e2b','#59a14f','#e15759','#76b7b2','#edc948','#b07aa1','#ff9da7','#9c755f','#bab0ac'],GREY='#8a8a8a';
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function cap(t){return t?t.charAt(0).toUpperCase()+t.slice(1):t}
+function fmt(v){return v==null?'-':v.toFixed(2)}
+function exact(v){return v==null?'-':String(+v.toFixed(4))}
+function runs(n){return n+(n===1?' run':' runs')}
+function stats(v){var n=v.length;if(!n)return {n:0,mean:null,sd:null};var m=v.reduce(function(a,b){return a+b},0)/n;return {n:n,mean:m,sd:n>1?Math.sqrt(v.reduce(function(a,x){return a+(x-m)*(x-m)},0)/(n-1)):null}}
+/* the view model of a set: per condition every run (failed: flagged by the file), used (the runs that count), flagged; timeseries: stat (n, mean, sample sd of the per-run means after warmUpSeconds, valid runs) and series (the mean of the valid runs at each second); phases: phases [{phase, stat, values [{run,value,failed}]}] */
+function model(set){var warm=set.warmUpSeconds||0,ts=set.shape==='timeseries',flagged=0;
+ var conds=set.conditions.map(function(c){return {id:c.id,label:c.label,runs:[]}}),by={};conds.forEach(function(c){by[c.id]=c});
+ (set.rows||[]).forEach(function(row){var c=by[row.condition];if(!c)return;var r=c.runs.filter(function(q){return q.run===row.run})[0];
+  if(!r){r={run:row.run,failed:false,note:'',points:[]};c.runs.push(r)}
+  if(row.failed){r.failed=true;r.note=row.note||r.note}else if(row.note&&!r.note)r.note=row.note;
+  r.points.push({x:ts?row.second:row.phase,y:row.value})});
+ conds.forEach(function(c){c.runs.sort(function(a,b){return a.run-b.run});c.used=c.runs.filter(function(r){return !r.failed});c.flagged=c.runs.filter(function(r){return r.failed});flagged+=c.flagged.length;
+  if(ts){c.runs.forEach(function(r){r.points.sort(function(a,b){return a.x-b.x});var k=r.points.filter(function(p){return p.x>warm}).map(function(p){return p.y});r.mean=k.length?stats(k).mean:null});
+   c.stat=stats(c.used.map(function(r){return r.mean}).filter(function(m){return m!==null}));
+   var at={};c.used.forEach(function(r){r.points.forEach(function(p){(at[p.x]=at[p.x]||[]).push(p.y)})});
+   c.series=Object.keys(at).map(Number).sort(function(a,b){return a-b}).map(function(x){return {x:x,y:stats(at[x]).mean,n:at[x].length}})}
+  else c.phases=set.phases.map(function(ph){var vals=c.runs.map(function(r){var p=r.points.filter(function(q){return q.x===ph})[0];return p?{run:r.run,value:p.y,failed:r.failed}:null}).filter(Boolean);
+   return {phase:ph,values:vals,stat:stats(vals.filter(function(v){return !v.failed}).map(function(v){return v.value}))}})});
+ return {conditions:conds,flagged:flagged,warm:warm}}
+/* one colour for a condition in every card of a study: by the order in which the ids first appear */
+function colours(study){var out={},n=0;study.sets.forEach(function(s){s.conditions.forEach(function(c){if(!(c.id in out))out[c.id]=PAL[n++%PAL.length]})});return out}
+function nice(v){var e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e}
+function ticks(lo,hi,n){if(!(hi>lo))return [lo];var st=nice((hi-lo)/n),o=[];for(var t=Math.ceil(lo/st-1e-9)*st;t<=hi+st*1e-9;t+=st)o.push(+t.toFixed(10));return o}
+function yticks(max){var t=ticks(0,max||1,5),st=t.length>1?t[1]-t[0]:1;if(t[t.length-1]<max)t.push(+(t[t.length-1]+st).toFixed(10));return t}
+var W=900,H=300,L=44,R=10,T=20,B=34;
+function axes(yt,Y,xlabel,unit){var s='';yt.forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+v+'</text>'});
+ return s+'<text x="'+(L-6)+'" y="10" text-anchor="end" font-size="12" fill="var(--mute)">'+esc(unit)+'</text>'+(xlabel?'<text x="'+((L+W-R)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+esc(xlabel)+'</text>':'')}
+/* timeseries: a line for each condition (the mean of the valid runs at each second), the runs as thin lines when showRuns (a flagged run dashed); the title of a column has the means */
+function lineSvg(unit,set,m,col,showRuns){var xs=[],ys=[0];m.conditions.forEach(function(c){c.runs.forEach(function(r){r.points.forEach(function(p){xs.push(p.x);ys.push(p.y)})})});
+ if(!xs.length)return '';var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),yt=yticks(Math.max.apply(null,ys)),ymax=yt[yt.length-1]||1;
+ function X(x){return L+(W-L-R)*(x1>x0?(x-x0)/(x1-x0):.5)}function Y(v){return H-B-(H-T-B)*v/ymax}
+ var g=axes(yt,Y,set.xLabel,unit);ticks(x0,x1,8).forEach(function(t){g+='<text x="'+X(t)+'" y="'+(H-B+16)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+t+'</text>'});
+ function pl(pts,c,w,o,dash){return '<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'"'+(dash?' stroke-dasharray="4 3"':'')+' points="'+pts.map(function(p){return X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)}).join(' ')+'"/>'}
+ if(showRuns)m.conditions.forEach(function(c){c.runs.forEach(function(r){g+=pl(r.points,col[c.id],1,r.failed?.5:.3,r.failed)})});
+ m.conditions.forEach(function(c){if(c.series.length)g+=pl(c.series,col[c.id],2.5,1,false)});
+ var at={};m.conditions.forEach(function(c){c.series.forEach(function(p){(at[p.x]=at[p.x]||[]).push(c.label+': '+exact(p.y)+' '+unit+' (mean of '+runs(p.n)+')')})});
+ var cols=Object.keys(at).map(Number).sort(function(a,b){return a-b}),w=Math.max(4,(W-L-R)/Math.max(1,cols.length));
+ cols.forEach(function(x){g+='<rect x="'+(X(x)-w/2).toFixed(1)+'" y="'+T+'" width="'+w.toFixed(1)+'" height="'+(H-T-B)+'" fill="transparent"><title>'+esc((set.xLabel||'x')+' '+x+'\n'+at[x].join('\n'))+'</title></rect>'});
+ return g}
+/* phases: grouped bars (the mean of the valid runs) with a dot for each run over its bar; a flagged run is a cross */
+function barSvg(unit,set,m,col){var n=m.conditions.length,np=set.phases.length,ys=[0];m.conditions.forEach(function(c){c.phases.forEach(function(p){p.values.forEach(function(v){ys.push(v.value)})})});
+ var yt=yticks(Math.max.apply(null,ys)),ymax=yt[yt.length-1]||1,cw=(W-L-R)/Math.max(1,np),slot=.8/Math.max(1,n);
+ function X(i){return L+cw*(i+.5)}function Y(v){return H-B-(H-T-B)*v/ymax}
+ var g=axes(yt,Y,'',unit);set.phases.forEach(function(ph,i){g+='<text x="'+X(i)+'" y="'+(H-B+16)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+esc(cap(ph))+'</text>'});
+ m.conditions.forEach(function(c,k){var centre=(k-(n-1)/2)*slot;
+  c.phases.forEach(function(p,i){var cx=X(i)+centre*cw,bw=slot*.9*cw;
+   if(p.stat.mean!==null)g+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+Y(p.stat.mean).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(Y(0)-Y(p.stat.mean)).toFixed(1)+'" fill="'+col[c.id]+'" fill-opacity=".4" stroke="'+col[c.id]+'" stroke-width="1.5"><title>'+esc(cap(p.phase)+', '+c.label+'\nmean '+exact(p.stat.mean)+' '+unit+' of '+runs(p.stat.n)+(p.stat.sd===null?'':', sd '+exact(p.stat.sd)))+'</title></rect>';
+   p.values.forEach(function(v,j){var dx=cx+((j-(p.values.length-1)/2)/Math.max(1,p.values.length))*slot*.7*cw,dy=Y(v.value),tt='<title>'+esc(cap(p.phase)+', '+c.label+', run '+v.run+': '+exact(v.value)+' '+unit+(v.failed?' (flagged, left out of the mean)':''))+'</title>';
+    g+=v.failed?'<g stroke="'+col[c.id]+'" stroke-width="2"><line x1="'+(dx-5).toFixed(1)+'" y1="'+(dy-5).toFixed(1)+'" x2="'+(dx+5).toFixed(1)+'" y2="'+(dy+5).toFixed(1)+'"/><line x1="'+(dx-5).toFixed(1)+'" y1="'+(dy+5).toFixed(1)+'" x2="'+(dx+5).toFixed(1)+'" y2="'+(dy-5).toFixed(1)+'"/>'+tt+'</g>':'<circle cx="'+dx.toFixed(1)+'" cy="'+dy.toFixed(1)+'" r="4.5" fill="'+col[c.id]+'" stroke="#fff" stroke-width="1">'+tt+'</circle>'})})});
+ return g}
+function chip(text,title,cls){return '<span class="chip'+(cls?' '+cls:'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(text)+'</span>'}
+function rigChip(origin){return chip('Rig measurement',origin||'Measurements on a test rig, not records of the Media AF','rig')}
+/* the table under a chart: runs used, and the mean of the per-run means and the sd between the runs (timeseries) or the mean of each phase with its runs (phases) */
+function table(study,set,m,col){var ts=set.shape==='timeseries',u=study.unit,h='<table class="res st"><thead><tr><th>Condition</th><th class="n" title="Runs used: the runs that count in the mean and the sd">Runs</th>';
+ if(ts)h+='<th class="n" title="Mean of the per-run means ('+esc(u)+')">Mean</th><th class="n" title="Standard deviation between the per-run means ('+esc(u)+')">SD</th>';else set.phases.forEach(function(p){h+='<th class="n" title="mean, runs">'+esc(cap(p))+'</th>'});
+ h+='</tr></thead><tbody>';
+ m.conditions.forEach(function(c){h+='<tr><td title="'+esc(c.id)+'"><span class="sw" style="background:'+col[c.id]+'"></span> '+esc(c.label)+c.flagged.map(function(r){return ' '+chip('run '+r.run+' flagged',(r.note||'flagged')+'\nShown, and left out of the means and the sd.','warn')}).join('')+'</td>'
+  +'<td class="n" title="used: '+esc(c.used.map(function(r){return r.run}).join(', ')||'none')+'">'+c.used.length+'</td>';
+  if(ts)h+='<td class="n" title="'+(c.stat.mean===null?'':esc(exact(c.stat.mean)+' '+u+', mean of the per-run means:\n'+c.used.map(function(r){return r.run+': '+exact(r.mean)}).join('\n')))+'">'+fmt(c.stat.mean)+'</td><td class="n" title="'+(c.stat.sd===null?'':esc(exact(c.stat.sd)+' '+u+', sd between the '+c.stat.n+' per-run means'))+'">'+fmt(c.stat.sd)+'</td>';
+  else c.phases.forEach(function(p){h+='<td class="n"'+(p.values.length?' title="'+esc(exact(p.stat.mean)+' '+u+', mean of '+runs(p.stat.n)+(p.stat.sd===null?'':', sd '+exact(p.stat.sd))+'\n'+p.values.map(function(v){return 'run '+v.run+': '+exact(v.value)+(v.failed?' (flagged)':'')}).join('\n'))+'"':'')+'>'+fmt(p.stat.mean)+(p.values.length?'<span class="sub stv">'+p.values.map(function(v){return '<span'+(v.failed?' class="fail" title="flagged, left out of the mean"':'')+'>'+fmt(v.value)+'</span>'}).join(' ')+'</span>':'')+'</td>'});
+  h+='</tr>'});
+ return h+'</tbody></table>'}
+/* the legend of a card: a chip for each condition, and for a timeseries the checkbox Runs */
+function legend(set,m,col,showRuns){var h=m.conditions.map(function(c){return '<span class="lg" title="'+esc(c.id+': '+c.used.length+' of '+c.runs.length+' runs used')+'"><span class="sw" style="background:'+col[c.id]+'"></span>'+esc(c.label)+'</span>'}).join('');
+ if(set.shape==='timeseries')h+='<label class="lg" title="One thin line for each run"><input type="checkbox" class="stRuns"'+(showRuns?' checked':'')+'> Runs</label>'+(showRuns&&m.flagged?'<span class="lg" title="Left out of the means"><span class="sw dashed"></span>Flagged run</span>':'');
+ else h+='<span class="lg" title="One dot for each run over its bar">&#9679; Run</span>'+(m.flagged?'<span class="lg" title="Left out of the means">&#10005; Flagged run</span>':'');return h}
+function card(study,set,col,showRuns){var h='<h2>'+esc(set.title)+' ('+esc(study.unit)+') '+rigChip(study.origin);
+ if(set.error)return h+'</h2><div class="sub">'+esc(set.error)+'</div>';
+ var m=model(set);
+ if(m.flagged)h+=chip(m.flagged+' flagged '+(m.flagged===1?'run':'runs'),m.conditions.map(function(c){return c.flagged.map(function(r){return c.label+', run '+r.run+': '+(r.note||'flagged')}).join('\n')}).filter(Boolean).join('\n')+'\nShown, and left out of the means and the sd.','warn');
+ if(m.warm)h+=chip('first '+m.warm+' s left out','Seconds 1 to '+m.warm+' of each run are drawn, and left out of the means and the sd.');
+ if(set.findings.length)h+=chip('Findings',set.findings.join('\n'));
+ h+='</h2><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(set.title+' in '+study.unit)+'">'+(set.shape==='timeseries'?lineSvg(study.unit,set,m,col,showRuns):barSvg(study.unit,set,m,col))+'</svg>';
+ return h+'<div class="legend">'+legend(set,m,col,showRuns)+'</div><div class="tw">'+table(study,set,m,col)+'</div>'}
+return {stats:stats,model:model,colours:colours,card:card,rigChip:rigChip,chip:chip,esc:esc,ticks:ticks,lineSvg:lineSvg,barSvg:barSvg,table:table,legend:legend}})();
+</script>
+<script id="studyui">
+var stList=null,stSel='',stStudy=null,stRuns={};
+function stJson(url){return fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error('HTTP '+r.status+(j&&j.detail?': '+j.detail:''));return j})})}
+function stEmpty(text,folder){$('stTitle').innerHTML='';$('stSets').innerHTML='<div class="sub"'+(folder?' title="'+Study.esc('Studies folder: '+folder)+'"':'')+'>'+Study.esc(text)+'</div>'}
+function stDraw(){var s=stStudy;if(!s)return;var col=Study.colours(s);
+ $('stTitle').innerHTML='<b>'+Study.esc(s.title)+'</b> '+Study.rigChip(s.origin)+(s.date?' '+Study.chip(s.date,'Date of the measurements'):'')+(Object.keys(s.rig||{}).length?' '+Study.chip('Rig',Object.keys(s.rig).map(function(k){return k+': '+s.rig[k]}).join('\n')):'')+((s.notes||[]).length?' '+Study.chip('Notes',s.notes.join('\n')):'');
+ var host=$('stSets');host.innerHTML='';
+ s.sets.forEach(function(set){var d=document.createElement('div');d.className='box';host.appendChild(d);
+  (function paint(){d.innerHTML=Study.card(s,set,col,!!stRuns[set.id]);var cb=d.querySelector('.stRuns');if(cb)cb.onchange=function(){stRuns[set.id]=cb.checked;paint()}})()})}
+function stLoadOne(){var e=stList&&stList.studies.filter(function(x){return x.id===stSel})[0];stStudy=null;
+ if(!e)return stEmpty(stList&&stList.error?stList.error:'No studies',stList&&stList.folder);
+ if(e.error)return stEmpty(e.id+': '+e.error,stList.folder);
+ var id=stSel;stJson('/api/studies/'+encodeURIComponent(id)).then(function(s){if(id!==stSel)return;if(!s||!Array.isArray(s.sets))return stEmpty('The answer is not a study.');stStudy=s;stDraw()}).catch(function(err){if(id===stSel)stEmpty('Could not load the study ('+err.message+').')})}
+function stInit(){var sel=$('stSel');sel.onchange=function(){stSel=sel.value;stLoadOne()};
+ stJson('/api/studies').then(function(l){stList=l&&Array.isArray(l.studies)?l:null;if(!stList)return stEmpty('The answer is not a list of studies.');
+  var ok=stList.studies.filter(function(x){return !x.error})[0]||stList.studies[0];stSel=ok?ok.id:'';
+  sel.innerHTML=stList.studies.map(function(x){return '<option value="'+Study.esc(x.id)+'" title="'+Study.esc(x.error||x.id+(x.date?', '+x.date:''))+'">'+Study.esc(x.error?x.id+' (not readable)':x.title)+'</option>'}).join('');sel.value=stSel;$('stBar').hidden=stList.studies.length<2;stLoadOne()})
+ .catch(function(err){stEmpty('Could not load the studies ('+err.message+').')})}
+stInit();
 </script></body></html>
+
