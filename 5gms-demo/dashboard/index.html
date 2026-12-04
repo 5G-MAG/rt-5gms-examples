@@ -345,9 +345,9 @@ function drawChips(){var s=state.status||{};
 function drawEvents(){$('events').innerHTML=events.slice(0,40).map(function(e){var d=new Date(e[1]*1000);return '<li><time>'+d.toTimeString().slice(0,8)+'</time>'+esc(e[2])+'</li>'}).join('');
  var l=events.filter(function(e){return !/ \.\.\.$/.test(e[2])})[0];$('last').textContent=l?(new Date(l[1]*1000).toTimeString().slice(0,8)+'  '+l[2]):'\u00a0'}
 function drawChart(){var W=900,H=280,L=36,R=10,T=10,B=24,win=150;var end=samples.length?samples[samples.length-1][0]:Math.floor(Date.now()/1000),start=end-win;
- var vis=samples.filter(function(s){return s[0]>=start}),mx=10,LM=state.limits||[];vis.forEach(function(s){mx=Math.max(mx,s[1],s[2])});LM.forEach(function(l){if(l[1]!=null)mx=Math.max(mx,l[1])});var ld=(state.load||{}).dl||0,cp=state.cap;mx=Math.max(mx,ld,cp||0);mx=Math.ceil(mx/5)*5;
+ var vis=samples.filter(function(s){return s[0]>=start}),mx=10,LM=state.limits||[];vis.forEach(function(s){mx=Math.max(mx,s[1],s[2])});var ld=(state.load||{}).dl||0,cp=state.cap;mx=Math.max(mx,ld,cp||0);var lcap=mx*3,off=null;LM.forEach(function(l){if(l[1]==null)return;if(l[1]<=lcap)mx=Math.max(mx,l[1]);else off=Math.max(off||0,l[1])});/* a limit far above the data (the subscriber rate) is drawn at the top edge, not on the scale */var nv=mx/5,np=Math.pow(10,Math.floor(Math.log10(nv))),nf=nv/np,step=(nf<=1?1:nf<=2?2:nf<=5?5:10)*np;mx=Math.ceil(mx/step)*step;
  function X(t){return L+(W-L-R)*(t-start)/win}function Y(v){return H-B-(H-T-B)*v/mx}
- var g='';for(var y=0;y<=mx;y+=5)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+y+'</text>';
+ var g='';g+='<text x="2" y="'+(T+2)+'" font-size="11" fill="var(--mute)">Mbit/s</text>';for(var y=0;y<=mx+step/2;y+=step)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+y+'</text>';
  for(var s=0;s<=win;s+=30)g+='<text x="'+X(start+s)+'" y="'+(H-6)+'" text-anchor="middle" font-size="12" fill="var(--mute)">'+(s-win)+' s</text>';
  var d=derived();if(d.boost&&d.boost+BOOST>start){var x1=Math.max(L,X(d.boost)),x2=Math.min(W-R,X(d.boost+BOOST));if(x2>x1)g+='<rect x="'+x1+'" y="'+T+'" width="'+(x2-x1)+'" height="'+(H-T-B)+'" fill="var(--dl)" opacity="0.12"/><text x="'+(x1+4)+'" y="'+(T+13)+'" font-size="12" fill="var(--dl)">boost</text>'}
  function sm(i,n){var out=[];for(var k=0;k<samples.length;k++){if(samples[k][0]<start)continue;var a=0,c=0;for(var j=Math.max(0,k-n+1);j<=k;j++){a+=samples[j][i];c++}out.push([samples[k][0],a/c])}return out}
@@ -358,8 +358,8 @@ function drawChart(){var W=900,H=280,L=36,R=10,T=10,B=24,win=150;var end=samples
  if(v0!=null)seg.push([start,v0]);
  LM.forEach(function(l){if(l[0]<=start||l[0]>end)return;if(prev!=null)seg.push([l[0],prev]);if(l[1]==null){flush()}else seg.push([l[0],l[1]]);prev=l[1]});
  if(prev!=null)seg.push([end,prev]);flush();
- pts.forEach(function(sg){g+='<polyline fill="none" stroke="var(--lim)" stroke-width="2.6" points="'+sg.map(function(p){return X(p[0])+','+Y(p[1])}).join(' ')+'"/>'});
- if(LM.length)g+='<text x="'+(L+6)+'" y="'+(T+13)+'" font-size="12" fill="var(--lim)">limit in force</text>';
+ pts.forEach(function(sg){g+='<polyline fill="none" stroke="var(--lim)" stroke-width="2.6" points="'+sg.map(function(p){return X(p[0])+','+Y(Math.min(p[1],mx))}).join(' ')+'"/>'});
+ if(LM.length)g+='<text x="'+(L+6)+'" y="'+(T+13)+'" font-size="12" fill="var(--lim)">limit in force'+(off?' ('+Math.round(off)+' Mbit/s, above the scale)':'')+'</text>';
  if(ld>0)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(ld)+'" y2="'+Y(ld)+'" stroke="var(--load)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(ld)-4)+'" text-anchor="end" font-size="12" fill="var(--load)">load</text>';
  if(cp)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(cp)+'" y2="'+Y(cp)+'" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/><text x="'+(W-R-4)+'" y="'+(Y(cp)-4)+'" text-anchor="end" font-size="12" fill="var(--ink)">cap</text>';
  $('chart').innerHTML=g;var last=samples.slice(-10),ad=0,au=0;last.forEach(function(s){ad+=s[1];au+=s[2]});var st=isStale();$('nDl').firstChild.nodeValue=st?'--':(last.length?(ad/last.length).toFixed(1):'0.0');$('nUl').firstChild.nodeValue=st?'--':(last.length?(au/last.length).toFixed(1):'0.0')}
