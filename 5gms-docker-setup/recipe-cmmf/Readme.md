@@ -139,20 +139,26 @@ Follow the README.md in https://github.com/5G-MAG/rt-cmmf-encoder to encode CMMF
 #### Placing
 
 Drop the CMMF-encoded content into
-`cmmf-origin-public/cmmf/media/`. The seeded `vodConfig.json.tmpl` references a
-manifest at `media/manifest.mpd` relative to the origin root; adjust that
-`applicationResourceLocators[0].locator` if the encoder produces a different
-filename.
+`cmmf-origin-public/cmmf/media/`. Then, in `vodConfig.json.tmpl`, replace the
+`<<ADD_YOUR_MPD_PATH_HERE>>` placeholder in every
+`applicationResourceLocators[].locator` entry with the path to the MPD you want
+to serve, relative to `cmmf/media/`. For example, if the manifest is at
+`cmmf-origin-public/cmmf/media/my_content/dash/manifest.mpd`, the locator ends in
+`.../cmmf/media/my_content/dash/manifest.mpd`. Use the same path in all three
+locators.
 
 `vodConfig.json` itself is **generated**: `application-provider`'s
 `msaf-configuration` tool renders it from `vodConfig.json.tmpl` via `CmmfVodConfigFormatter`
 (a registered `M8Output`, see `configs/media.conf`'s `m8outputs` setting), in the same
 M1-sync step that writes `m8.json` — substituting the live `/m4d/provisioning-session-<id>/`
 prefix taken directly from the resolved distribution base URL into every
-`applicationResourceLocators[].locator` and `applicationResourceConfigurations[].serviceLocations[].baseUrl`
-field, in place of the `__M4_PATH_PREFIX__` placeholder. **Always edit `vodConfig.json.tmpl`**,
-never the generated `vodConfig.json` (it's gitignored and gets overwritten on every
-`docker compose up`), and leave the `__M4_PATH_PREFIX__` placeholder as-is.
+`applicationResourceLocators[].locator` field, in place of the `__M4_PATH_PREFIX__` placeholder.
+**Always edit `vodConfig.json.tmpl`**, never the generated `vodConfig.json` (it's gitignored and
+gets overwritten on every `docker compose up`), and leave the `__M4_PATH_PREFIX__` placeholder as-is.
+
+`serviceLocations[].baseUrl` deliberately carries no path prefix (scheme, host and port only).
+The CMMF Receiver appends the full request path, which already begins with
+`/m4d/provisioning-session-<id>/`, under `baseUrl`; a prefixed `baseUrl` would repeat it.
 
 The formatter matches the `CMMFvod` stream's entry point via its content type
 (`application/vnd.cmmf-configuration-information+json`).
@@ -269,5 +275,6 @@ Diagnosing a 404 response code:
   `application-provider` has write access to that directory (`compose/docker-compose-cmmf.yml`'s
   `application-provider` mount).
 - Confirm with `curl http://<host-ip>:3345/cmmf/config/vodConfig.json` that the served
-  `baseUrl`/`locator` fields actually contain a `/m4d/provisioning-session-<id>/` segment matching
-  the `CMMFvod` entry in `curl http://<host-ip>:8000/m8.json`.
+  `locator` fields actually contain a `/m4d/provisioning-session-<id>/` segment matching
+  the `CMMFvod` entry in `curl http://<host-ip>:8000/m8.json`, and that the `baseUrl` fields do
+  **not** (they must be origin-only, e.g. `https://<host-ip>:9001/`).
