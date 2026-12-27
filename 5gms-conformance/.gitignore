@@ -1,0 +1,3 @@
+# The results of a run that are for reading, not for the repository: the logs of the components and the exchanges
+results/logs-*/
+__pycache__/

@@ -1,0 +1,6 @@
+# The versions of the specifications that the tests follow: name as in the 3GPP cache (SPEC_DIR/<name>/<version>), then the version.
+# The OpenAPI files of these versions validate every body; the clauses cited in the tests are those of these versions.
+TS_26.510 19.2.0
+TS_26.512 19.3.0
+TS_29.571 19.8.0
+TS_29.122 19.8.0

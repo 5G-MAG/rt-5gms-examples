@@ -1,0 +1,7 @@
+# Python packages of the interpreter that runs the tests (run.sh installs the first group into the scratch directory when they are missing).
+# Validation of the bodies against the OpenAPI files:
+jsonschema>=4.18
+referencing
+PyYAML
+# Needed in the same interpreter: the packages of the Media AS (hypercorn and the rest of rt-5gms-application-server) and of the Provider
+# (httpx, cryptography, aiofiles); the Media AS and the Provider run in this interpreter.

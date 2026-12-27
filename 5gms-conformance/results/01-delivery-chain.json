@@ -1,0 +1,1541 @@
+{
+ "title": "Feature 1: delivery chain (Provider, Media AF, Media AS, Origin, client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provisioning-session",
+   "title": "The Provider creates a Provisioning Session at M1 and reads it back",
+   "clauses": "5.2.2.1 to 5.2.2.4, 7.1.4.2, 7.1.4.3, 8.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 8.7,
+   "rows": [
+    "dcadfc190070",
+    "e0045edc0266",
+    "6d1738a8a3c6",
+    "47e2f65e8ec0",
+    "2d4fa0c685bc",
+    "a702eeba45d3",
+    "bfab0e147186",
+    "3f836f36fba3",
+    "bf0463afd674",
+    "d6f1fe70abd8",
+    "ea4a45d049cf",
+    "7784d3e93a88",
+    "7db45751296a",
+    "77e88153d0c7",
+    "54463ffb3650",
+    "3e211a2feac8",
+    "91d65bd07433",
+    "c7f57dbabb0a"
+   ],
+   "checks": [
+    {
+     "key": "s1.list-empty.exit",
+     "label": "the Provider lists the collection of a fresh Media AF",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "s1.list-empty",
+     "label": "the resource body of the enumeration is a JSON array of Provisioning Session identifiers, empty when none exist",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 []",
+     "rows": [
+      "dcadfc190070",
+      "e0045edc0266",
+      "6d1738a8a3c6"
+     ]
+    },
+    {
+     "key": "s1.create.exit",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": [
+      "47e2f65e8ec0",
+      "2d4fa0c685bc",
+      "a702eeba45d3",
+      "bfab0e147186",
+      "3f836f36fba3"
+     ]
+    },
+    {
+     "key": "s1.create.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "bf0463afd674"
+     ]
+    },
+    {
+     "key": "s1.create.location",
+     "label": "the URL of the new resource, including its resource identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d', identifier '374bbfc4-0244-41f2-bef2-3739ee48839d'",
+     "rows": [
+      "bf0463afd674"
+     ]
+    },
+    {
+     "key": "s1.create.body",
+     "label": "the response body is the current state of the Provisioning Session: the type, the external service identifier and the application identifier as provisioned",
+     "ok": true,
+     "detail": "{'provisioningSessionId': '374bbfc4-0244-41f2-bef2-3739ee48839d', 'provisioningSessionType': 'MS_DOWNLINK', 'externalServiceId': 'org.example.delivery', 'appId': 'conformance.app'}",
+     "rows": [
+      "d6f1fe70abd8",
+      "a702eeba45d3"
+     ]
+    },
+    {
+     "key": "s1.create.request-no-id",
+     "label": "the request does not set the identifier that the Media AF assigns (provisioningSessionId is read-only on creation)",
+     "ok": true,
+     "detail": "{'provisioningSessionType': 'MS_DOWNLINK', 'externalServiceId': 'org.example.delivery', 'appId': 'conformance.app'}",
+     "rows": []
+    },
+    {
+     "key": "s1.show.exit",
+     "label": "the Provider retrieves the Provisioning Session",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": [
+      "ea4a45d049cf"
+     ]
+    },
+    {
+     "key": "s1.show.status",
+     "label": "an existing Provisioning Session is returned with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "7784d3e93a88"
+     ]
+    },
+    {
+     "key": "s1.show.body",
+     "label": "the retrieved representation has the identifier and the properties of the creation",
+     "ok": true,
+     "detail": "{\n\t\"provisioningSessionId\":\t\"374bbfc4-0244-41f2-bef2-3739ee48839d\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\"\n}",
+     "rows": [
+      "7784d3e93a88"
+     ]
+    },
+    {
+     "key": "s1.show.validators",
+     "label": "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+     "ok": true,
+     "detail": "ETag '\"b8cd91789d9338ba25d2f644a710860f60b6e1a5c8d066968512a56a0f1238be\"', Last-Modified 'Sun, 27 Dec 2026 22:24:01 GMT', Cache-Control 'max-age=60'",
+     "rows": [
+      "7db45751296a",
+      "77e88153d0c7",
+      "54463ffb3650",
+      "3e211a2feac8"
+     ]
+    },
+    {
+     "key": "s1.conditional.etag",
+     "label": "a conditional GET with the current ETag in If-None-Match is answered 304 (Not Modified)",
+     "ok": true,
+     "detail": "expected 304, got 304",
+     "rows": [
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "s1.conditional.date",
+     "label": "a conditional GET with the Last-Modified date in If-Modified-Since is answered 304 (Not Modified)",
+     "ok": true,
+     "detail": "expected 304, got 304",
+     "rows": [
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "s1.list",
+     "label": "the enumeration contains the identifier of the new Provisioning Session",
+     "ok": true,
+     "detail": "374bbfc4-0244-41f2-bef2-3739ee48839d",
+     "rows": [
+      "c7f57dbabb0a"
+     ]
+    },
+    {
+     "key": "s1.openapi",
+     "label": "Provisioning Session: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "server-certificate",
+   "title": "The Provider reserves a Server Certificate, uploads the signed certificate, and the Media AF configures it in the Media AS over M3",
+   "clauses": "5.2.4.1, 5.2.4.3 to 5.2.4.5, 8.4.3 of TS 26.510; 4.5.2.1 to 4.5.2.3 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 12.8,
+   "rows": [
+    "174191020230",
+    "94bc64318c73",
+    "827c30682533",
+    "37e635f40b85",
+    "33f5647d21c5",
+    "6e169605e0e9",
+    "96b08575e001",
+    "baa00f95b546",
+    "b6ea6b9231e8",
+    "2b403d363ab4",
+    "d63b82982f76",
+    "1191a9ca489d",
+    "b4dc1e5d0a3b",
+    "e6d234eeaf83",
+    "cd19984270f9",
+    "4173ed66ebaf",
+    "75dae4f10949",
+    "c5e778ec196e",
+    "e1c204147a9c",
+    "486d183a553a",
+    "bc0bc7687a44",
+    "3c571f517da8",
+    "ef18fc3d2750",
+    "a513dbf010a3",
+    "0b63663d1bec",
+    "3a831882dc0c",
+    "db557a4c4462"
+   ],
+   "checks": [
+    {
+     "key": "s2.reserve.exit",
+     "label": "the Provider reserves a Server Certificate and receives a Certificate Signing Request",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": [
+      "174191020230",
+      "94bc64318c73",
+      "827c30682533",
+      "37e635f40b85"
+     ]
+    },
+    {
+     "key": "s2.reserve.status",
+     "label": "a successful reservation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "33f5647d21c5"
+     ]
+    },
+    {
+     "key": "s2.reserve.query",
+     "label": "the reservation is a POST to the Server Certificates collection with the csr query parameter",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/certificates?csr=true -> 201",
+     "rows": [
+      "6e169605e0e9"
+     ]
+    },
+    {
+     "key": "s2.reserve.location",
+     "label": "the URL of the reserved Server Certificate, including its resource identifier, is returned in the Location header",
+     "ok": true,
+     "detail": "{'date': 'Sun, 27 Dec 2026 22:24:07 GMT', 'server': '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ServerCertificates; info.version=1.0.1) rt-media-application-function/1.4.7', 'location': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/certificates/39dabe84-0244-41f2-bef2-3739ee48839d', 'content-type': 'application/x-pem-file', 'etag': '\"dd838864d9256bbc49feef5d890802db15df85b57efbbc059b3cf97b6360d96d\"', 'last-modified': 'Sun, 27 Dec 2026 22:24:07 GMT', 'cache-control': 'max-age=70', 'content-length': '1082'}",
+     "rows": [
+      "33f5647d21c5"
+     ]
+    },
+    {
+     "key": "s2.reserve.type",
+     "label": "the Certificate Signing Request has the MIME content type application/x-pem-file",
+     "ok": true,
+     "detail": "expected 'application/x-pem-file', got 'application/x-pem-file'",
+     "rows": [
+      "96b08575e001"
+     ]
+    },
+    {
+     "key": "s2.reserve.pem",
+     "label": "the Certificate Signing Request complies with the PEM textual format and its signature is valid",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "baa00f95b546"
+     ]
+    },
+    {
+     "key": "s2.reserve.san",
+     "label": "the first Subject Alternative Name of the requested certificate is identical to its Common Name",
+     "ok": true,
+     "detail": "CN '*.org-example-delivery.ms.as.3gppservices.org', SAN ['*.org-example-delivery.ms.as.3gppservices.org']",
+     "rows": [
+      "b6ea6b9231e8",
+      "2b403d363ab4",
+      "d63b82982f76"
+     ]
+    },
+    {
+     "key": "s2.reserve.no-key",
+     "label": "the Media AF does not reveal the private key associated with the Certificate Signing Request to the Provider",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "1191a9ca489d"
+     ]
+    },
+    {
+     "key": "s2.pending.status",
+     "label": "the response is 204 (No Content) with an empty body until the certificate has been uploaded",
+     "ok": true,
+     "detail": "expected (204, b''), got (204, b'')",
+     "rows": []
+    },
+    {
+     "key": "s2.upload.exit",
+     "label": "the Provider uploads the certificate that it generated from the Certificate Signing Request",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "s2.upload.request",
+     "label": "the upload is a PUT to the Server Certificate resource with the content type application/x-pem-file",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/certificates/39dabe84-0244-41f2-bef2-3739ee48839d -> 204 application/x-pem-file",
+     "rows": []
+    },
+    {
+     "key": "s2.upload.status",
+     "label": "on success the response is 204 (No Content) with an empty response body",
+     "ok": true,
+     "detail": "expected (204, b''), got (204, b'')",
+     "rows": [
+      "b4dc1e5d0a3b",
+      "e6d234eeaf83"
+     ]
+    },
+    {
+     "key": "s2.retrieve.status",
+     "label": "a Server Certificate populated with an X.509 certificate is returned with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "cd19984270f9"
+     ]
+    },
+    {
+     "key": "s2.retrieve.type",
+     "label": "the Server Certificate resource has the MIME content type application/x-pem-file",
+     "ok": true,
+     "detail": "expected 'application/x-pem-file', got 'application/x-pem-file'",
+     "rows": [
+      "96b08575e001"
+     ]
+    },
+    {
+     "key": "s2.retrieve.public",
+     "label": "the Server Certificate resource is the PEM-formatted X.509 certificate that was uploaded and includes only its public part",
+     "ok": true,
+     "detail": "-----BEGIN CERTIFICATE-----\nMIICfDCCAiOgAwIBAgIUBJpsE5ZNIsLHasIb2xXeeN/nNFYwCgYI",
+     "rows": [
+      "4173ed66ebaf",
+      "75dae4f10949"
+     ]
+    },
+    {
+     "key": "s2.session-lists",
+     "label": "the Provisioning Session lists the Server Certificate identifier among its serverCertificateIds",
+     "ok": true,
+     "detail": "{\n\t\"provisioningSessionId\":\t\"374bbfc4-0244-41f2-bef2-3739ee48839d\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\",\n\t\"serverCertif",
+     "rows": [
+      "c5e778ec196e"
+     ]
+    },
+    {
+     "key": "s2.as.enumerate",
+     "label": "the Media AS returns a JSON array of Server Certificate resource identifiers that holds the one the Media AF created",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d\"]",
+     "rows": [
+      "e1c204147a9c",
+      "486d183a553a",
+      "bc0bc7687a44"
+     ]
+    },
+    {
+     "key": "s2.as.order",
+     "label": "the Media AF determines the state of the Server Certificates collection of the Media AS before it creates a Server Certificate there",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 201), ('GET', '/content-preparation-templates', 200)]",
+     "rows": []
+    },
+    {
+     "key": "s2.as.create",
+     "label": "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 201), ('GET', '/content-preparation-templates', 200)]",
+     "rows": [
+      "3c571f517da8",
+      "ef18fc3d2750",
+      "a513dbf010a3",
+      "0b63663d1bec"
+     ]
+    },
+    {
+     "key": "s2.as.holds",
+     "label": "the Server Certificate resource of the Media AS is the uploaded X.509 certificate together with its private key (a PEM bundle)",
+     "ok": true,
+     "detail": "files ['374bbfc4-0244-41f2-bef2-3739ee48839d%3A39dabe84-0244-41f2-bef2-3739ee48839d']",
+     "rows": [
+      "3a831882dc0c",
+      "db557a4c4462",
+      "a513dbf010a3"
+     ]
+    },
+    {
+     "key": "s2.openapi",
+     "label": "Server Certificate: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "content-hosting",
+   "title": "The Provider creates a Content Hosting Configuration with pull ingest from the Origin; the Media AF configures the Media AS and assigns the canonical domain names",
+   "clauses": "5.2.8.2, 5.2.8.3, 8.8.3.1 of TS 26.510; 4.5.4.1 to 4.5.4.4, 4.5.4.7, 4.5.4.8, 6.0.2.2, 8.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.2,
+   "rows": [
+    "63e62c9dbae0",
+    "ee8f74214a4a",
+    "3d9e7e44a5c9",
+    "0f4842a170e7",
+    "12eef9d4cf89",
+    "2189d3f29078",
+    "ddfe5dacbb54",
+    "89e6a5e58e68",
+    "cecb0d7034c0",
+    "f02d808e33a8",
+    "5ce28799b769",
+    "26382925dbb5",
+    "6b06938d4de6",
+    "5d85fd028b33",
+    "7db45751296a",
+    "77e88153d0c7",
+    "54463ffb3650",
+    "3e211a2feac8",
+    "b95337933f86",
+    "25e0d484a091",
+    "ea0bc8775fed",
+    "6be94820dd8a",
+    "1750bbbba742",
+    "3ca7e75a3a77",
+    "035ed9e2b21e",
+    "56739a907d0d",
+    "f1604fc0196c",
+    "77e6281850c2",
+    "37ff5ba81fc4"
+   ],
+   "checks": [
+    {
+     "key": "s3.create.exit",
+     "label": "the Provider creates the Content Hosting Configuration",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": [
+      "63e62c9dbae0"
+     ]
+    },
+    {
+     "key": "s3.create.request",
+     "label": "the creation is a POST to the content-hosting-configuration sub-resource of the Provisioning Session with a JSON body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/content-hosting-configuration -> 201",
+     "rows": [
+      "ee8f74214a4a",
+      "3d9e7e44a5c9"
+     ]
+    },
+    {
+     "key": "s3.create.request-readonly",
+     "label": "the creation request omits canonicalDomainName and baseURL of the distribution configurations, which the Media AF assigns",
+     "ok": true,
+     "detail": "[{'distributionId': 'dist.main', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}]}, {'distributionId': 'dist.secure', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}], 'certificateId': '39dabe84-0244-41f2-bef2-3739ee48839d'}]",
+     "rows": [
+      "0f4842a170e7",
+      "12eef9d4cf89"
+     ]
+    },
+    {
+     "key": "s3.create.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "2189d3f29078",
+      "ddfe5dacbb54"
+     ]
+    },
+    {
+     "key": "s3.create.location",
+     "label": "the request URL is returned as the value of the Location header",
+     "ok": true,
+     "detail": "expected 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/content-hosting-configuration', got 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/374bbfc4-0244-41f2-bef2-3739ee48839d/content-hosting-configuration'",
+     "rows": [
+      "2189d3f29078",
+      "ddfe5dacbb54"
+     ]
+    },
+    {
+     "key": "s3.create.ingest",
+     "label": "the ingest baseURL is returned unchanged for pull-based ingest",
+     "ok": true,
+     "detail": "{'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}",
+     "rows": [
+      "89e6a5e58e68"
+     ]
+    },
+    {
+     "key": "s3.create.distributions",
+     "label": "the response is the Content Hosting Configuration with every distribution configuration and the identification label of each as nominated",
+     "ok": true,
+     "detail": "['dist.main', 'dist.secure']",
+     "rows": [
+      "cecb0d7034c0",
+      "f02d808e33a8"
+     ]
+    },
+    {
+     "key": "s3.create.entrypoint",
+     "label": "the Media Entry Point of the distribution configuration is returned with the relative path and the content type nominated",
+     "ok": true,
+     "detail": "{'contentType': 'application/dash+xml', 'relativePath': 'manifest.mpd'}",
+     "rows": [
+      "5ce28799b769",
+      "26382925dbb5"
+     ]
+    },
+    {
+     "key": "s3.canonical.main",
+     "label": "the canonical domain name of the distribution dist.main is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen",
+     "ok": true,
+     "detail": "expected 'dist-main.org-example-delivery.ms.as.3gppservices.org', got 'dist-main.org-example-delivery.ms.as.3gppservices.org'",
+     "rows": [
+      "12eef9d4cf89"
+     ]
+    },
+    {
+     "key": "s3.baseurl.main",
+     "label": "the Media AF assigns the service location base URL of the distribution dist.main on its canonical domain name",
+     "ok": true,
+     "detail": "http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-374bbfc4-0244-41f2-bef2-3739ee48839d/",
+     "rows": []
+    },
+    {
+     "key": "s3.canonical.secure",
+     "label": "the canonical domain name of the distribution dist.secure is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen",
+     "ok": true,
+     "detail": "expected 'dist-secure.org-example-delivery.ms.as.3gppservices.org', got 'dist-secure.org-example-delivery.ms.as.3gppservices.org'",
+     "rows": [
+      "12eef9d4cf89",
+      "6b06938d4de6"
+     ]
+    },
+    {
+     "key": "s3.baseurl.secure",
+     "label": "the Media AF assigns the service location base URL of the distribution dist.secure on its canonical domain name",
+     "ok": true,
+     "detail": "https://dist-secure.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-374bbfc4-0244-41f2-bef2-3739ee48839d/",
+     "rows": []
+    },
+    {
+     "key": "s3.show.status",
+     "label": "the Content Hosting Configuration is retrieved with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "5d85fd028b33"
+     ]
+    },
+    {
+     "key": "s3.show.body",
+     "label": "the retrieved representation holds the canonical domain names and the base URLs that the Media AF assigned",
+     "ok": true,
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-374bbfc4-0244-41f2-bef2-3739ee48839d/\",\n\t\t\t\"cachingConfiguratio",
+     "rows": []
+    },
+    {
+     "key": "s3.show.validators",
+     "label": "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+     "ok": true,
+     "detail": "ETag '\"e8e6142de6b41e5634b19ae478e68d426e6f95e27b84ee4c2cba900f7794cfc5\"', Last-Modified 'Sun, 27 Dec 2026 22:24:18 GMT', Cache-Control 'max-age=60'",
+     "rows": [
+      "7db45751296a",
+      "77e88153d0c7",
+      "54463ffb3650",
+      "3e211a2feac8"
+     ]
+    },
+    {
+     "key": "s3.as.create",
+     "label": "the Media AF creates the Content Hosting Configuration at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created) with an empty body",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 204), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d', 201), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d/active', 204)]",
+     "rows": [
+      "b95337933f86",
+      "25e0d484a091",
+      "ea0bc8775fed"
+     ]
+    },
+    {
+     "key": "s3.as.json",
+     "label": "the Content Hosting Configuration is sent as application/json",
+     "ok": true,
+     "detail": "application/json",
+     "rows": []
+    },
+    {
+     "key": "s3.as.order",
+     "label": "the Media AF configures the Server Certificate that the Content Hosting Configuration refers to before the configuration itself",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 204), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d', 201), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d/active', 204)]",
+     "rows": [
+      "6be94820dd8a",
+      "1750bbbba742"
+     ]
+    },
+    {
+     "key": "s3.as.enumerate",
+     "label": "the Media AF determines the state of the Content Hosting Configurations collection of the Media AS before it creates a configuration there",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d', 204), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d', 201), ('POST', '/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d/active', 204)]",
+     "rows": [
+      "3ca7e75a3a77"
+     ]
+    },
+    {
+     "key": "s3.as.external-id",
+     "label": "the Media AF populates the external service identifier from the parent Provisioning Session",
+     "ok": true,
+     "detail": "expected 'org.example.delivery', got 'org.example.delivery'",
+     "rows": [
+      "035ed9e2b21e"
+     ]
+    },
+    {
+     "key": "s3.as.distributions",
+     "label": "the Media AF populates the canonicalDomainName and baseURL of each distribution configuration with the values it has chosen",
+     "ok": true,
+     "detail": "{'dist.main': {'baseURL': 'http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-374bbfc4-0244-41f2-bef2-3739ee48839d/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 600, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': 'dist.main', 'entr",
+     "rows": [
+      "56739a907d0d"
+     ]
+    },
+    {
+     "key": "s3.as.ingest",
+     "label": "the ingest configuration that the Media AS receives is the pull ingest of the Provider (mode, protocol and base URL at the Origin)",
+     "ok": true,
+     "detail": "{'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}",
+     "rows": [
+      "f1604fc0196c"
+     ]
+    },
+    {
+     "key": "s3.as.cert-reference",
+     "label": "the distribution configuration refers to a Server Certificate that exists at the Media AS",
+     "ok": true,
+     "detail": "374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d in ['374bbfc4-0244-41f2-bef2-3739ee48839d:39dabe84-0244-41f2-bef2-3739ee48839d']",
+     "rows": []
+    },
+    {
+     "key": "s3.as.activate",
+     "label": "the Media AF activates the configuration with POST and a single JSON boolean true as the request body; the Media AS answers 204 (No Content) or 202 (Accepted)",
+     "ok": true,
+     "detail": "[(204, b'true')]",
+     "rows": [
+      "77e6281850c2"
+     ]
+    },
+    {
+     "key": "s3.as.enumerate-holds",
+     "label": "the Media AS returns a JSON array of Content Hosting Configuration resource identifiers that holds the one created",
+     "ok": true,
+     "detail": "[\"374bbfc4-0244-41f2-bef2-3739ee48839d\"]",
+     "rows": []
+    },
+    {
+     "key": "s3.as.state",
+     "label": "the state of a known Content Hosting Configuration is returned with 200 (OK) as the JSON boolean true for active",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/374bbfc4-0244-41f2-bef2-3739ee48839d/active -> 200 true",
+     "rows": [
+      "37ff5ba81fc4"
+     ]
+    },
+    {
+     "key": "s3.openapi",
+     "label": "Content Hosting: every request and response body conforms to the pinned OpenAPI files (12 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "m4-delivery",
+   "title": "A client requests the entry point and the segments at M4: the Media AS pulls them from the Origin at M2, serves them and answers repeated requests from its cache",
+   "clauses": "4.6.1, 8.2, 10.1 of TS 26.512; 5.2.8.2 and 8.8.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.4,
+   "rows": [
+    "bb70d2f86ec1",
+    "f0477fed4e99",
+    "be99b52614ba",
+    "c4fd57984cb5",
+    "aec9a68a0318",
+    "90ea8f80d578",
+    "a8e53626bba9"
+   ],
+   "checks": [
+    {
+     "key": "s4.entry.status",
+     "label": "the Media AS responds with a 200 (OK) message to the GET of the Media Entry Point at the URL of the distribution base URL",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "bb70d2f86ec1"
+     ]
+    },
+    {
+     "key": "s4.entry.bytes",
+     "label": "the response includes the requested Media Entry Point resource: the bytes are those that the Origin serves",
+     "ok": true,
+     "detail": "expected b'<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\\n\\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\\n\\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\\n\\txsi:schemaLocation=\"urn:mpeg:DASH:schema:MPD:2011 http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd\"\\n\\tprofiles=\"urn:mpeg:dash:profile:isoff-live:2011\"\\n\\ttype=\"static\"\\n\\tmediaPresentationDuration=\"PT4.0S\"\\n\\tmaxSegmentDuration=\"PT2.0S\"\\n\\tminBufferTime=\"PT4.0S\">\\n\\t<ProgramInformation>\\n\\t</ProgramInformation>\\n\\t<ServiceDescription id=\"0\">\\n\\t</ServiceDescription>\\n\\t<Period id=\"0\" start=\"PT0.0S\">\\n\\t\\t<AdaptationSet id=\"0\" contentType=\"video\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" frameRate=\"30/1\" maxWidth=\"320\" maxHeight=\"180\" par=\"16:9\">\\n\\t\\t\\t<Representation id=\"0\" mimeType=\"video/mp4\" codecs=\"avc1.64000d\" bandwidth=\"300000\" width=\"320\" height=\"180\" sar=\"1:1\">\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"15360\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"30720\" r=\"1\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t\\t<AdaptationSet id=\"1\" contentType=\"audio\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" lang=\"und\">\\n\\t\\t\\t<Representation id=\"1\" mimeType=\"audio/mp4\" codecs=\"mp4a.40.2\" bandwidth=\"64000\" audioSamplingRate=\"48000\">\\n\\t\\t\\t\\t<AudioChannelConfiguration schemeIdUri=\"urn:mpeg:dash:23003:3:audio_channel_configuration:2011\" value=\"1\" />\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"48000\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"93184\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"96256\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"3072\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t</Period>\\n</MPD>\\n', got b'<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\\n\\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\\n\\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\\n\\txsi:schemaLocation=\"urn:mpeg:DASH:schema:MPD:2011 http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd\"\\n\\tprofiles=\"urn:mpeg:dash:profile:isoff-live:2011\"\\n\\ttype=\"static\"\\n\\tmediaPresentationDuration=\"PT4.0S\"\\n\\tmaxSegmentDuration=\"PT2.0S\"\\n\\tminBufferTime=\"PT4.0S\">\\n\\t<ProgramInformation>\\n\\t</ProgramInformation>\\n\\t<ServiceDescription id=\"0\">\\n\\t</ServiceDescription>\\n\\t<Period id=\"0\" start=\"PT0.0S\">\\n\\t\\t<AdaptationSet id=\"0\" contentType=\"video\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" frameRate=\"30/1\" maxWidth=\"320\" maxHeight=\"180\" par=\"16:9\">\\n\\t\\t\\t<Representation id=\"0\" mimeType=\"video/mp4\" codecs=\"avc1.64000d\" bandwidth=\"300000\" width=\"320\" height=\"180\" sar=\"1:1\">\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"15360\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"30720\" r=\"1\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t\\t<AdaptationSet id=\"1\" contentType=\"audio\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" lang=\"und\">\\n\\t\\t\\t<Representation id=\"1\" mimeType=\"audio/mp4\" codecs=\"mp4a.40.2\" bandwidth=\"64000\" audioSamplingRate=\"48000\">\\n\\t\\t\\t\\t<AudioChannelConfiguration schemeIdUri=\"urn:mpeg:dash:23003:3:audio_channel_configuration:2011\" value=\"1\" />\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"48000\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"93184\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"96256\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"3072\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t</Period>\\n</MPD>\\n'",
+     "rows": [
+      "bb70d2f86ec1"
+     ]
+    },
+    {
+     "key": "s4.entry.type",
+     "label": "the Media Entry Point is served with the MIME content type that the distribution configuration indicates",
+     "ok": true,
+     "detail": "expected 'application/dash+xml', got 'application/dash+xml'",
+     "rows": []
+    },
+    {
+     "key": "s4.pull",
+     "label": "a request that the content cache cannot satisfy is transformed into a GET to the ingest base URL with the prefix of the distribution base URL replaced (one GET of the entry point at the Origin)",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200)]",
+     "rows": []
+    },
+    {
+     "key": "s4.ttl",
+     "label": "the time-to-live period signalled at M4 is the maxAge of the caching configuration (600 s)",
+     "ok": true,
+     "detail": "max-age=600",
+     "rows": [
+      "f0477fed4e99",
+      "be99b52614ba",
+      "c4fd57984cb5",
+      "aec9a68a0318"
+     ]
+    },
+    {
+     "key": "s4.cached.bytes",
+     "label": "a second request for the same media resource is answered with the same bytes",
+     "ok": true,
+     "detail": "expected b'<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\\n\\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\\n\\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\\n\\txsi:schemaLocation=\"urn:mpeg:DASH:schema:MPD:2011 http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd\"\\n\\tprofiles=\"urn:mpeg:dash:profile:isoff-live:2011\"\\n\\ttype=\"static\"\\n\\tmediaPresentationDuration=\"PT4.0S\"\\n\\tmaxSegmentDuration=\"PT2.0S\"\\n\\tminBufferTime=\"PT4.0S\">\\n\\t<ProgramInformation>\\n\\t</ProgramInformation>\\n\\t<ServiceDescription id=\"0\">\\n\\t</ServiceDescription>\\n\\t<Period id=\"0\" start=\"PT0.0S\">\\n\\t\\t<AdaptationSet id=\"0\" contentType=\"video\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" frameRate=\"30/1\" maxWidth=\"320\" maxHeight=\"180\" par=\"16:9\">\\n\\t\\t\\t<Representation id=\"0\" mimeType=\"video/mp4\" codecs=\"avc1.64000d\" bandwidth=\"300000\" width=\"320\" height=\"180\" sar=\"1:1\">\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"15360\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"30720\" r=\"1\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t\\t<AdaptationSet id=\"1\" contentType=\"audio\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" lang=\"und\">\\n\\t\\t\\t<Representation id=\"1\" mimeType=\"audio/mp4\" codecs=\"mp4a.40.2\" bandwidth=\"64000\" audioSamplingRate=\"48000\">\\n\\t\\t\\t\\t<AudioChannelConfiguration schemeIdUri=\"urn:mpeg:dash:23003:3:audio_channel_configuration:2011\" value=\"1\" />\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"48000\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"93184\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"96256\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"3072\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t</Period>\\n</MPD>\\n', got b'<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\\n\\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\\n\\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\\n\\txsi:schemaLocation=\"urn:mpeg:DASH:schema:MPD:2011 http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd\"\\n\\tprofiles=\"urn:mpeg:dash:profile:isoff-live:2011\"\\n\\ttype=\"static\"\\n\\tmediaPresentationDuration=\"PT4.0S\"\\n\\tmaxSegmentDuration=\"PT2.0S\"\\n\\tminBufferTime=\"PT4.0S\">\\n\\t<ProgramInformation>\\n\\t</ProgramInformation>\\n\\t<ServiceDescription id=\"0\">\\n\\t</ServiceDescription>\\n\\t<Period id=\"0\" start=\"PT0.0S\">\\n\\t\\t<AdaptationSet id=\"0\" contentType=\"video\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" frameRate=\"30/1\" maxWidth=\"320\" maxHeight=\"180\" par=\"16:9\">\\n\\t\\t\\t<Representation id=\"0\" mimeType=\"video/mp4\" codecs=\"avc1.64000d\" bandwidth=\"300000\" width=\"320\" height=\"180\" sar=\"1:1\">\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"15360\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"30720\" r=\"1\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t\\t<AdaptationSet id=\"1\" contentType=\"audio\" startWithSAP=\"1\" segmentAlignment=\"true\" bitstreamSwitching=\"true\" lang=\"und\">\\n\\t\\t\\t<Representation id=\"1\" mimeType=\"audio/mp4\" codecs=\"mp4a.40.2\" bandwidth=\"64000\" audioSamplingRate=\"48000\">\\n\\t\\t\\t\\t<AudioChannelConfiguration schemeIdUri=\"urn:mpeg:dash:23003:3:audio_channel_configuration:2011\" value=\"1\" />\\n\\t\\t\\t\\t<SegmentTemplate timescale=\"48000\" initialization=\"init-stream$RepresentationID$.m4s\" media=\"chunk-stream$RepresentationID$-$Number%05d$.m4s\" startNumber=\"1\">\\n\\t\\t\\t\\t\\t<SegmentTimeline>\\n\\t\\t\\t\\t\\t\\t<S t=\"0\" d=\"93184\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"96256\" />\\n\\t\\t\\t\\t\\t\\t<S d=\"3072\" />\\n\\t\\t\\t\\t\\t</SegmentTimeline>\\n\\t\\t\\t\\t</SegmentTemplate>\\n\\t\\t\\t</Representation>\\n\\t\\t</AdaptationSet>\\n\\t</Period>\\n</MPD>\\n'",
+     "rows": []
+    },
+    {
+     "key": "s4.cached",
+     "label": "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200)]",
+     "rows": [
+      "c4fd57984cb5",
+      "aec9a68a0318",
+      "f0477fed4e99",
+      "be99b52614ba"
+     ]
+    },
+    {
+     "key": "s4.segments",
+     "label": "the segments named by the Media Entry Point are available from the same service location, with the bytes of the Origin",
+     "ok": true,
+     "detail": "{'chunk-stream0-00001.m4s': (200, True, 'video/mp4'), 'chunk-stream1-00001.m4s': (200, True, 'video/mp4'), 'init-stream0.m4s': (200, True, 'video/mp4'), 'init-stream1.m4s': (200, True, 'video/mp4')}",
+     "rows": [
+      "90ea8f80d578"
+     ]
+    },
+    {
+     "key": "s4.segment-type",
+     "label": "a segment is served with the media type that the Origin gave it",
+     "ok": true,
+     "detail": "{'chunk-stream0-00001.m4s': (200, True, 'video/mp4'), 'chunk-stream1-00001.m4s': (200, True, 'video/mp4'), 'init-stream0.m4s': (200, True, 'video/mp4'), 'init-stream1.m4s': (200, True, 'video/mp4')}",
+     "rows": []
+    },
+    {
+     "key": "s4.missing",
+     "label": "a media resource that the Origin does not have is not served: the status of the Origin reaches the client",
+     "ok": true,
+     "detail": "expected 404, got 404",
+     "rows": []
+    },
+    {
+     "key": "s4.unknown-host",
+     "label": "a name that is not the canonical domain name of a provisioned distribution does not serve the content",
+     "ok": true,
+     "detail": "404",
+     "rows": []
+    },
+    {
+     "key": "s4.tls.entry",
+     "label": "the Media Entry Point is served over TLS at the service location of the distribution that refers to the Server Certificate, with a certificate that verifies for its canonical domain name",
+     "ok": true,
+     "detail": "status 200",
+     "rows": []
+    },
+    {
+     "key": "s4.tls.certificate",
+     "label": "the referenced X.509 certificate is presented by the Media AS in the TLS handshake at M4",
+     "ok": true,
+     "detail": "6 5c c0 1f 3f 20 a6   3.,.i..d..\\..? .\n\n    Start Time: 1798410262\n    Timeout   : 7200 (sec)\n    Verify return code: 0 (ok)\n    Extended master secret: no\n    Max Early Data: 0\n---\nread DONE\nR BLOCK\n",
+     "rows": [
+      "a8e53626bba9"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "dcadfc190070": {
+   "checks": [
+    "the resource body of the enumeration is a JSON array of Provisioning Session identifiers, empty when none exist"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "e0045edc0266": {
+   "checks": [
+    "the resource body of the enumeration is a JSON array of Provisioning Session identifiers, empty when none exist"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "6d1738a8a3c6": {
+   "checks": [
+    "the resource body of the enumeration is a JSON array of Provisioning Session identifiers, empty when none exist"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "47e2f65e8ec0": {
+   "checks": [
+    "the Provider creates a Provisioning Session (the command line exits with 0)"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "2d4fa0c685bc": {
+   "checks": [
+    "the Provider creates a Provisioning Session (the command line exits with 0)"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "a702eeba45d3": {
+   "checks": [
+    "the Provider creates a Provisioning Session (the command line exits with 0)",
+    "the response body is the current state of the Provisioning Session: the type, the external service identifier and the application identifier as provisioned"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "bfab0e147186": {
+   "checks": [
+    "the Provider creates a Provisioning Session (the command line exits with 0)"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "3f836f36fba3": {
+   "checks": [
+    "the Provider creates a Provisioning Session (the command line exits with 0)"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "bf0463afd674": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the URL of the new resource, including its resource identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "d6f1fe70abd8": {
+   "checks": [
+    "the response body is the current state of the Provisioning Session: the type, the external service identifier and the application identifier as provisioned"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "ea4a45d049cf": {
+   "checks": [
+    "the Provider retrieves the Provisioning Session"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "7784d3e93a88": {
+   "checks": [
+    "an existing Provisioning Session is returned with 200 (OK)",
+    "the retrieved representation has the identifier and the properties of the creation"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "7db45751296a": {
+   "checks": [
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session",
+    "content-hosting"
+   ]
+  },
+  "77e88153d0c7": {
+   "checks": [
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session",
+    "content-hosting"
+   ]
+  },
+  "54463ffb3650": {
+   "checks": [
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session",
+    "content-hosting"
+   ]
+  },
+  "3e211a2feac8": {
+   "checks": [
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
+    "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session",
+    "content-hosting"
+   ]
+  },
+  "91d65bd07433": {
+   "checks": [
+    "a conditional GET with the current ETag in If-None-Match is answered 304 (Not Modified)",
+    "a conditional GET with the Last-Modified date in If-Modified-Since is answered 304 (Not Modified)"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "c7f57dbabb0a": {
+   "checks": [
+    "the enumeration contains the identifier of the new Provisioning Session"
+   ],
+   "ok": true,
+   "steps": [
+    "provisioning-session"
+   ]
+  },
+  "174191020230": {
+   "checks": [
+    "the Provider reserves a Server Certificate and receives a Certificate Signing Request"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "94bc64318c73": {
+   "checks": [
+    "the Provider reserves a Server Certificate and receives a Certificate Signing Request"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "827c30682533": {
+   "checks": [
+    "the Provider reserves a Server Certificate and receives a Certificate Signing Request"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "37e635f40b85": {
+   "checks": [
+    "the Provider reserves a Server Certificate and receives a Certificate Signing Request"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "33f5647d21c5": {
+   "checks": [
+    "a successful reservation returns 201 (Created)",
+    "the URL of the reserved Server Certificate, including its resource identifier, is returned in the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "6e169605e0e9": {
+   "checks": [
+    "the reservation is a POST to the Server Certificates collection with the csr query parameter"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "96b08575e001": {
+   "checks": [
+    "the Certificate Signing Request has the MIME content type application/x-pem-file",
+    "the Server Certificate resource has the MIME content type application/x-pem-file"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "baa00f95b546": {
+   "checks": [
+    "the Certificate Signing Request complies with the PEM textual format and its signature is valid"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "b6ea6b9231e8": {
+   "checks": [
+    "the first Subject Alternative Name of the requested certificate is identical to its Common Name"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "2b403d363ab4": {
+   "checks": [
+    "the first Subject Alternative Name of the requested certificate is identical to its Common Name"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "d63b82982f76": {
+   "checks": [
+    "the first Subject Alternative Name of the requested certificate is identical to its Common Name"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "1191a9ca489d": {
+   "checks": [
+    "the Media AF does not reveal the private key associated with the Certificate Signing Request to the Provider"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "b4dc1e5d0a3b": {
+   "checks": [
+    "on success the response is 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "e6d234eeaf83": {
+   "checks": [
+    "on success the response is 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "cd19984270f9": {
+   "checks": [
+    "a Server Certificate populated with an X.509 certificate is returned with 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "4173ed66ebaf": {
+   "checks": [
+    "the Server Certificate resource is the PEM-formatted X.509 certificate that was uploaded and includes only its public part"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "75dae4f10949": {
+   "checks": [
+    "the Server Certificate resource is the PEM-formatted X.509 certificate that was uploaded and includes only its public part"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "c5e778ec196e": {
+   "checks": [
+    "the Provisioning Session lists the Server Certificate identifier among its serverCertificateIds"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "e1c204147a9c": {
+   "checks": [
+    "the Media AS returns a JSON array of Server Certificate resource identifiers that holds the one the Media AF created"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "486d183a553a": {
+   "checks": [
+    "the Media AS returns a JSON array of Server Certificate resource identifiers that holds the one the Media AF created"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "bc0bc7687a44": {
+   "checks": [
+    "the Media AS returns a JSON array of Server Certificate resource identifiers that holds the one the Media AF created"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "3c571f517da8": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "ef18fc3d2750": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "a513dbf010a3": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)",
+    "the Server Certificate resource of the Media AS is the uploaded X.509 certificate together with its private key (a PEM bundle)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "0b63663d1bec": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "3a831882dc0c": {
+   "checks": [
+    "the Server Certificate resource of the Media AS is the uploaded X.509 certificate together with its private key (a PEM bundle)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "db557a4c4462": {
+   "checks": [
+    "the Server Certificate resource of the Media AS is the uploaded X.509 certificate together with its private key (a PEM bundle)"
+   ],
+   "ok": true,
+   "steps": [
+    "server-certificate"
+   ]
+  },
+  "63e62c9dbae0": {
+   "checks": [
+    "the Provider creates the Content Hosting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "ee8f74214a4a": {
+   "checks": [
+    "the creation is a POST to the content-hosting-configuration sub-resource of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "3d9e7e44a5c9": {
+   "checks": [
+    "the creation is a POST to the content-hosting-configuration sub-resource of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "0f4842a170e7": {
+   "checks": [
+    "the creation request omits canonicalDomainName and baseURL of the distribution configurations, which the Media AF assigns"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "12eef9d4cf89": {
+   "checks": [
+    "the creation request omits canonicalDomainName and baseURL of the distribution configurations, which the Media AF assigns",
+    "the canonical domain name of the distribution dist.main is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen",
+    "the canonical domain name of the distribution dist.secure is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "2189d3f29078": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the request URL is returned as the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "ddfe5dacbb54": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the request URL is returned as the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "89e6a5e58e68": {
+   "checks": [
+    "the ingest baseURL is returned unchanged for pull-based ingest"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "cecb0d7034c0": {
+   "checks": [
+    "the response is the Content Hosting Configuration with every distribution configuration and the identification label of each as nominated"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "f02d808e33a8": {
+   "checks": [
+    "the response is the Content Hosting Configuration with every distribution configuration and the identification label of each as nominated"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "5ce28799b769": {
+   "checks": [
+    "the Media Entry Point of the distribution configuration is returned with the relative path and the content type nominated"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "26382925dbb5": {
+   "checks": [
+    "the Media Entry Point of the distribution configuration is returned with the relative path and the content type nominated"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "6b06938d4de6": {
+   "checks": [
+    "the canonical domain name of the distribution dist.secure is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "5d85fd028b33": {
+   "checks": [
+    "the Content Hosting Configuration is retrieved with 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "b95337933f86": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "25e0d484a091": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "ea0bc8775fed": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "6be94820dd8a": {
+   "checks": [
+    "the Media AF configures the Server Certificate that the Content Hosting Configuration refers to before the configuration itself"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "1750bbbba742": {
+   "checks": [
+    "the Media AF configures the Server Certificate that the Content Hosting Configuration refers to before the configuration itself"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "3ca7e75a3a77": {
+   "checks": [
+    "the Media AF determines the state of the Content Hosting Configurations collection of the Media AS before it creates a configuration there"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "035ed9e2b21e": {
+   "checks": [
+    "the Media AF populates the external service identifier from the parent Provisioning Session"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "56739a907d0d": {
+   "checks": [
+    "the Media AF populates the canonicalDomainName and baseURL of each distribution configuration with the values it has chosen"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "f1604fc0196c": {
+   "checks": [
+    "the ingest configuration that the Media AS receives is the pull ingest of the Provider (mode, protocol and base URL at the Origin)"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "77e6281850c2": {
+   "checks": [
+    "the Media AF activates the configuration with POST and a single JSON boolean true as the request body; the Media AS answers 204 (No Content) or 202 (Accepted)"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "37ff5ba81fc4": {
+   "checks": [
+    "the state of a known Content Hosting Configuration is returned with 200 (OK) as the JSON boolean true for active"
+   ],
+   "ok": true,
+   "steps": [
+    "content-hosting"
+   ]
+  },
+  "bb70d2f86ec1": {
+   "checks": [
+    "the Media AS responds with a 200 (OK) message to the GET of the Media Entry Point at the URL of the distribution base URL",
+    "the response includes the requested Media Entry Point resource: the bytes are those that the Origin serves"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "f0477fed4e99": {
+   "checks": [
+    "the time-to-live period signalled at M4 is the maxAge of the caching configuration (600 s)",
+    "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "be99b52614ba": {
+   "checks": [
+    "the time-to-live period signalled at M4 is the maxAge of the caching configuration (600 s)",
+    "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "c4fd57984cb5": {
+   "checks": [
+    "the time-to-live period signalled at M4 is the maxAge of the caching configuration (600 s)",
+    "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "aec9a68a0318": {
+   "checks": [
+    "the time-to-live period signalled at M4 is the maxAge of the caching configuration (600 s)",
+    "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "90ea8f80d578": {
+   "checks": [
+    "the segments named by the Media Entry Point are available from the same service location, with the bytes of the Origin"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  },
+  "a8e53626bba9": {
+   "checks": [
+    "the referenced X.509 certificate is presented by the Media AS in the TLS handshake at M4"
+   ],
+   "ok": true,
+   "steps": [
+    "m4-delivery"
+   ]
+  }
+ },
+ "defects": []
+}
