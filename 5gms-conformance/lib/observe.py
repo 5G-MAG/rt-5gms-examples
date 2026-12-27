@@ -31,6 +31,12 @@ KNOWN_SPEC_ISSUES = [
     {'key': 'chc-baseurl-required', 'pattern': r"request does not conform: distributionConfigurations/\d+: 'baseURL' is a required property",
      'text': 'TS26510_Maf_Provisioning_ContentHosting.yaml (BaseDistributionConfiguration) lists baseURL as required and not read-only, but clause 5.2.8.2 of TS 26.510 says '
              'that the baseURL of a distribution configuration in pull mode shall always be omitted from the creation request.'},
+    {'key': 'm3-purge-200', 'pattern': r"/purge \(TS26512_Mas_Configuration_ContentHosting\.yaml\): status 200 has no response body",
+     'text': 'TS26512_Mas_Configuration_ContentHosting.yaml lists only 204 (and errors) for the purge operation, but clause 4.5.4.9 of TS 26.512 says that the Media AS returns 200 (OK) '
+             'when entries were purged and that the resource body should then indicate the number of entries purged as a positive JSON integer.'},
+    {'key': 'cert-put-405', 'pattern': r"PUT /3gpp-maf-provisioning/\{apiVersion\}/provisioning-sessions/\{provisioningSessionId\}/certificates/\{certificateId\} \(TS26510_Maf_Provisioning_ServerCertificates\.yaml\): status 405 has no response body",
+     'text': 'TS26510_Maf_Provisioning_ServerCertificates.yaml defines no 405 response (and no body for the default response) for the PUT operation on a Server Certificate, but clause 5.2.4.6 of TS 26.510 '
+             'says that an attempt to update a Server Certificate with HTTP PUT shall result in 405 (Method Not Allowed) that includes an error message body per clause 7.1.7.'},
 ]
 
 
@@ -70,6 +76,8 @@ class CliResult(object):
 
     @property
     def last(self) -> Exchange:
+        if not self.exchanges:      # the command line got no answer from the Media AF (it timed out or could not connect): status 0 and what it printed
+            return Exchange('no answer', 'provider', '-', 'http://none/', {}, b'', 0, {}, ('exit %d: %s' % (self.code, self.out.strip())).encode())
         return self.exchanges[-1]
 
 
@@ -85,6 +93,7 @@ class World(object):
         self.m1_base = 'http://%s:%d%s' % (stack.AF_M1, stack.AF_PORT, M1_ROOT)
         self.m1_address = '%s:%d' % (stack.AF_M1, stack.AF_PORT)
         self.spec_issues: Dict[str, str] = {}
+        self.warm_session = ''          # the Provisioning Session that warm_m3 purges (set by the feature)
 
     # -- the Provider ---------------------------------------------------------------------------------------------------------------------
     def _read_exchanges(self) -> List[Exchange]:
@@ -126,8 +135,9 @@ class World(object):
             self.all_exchanges.append(exchange)
         return exchange
 
-    def m1_raw(self, label: str, method: str, path: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None) -> Exchange:
-        return self.http(label, method, self.m1_base + path, headers, body, actor='provider')
+    def m1_raw(self, label: str, method: str, path: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None, negative: bool = False) -> Exchange:
+        """a request that the command line of the Provider cannot send; `negative` marks a request that is wrong on purpose (only its answer is validated)"""
+        return self.http(label, method, self.m1_base + path, headers, body, actor='provider-negative' if negative else 'provider')
 
     # -- the Media AS over M3 ---------------------------------------------------------------------------------------------------------------
     def m3_get(self, label: str, path: str) -> Exchange:
@@ -147,6 +157,39 @@ class World(object):
             found.append(Exchange('af to as', 'af', e['method'], 'http://%s:%d%s' % (stack.AS_HOST, stack.AS_M3_PORT, e['path']), e['request_headers'],
                                   e['request_body'], e['status'], e['response_headers'], e['response_body']))
         return found
+
+    def wait_m3(self, test, timeout: float = 40.0) -> List[Exchange]:
+        """the M3 calls seen so far, once `test(calls)` holds or the time is up. The Media AF provisions the Media AS in the background
+        after it has answered the Provider (and tries again after a failure, 5 s by default), so a test that needs a call of the
+        Media AF waits for it, within a limit, and then looks at what really happened."""
+        deadline = time.time() + timeout
+        while True:
+            calls = self.m3_calls()
+            if test(calls) or time.time() >= deadline:
+                return calls
+            time.sleep(0.25)
+
+    def m3_closed(self) -> bool:
+        """whether the last thing that happened on the M3 connection of the Media AF is that the Media AS closed it"""
+        journal = list(self.chain.tap.journal)
+        return bool(journal) and 'closes the connection' in journal[-1][2]
+
+    def wait_m3_closed(self, timeout: float = 20.0) -> bool:
+        """wait until the Media AS has closed the M3 connection (it does so when the connection has been idle for its keep-alive time)"""
+        deadline = time.time() + timeout
+        while not self.m3_closed():
+            if time.time() >= deadline:
+                return False
+            time.sleep(0.25)
+        return True
+
+    def warm_m3(self, timeout: float = 30.0) -> None:
+        """make sure that the M3 connection of the Media AF is fresh before a step that needs an immediate answer: the Provider purges nothing (a pattern that
+        matches no cache entry); if the Media AS had closed the idle connection the Media AF needs its retry interval for that request (see the step m3-idle),
+        and this waits until the Media AS has answered it"""
+        mark = len(self.m3_calls())
+        self.m1_cli('warm up the M3 connection', 'hosting', 'purge', self.m1_address, self.warm_session, '^/warm-up$')
+        self.wait_m3(lambda calls: any(c.method == 'POST' and c.path.endswith('/purge') for c in calls[mark:]), timeout)
 
     def m3_trace(self) -> List[Tuple[str, str, int]]:
         """the same as (method, path below the API root, status)"""
@@ -172,14 +215,24 @@ class World(object):
         target_port = stack.AS_HTTPS_PORT if parts.scheme == 'https' else stack.AS_HTTP_PORT
         head = os.path.join(self.work, 'm4.head')
         body = os.path.join(self.work, 'm4.body')
-        command = ['curl', '-s', '--http1.1', '-m', '30', '-X', method, '--connect-to', '%s:%d:%s:%d' % (parts.hostname, port, stack.AS_HOST, target_port),
+        command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '--connect-to', '%s:%d:%s:%d' % (parts.hostname, port, stack.AS_HOST, target_port),
                    '-D', head, '-o', body]
         for header in headers or []:
             command += ['-H', header]
         command += (extra or []) + [url]
-        subprocess.run(command, check=False, timeout=60, capture_output=True)
-        with open(head, errors='replace') as handle:
-            blocks = [b for b in handle.read().replace('\r', '').split('\n\n') if b.strip()]
+        for stale in (head, body):
+            if os.path.exists(stale):
+                os.remove(stale)
+        completed = subprocess.run(command, check=False, timeout=60, capture_output=True)
+        blocks = []
+        if os.path.exists(head):
+            with open(head, errors='replace') as handle:
+                blocks = [b for b in handle.read().replace('\r', '').split('\n\n') if b.strip()]
+        if not blocks:
+            # no HTTP answer at all (for example the TLS handshake failed): status 0 and what curl said
+            exchange = Exchange('m4', 'client', method, url, dict(h.split(':', 1) for h in headers or []), b'', 0, {}, ('curl exit %d: %s' % (completed.returncode, completed.stderr.decode(errors='replace').strip())).encode())
+            self.all_exchanges.append(exchange)
+            return exchange
         last = blocks[-1].split('\n')
         status = int(last[0].split()[1])
         fields = {}
@@ -187,8 +240,10 @@ class World(object):
             if ':' in line:
                 key, value = line.split(':', 1)
                 fields[key.strip().lower()] = value.strip()
-        with open(body, 'rb') as handle:
-            data = handle.read()
+        data = b''
+        if os.path.exists(body):
+            with open(body, 'rb') as handle:
+                data = handle.read()
         exchange = Exchange('m4', 'client', method, url, dict(h.split(':', 1) for h in headers or []), b'', status, fields, data)
         self.all_exchanges.append(exchange)
         return exchange
@@ -213,7 +268,9 @@ class World(object):
             if exchange.actor in ('provider', 'af') and (exchange.path.startswith(M1_ROOT) or exchange.path.startswith(M3_ROOT)):
                 found += self.checker.check_request(exchange.method, exchange.path, exchange.req_headers.get('content-type'), exchange.req_body)
                 found += self.checker.check_response(exchange.method, exchange.path, exchange.status, exchange.resp_headers, exchange.resp_body)
-            elif exchange.actor == 'as-state':
+            elif exchange.actor in ('as-state', 'provider-negative'):
+                if exchange.status >= 400 and self.checker.specs.find(exchange.method, exchange.path) is None:
+                    continue    # a method that the OpenAPI file does not define for the path: its error answer has no operation to be checked against
                 found += self.checker.check_response(exchange.method, exchange.path, exchange.status, exchange.resp_headers, exchange.resp_body)
             for problem in found:
                 issue = next((i for i in KNOWN_SPEC_ISSUES if re.search(i['pattern'], problem)), None)

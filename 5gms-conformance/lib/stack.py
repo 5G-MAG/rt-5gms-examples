@@ -156,6 +156,10 @@ class Stack(object):
                 process.wait()
         self.processes.clear()
         if self.tap is not None:
+            with open(os.path.join(self.logs, 'm3-connections.log'), 'w') as handle:
+                first = self.tap.journal[0][0] if self.tap.journal else 0
+                for when, connection, what in self.tap.journal:
+                    handle.write('%s.%03d (+%7.2f s)  connection %d: %s\n' % (time.strftime('%H:%M:%S', time.localtime(when)), int((when % 1) * 1000), when - first, connection, what))
             self.tap.close()
             self.tap = None
 
@@ -251,8 +255,9 @@ resolvers = 127.0.0.1
             text = handle.read()
         text = re.sub(r'certificateManager:.*', 'certificateManager: ' + certmgr, text, count=1)
         text = text.replace('port: 7777', 'port: %d' % AF_PORT)
+        host, port = (AS_HOST, AS_M3_PORT) if os.environ.get('E2E_NO_TAP') else (TAP_HOST, TAP_PORT)     # E2E_NO_TAP=1: a diagnostic run in which the Media AF talks to the Media AS directly
         text, count = re.subn(r'(applicationServers:\n\s+- canonicalHostname: )localhost\n(\s+urlPathPrefixFormat:[^\n]*\n\s+m3Port: )\d+',
-                              lambda m: m.group(1) + TAP_HOST + '\n' + m.group(2) + str(TAP_PORT), text, count=1)
+                              lambda m: m.group(1) + host + '\n' + m.group(2) + str(port), text, count=1)
         if count != 1:
             raise RuntimeError('the applicationServers block of maf.yaml has another shape than this script expects')
         configuration = os.path.join(self.work, 'maf.yaml')

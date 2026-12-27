@@ -51,6 +51,8 @@ Every path comes from the environment. Defaults assume that the repositories sit
 
 Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`.
 
+Diagnostic switch: `E2E_NO_TAP=1` lets the Media AF talk to the Media AS directly, without the recorder (the checks that read the M3 traffic then fail); it shows that a behaviour seen in a run is not caused by the recorder.
+
 ## How a step is written
 
 A step follows the clauses of the pinned specifications (`requirements/specifications.txt`) in order. Each **check** in a step is one observable outcome that a sentence of a clause demands. Every request and response that crosses M1 or M3 is validated against the OpenAPI files of the pinned versions (`lib/openapi_check.py`); the Provider is the unchanged command line, the Media AF to Media AS traffic is read from a passive recorder in front of the M3 port of the Media AS (`lib/m3tap.py`).

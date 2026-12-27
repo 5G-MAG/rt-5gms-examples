@@ -13,6 +13,7 @@ import itertools
 import socket
 import struct
 import threading
+import time
 from typing import Dict, List, Optional
 
 from hpack import Decoder
@@ -35,8 +36,9 @@ class Stream(object):
 class _Direction(object):
     """Frames of one direction of one connection"""
 
-    def __init__(self, requests: bool, streams: Dict[int, Stream], lock: threading.Lock, order: List[int], counter):
+    def __init__(self, requests: bool, streams: Dict[int, Stream], lock: threading.Lock, order: List[int], counter, journal: List[tuple], connection: int):
         self.requests, self.streams, self.lock, self.order, self.counter = requests, streams, lock, order, counter
+        self.journal, self.connection = journal, connection
         self.buffer = b''
         self.preface_left = len(PREFACE) if requests else 0
         self.decoder = Decoder()
@@ -64,10 +66,13 @@ class _Direction(object):
             if stream_id not in self.streams:
                 self.streams[stream_id] = Stream(next(self.counter))
                 self.order.append(stream_id)
+                self.journal.append((time.time(), self.connection, 'stream %d begins (%s)' % (stream_id, 'request' if self.requests else 'answer')))
             return self.streams[stream_id]
 
     def _frame(self, kind: int, flags: int, stream_id: int, payload: bytes) -> None:
         if stream_id == 0:
+            if kind == 7:                              # GOAWAY: the error code tells whether the sender closes the connection on purpose
+                self.journal.append((time.time(), self.connection, '%s sent GOAWAY, error code %d' % ('the Media AF' if self.requests else 'the Media AS', int.from_bytes(payload[4:8], 'big'))))
             return
         if kind == 1:                                  # HEADERS
             if flags & 0x8:
@@ -130,6 +135,7 @@ class M3Tap(object):
         self.lock = threading.Lock()
         self.connections: List[Dict[int, Stream]] = []
         self.orders: List[List[int]] = []
+        self.journal: List[tuple] = []          # (time, connection, what happened), for the diagnosis of a failed run
         self.sequence: List[tuple] = []          # (connection index, stream id) in the order of the first byte of the request
         self.counter = itertools.count(1)
         self.running = True
@@ -154,25 +160,28 @@ class M3Tap(object):
                 self.connections.append(streams)
                 self.orders.append(order)
                 self.sockets += [client, upstream]
-            requests = _Direction(True, streams, self.lock, order, self.counter)
-            responses = _Direction(False, streams, self.lock, order, self.counter)
-            threading.Thread(target=self._copy, args=(client, upstream, requests), daemon=True).start()
-            threading.Thread(target=self._copy, args=(upstream, client, responses), daemon=True).start()
+            index = len(self.connections) - 1
+            self.journal.append((time.time(), index, 'the Media AF connects'))
+            requests = _Direction(True, streams, self.lock, order, self.counter, self.journal, index)
+            responses = _Direction(False, streams, self.lock, order, self.counter, self.journal, index)
+            threading.Thread(target=self._copy, args=(client, upstream, requests, 'the Media AF'), daemon=True).start()
+            threading.Thread(target=self._copy, args=(upstream, client, responses, 'the Media AS'), daemon=True).start()
 
     @staticmethod
-    def _copy(source: socket.socket, sink: socket.socket, direction: _Direction) -> None:
+    def _copy(source: socket.socket, sink: socket.socket, direction: _Direction, who: str) -> None:
         try:
             while True:
                 data = source.recv(65536)
                 if not data:
+                    direction.journal.append((time.time(), direction.connection, '%s closes the connection' % who))
                     break
                 sink.sendall(data)
                 try:
                     direction.feed(data)
                 except Exception:
                     pass                      # the recorder never disturbs the traffic
-        except OSError:
-            pass
+        except OSError as err:
+            direction.journal.append((time.time(), direction.connection, 'copy from %s failed: %s' % (who, err)))
         finally:
             for sock in (source, sink):
                 try:
