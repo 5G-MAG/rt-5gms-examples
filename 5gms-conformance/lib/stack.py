@@ -31,6 +31,8 @@ ROOT = os.path.dirname(HERE)
 AF_M1 = '127.0.0.23'
 AS_HOST = '127.0.0.50'
 TAP_HOST = '127.0.0.52'
+AS2_HOST = '127.0.0.53'                 # the second Media AS of the features that need two (its own recorder is at TAP2_HOST)
+TAP2_HOST = '127.0.0.54'
 ORIGIN_HOST = '127.0.0.51'
 AF_PORT = 17781
 AS_M3_PORT = 17782
@@ -97,6 +99,8 @@ def git_head(path: str) -> str:
     """branch and abbreviated commit of the repository that holds the path, for the header of the results"""
     try:
         top = subprocess.run(['git', '-C', path, 'rev-parse', '--show-toplevel'], capture_output=True, text=True, timeout=20).stdout.strip()
+        if not top:
+            return 'not a git checkout'          # a copy of a build (see AF_COMMIT in README.md)
         sha = subprocess.run(['git', '-C', top, 'rev-parse', '--short=12', 'HEAD'], capture_output=True, text=True, timeout=20).stdout.strip()
         branch = subprocess.run(['git', '-C', top, 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True, text=True, timeout=20).stdout.strip()
         dirty = subprocess.run(['git', '-C', top, 'status', '--porcelain', '--untracked-files=no', '--', '.', ':(exclude)5gms-conformance/results'], capture_output=True, text=True, timeout=30).stdout.strip()
@@ -127,6 +131,7 @@ class Stack(object):
         self.logs = os.path.join(work, 'logs')
         self.processes: Dict[str, subprocess.Popen] = {}
         self.tap: Optional[m3tap.M3Tap] = None
+        self.extra_taps: Dict[str, m3tap.M3Tap] = {}          # the recorders in front of further Media ASs, by the name of the Media AS
         self.origin_out = os.path.join(work, 'origin', 'out')
         self.as_root = os.path.join(work, 'as')
         os.makedirs(self.logs, exist_ok=True)
@@ -158,6 +163,13 @@ class Stack(object):
                 process.kill()
                 process.wait()
         self.processes.clear()
+        for name, extra in list(self.extra_taps.items()):
+            with open(os.path.join(self.logs, 'm3-connections-%s.log' % name), 'w') as handle:
+                first = extra.journal[0][0] if extra.journal else 0
+                for when, connection, what in extra.journal:
+                    handle.write('%s.%03d (+%7.2f s)  connection %d: %s\n' % (time.strftime('%H:%M:%S', time.localtime(when)), int((when % 1) * 1000), when - first, connection, what))
+            extra.close()
+        self.extra_taps.clear()
         if self.tap is not None:
             with open(os.path.join(self.logs, 'm3-connections.log'), 'w') as handle:
                 first = self.tap.journal[0][0] if self.tap.journal else 0
@@ -209,8 +221,9 @@ channels:
         raise RuntimeError('the Origin did not finish packaging the test media; see %s' % log)
 
     # -- the Media AS -------------------------------------------------------------------------------------------------------------------
-    def start_as(self) -> None:
-        root = self.as_root
+    def start_as(self, name: str = 'as', host: str = AS_HOST) -> None:
+        """start a Media AS (the default one, or a further one at its own loopback address: its own directory, the same ports)"""
+        root = self.as_root if name == 'as' else os.path.join(self.work, name)
         for sub in ('log', 'run', 'temp'):
             os.makedirs(os.path.join(root, sub), exist_ok=True)
         configuration = os.path.join(root, 'as.conf')
@@ -231,7 +244,7 @@ https_port = {https}
 config_file = {d}/nginx.conf
 root_temp = {d}/temp
 resolvers = 127.0.0.1
-'''.format(d=root, host=AS_HOST, m3=AS_M3_PORT, http=AS_HTTP_PORT, https=AS_HTTPS_PORT))
+'''.format(d=root, host=host, m3=AS_M3_PORT, http=AS_HTTP_PORT, https=AS_HTTPS_PORT))
         env = dict(os.environ)
         env['PATH'] = os.path.dirname(self.config.nginx) + os.pathsep + os.path.join(self.config.openresty, 'bin') + os.pathsep + env.get('PATH', '')
         env['OPENRESTY_NGINX'] = self.config.nginx
@@ -240,15 +253,15 @@ resolvers = 127.0.0.1
         # AS runs as the ordinary user again in a user namespace of its own (the same files, no extra privileges).
         argv = ['unshare', '-U', '--map-user=%d' % self.config.real_uid, '--map-group=%d' % self.config.real_gid, 'nice', self.config.python, '-m',
                 'rt_5gms_as.app', '-c', configuration]
-        process = self._start('as', argv, env, cwd=self.config.as_dir)
-        if not (wait_port(AS_HOST, AS_M3_PORT, 60, process) and wait_port(AS_HOST, AS_HTTP_PORT, 60, process)):
-            raise RuntimeError('the Media AS did not listen; see %s' % os.path.join(self.logs, 'as.log'))
+        process = self._start(name, argv, env, cwd=self.config.as_dir)
+        if not (wait_port(host, AS_M3_PORT, 60, process) and wait_port(host, AS_HTTP_PORT, 60, process)):
+            raise RuntimeError('the Media AS did not listen; see %s' % os.path.join(self.logs, name + '.log'))
 
     # -- the Media AF -------------------------------------------------------------------------------------------------------------------
-    def start_af(self, servers: Optional[List[tuple]] = None, integration: bool = False, extra: str = '') -> None:
+    def start_af(self, servers: Optional[List[tuple]] = None, integration: bool = False, extra: str = '', settings: Optional[Dict[str, str]] = None) -> None:
         """start the Media AF from a copy of its maf.yaml. servers: the Media ASs as (host, M3 port); the default is the Media AS of this stack, reached through
         the recorder. integration: the Open5GS integration (the Media AF finds the PCF and the BSF through the NRF at 127.0.0.10). extra: text added to the
-        maf section (for example `policyTemplateValidation: operator`)."""
+        maf section (for example `policyTemplateValidation: operator`). settings: keys that maf.yaml has already, with the value to give them (for example dataCollectionDir)."""
         build = self.config.af_build
         store = os.path.join(self.work, 'af-store')
         certmgr = os.path.join(self.work, 'self-signed-certmgr')
@@ -274,6 +287,10 @@ resolvers = 127.0.0.1
             text, count2 = re.subn(r'\nnrf:\n    sbi:\n      server:\n        - address: 127.0.0.10\n          port: 7777\n', '\n', text, count=1)
             if count != 1 or count2 != 1:
                 raise RuntimeError('the sbi or nrf block of maf.yaml has another shape than this script expects')
+        for key, value in (settings or {}).items():
+            text, count = re.subn(r'^(\s+%s:).*$' % re.escape(key), lambda m: '%s %s' % (m.group(1), value), text, count=1, flags=re.M)
+            if count != 1:
+                raise RuntimeError('maf.yaml has no %s to set' % key)
         text = text.replace('port: 7777', 'port: %d' % AF_PORT)
         if extra:
             text = text.replace('\nmaf:\n', '\nmaf:\n' + ''.join('    %s\n' % line for line in extra.strip().splitlines()), 1)

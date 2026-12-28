@@ -60,7 +60,7 @@ def pins(config: stack.Config) -> dict:
     """what was tested: the commit of every component and the versions of the specifications"""
     return {
         'Media Application Provider': stack.git_head(config.provider_dir),
-        'Media AF': stack.git_head(config.af_build),
+        'Media AF': os.environ.get('AF_COMMIT') or stack.git_head(config.af_build),
         'Media AS': stack.git_head(config.as_dir),
         'Origin': stack.git_head(config.origin_dir),
         'conformance tests': stack.git_head(os.path.dirname(HERE)),

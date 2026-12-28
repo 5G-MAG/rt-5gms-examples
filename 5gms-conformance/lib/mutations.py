@@ -93,6 +93,27 @@ def provider_asp_key(config, work: str) -> None:
     _patch(os.path.join(config.provider_dir, 'lib', 'rt_m1_client', 'client.py'), "send['aspId'] = asp_id", "send['aspIdentifier'] = asp_id")
 
 
+def af_cannot_keep_reports(config, work: str) -> None:
+    def edit(text: str) -> str:
+        shifted = re.sub(r'dataCollectionDir:.*', 'dataCollectionDir: /proc/e2e-no-such-directory', text, count=1)
+        if shifted == text:
+            raise RuntimeError('the mutation does not apply any more: dataCollectionDir is not in maf.yaml')
+        return shifted
+    config.af_edit = edit
+
+
+def provider_percentage_key(config, work: str) -> None:
+    config.provider_dir = _copy(config.provider_dir, work, 'provider')
+    _patch(os.path.join(config.provider_dir, 'src', 'rt_m1_apps', 'm1_client.py'), "crc['samplePercentage'] = args.percentage", "crc['samplePercent'] = args.percentage")
+
+
+def provider_metrics_update_post(config, work: str) -> None:
+    config.provider_dir = _copy(config.provider_dir, work, 'provider')
+    _patch(os.path.join(config.provider_dir, 'lib', 'rt_m1_client', 'client.py'),
+           "self.__do_request('PUT', f'/provisioning-sessions/{provisioning_session_id}/metrics-reporting-configurations/{metrics_reporting_config_id}'",
+           "self.__do_request('POST', f'/provisioning-sessions/{provisioning_session_id}/metrics-reporting-configurations/{metrics_reporting_config_id}'")
+
+
 MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
@@ -121,6 +142,15 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-asp-key', 'Media Application Provider',
              'the Provider sends the ASP identifier of a Provisioning Session under another property name (copy of the Provider, one word changed), so the Media AF has no ASP identifier for the Background Data Transfer policy',
              ['bdt-template'], ['b.status', 'b.pcf.count'], provider_asp_key, '02-dynamic-policy'),
+    Mutation('af-cannot-keep-reports', 'Media AF',
+             'the Media AF cannot write the reports that it accepts (its configuration item dataCollectionDir points to a directory that cannot be created, in a copy of maf.yaml), so it cannot process a report',
+             ['consumption-report'], ['r.c.status', 'r.c.kept'], af_cannot_keep_reports, '03a-metrics-consumption'),
+    Mutation('provider-percentage-key', 'Media Application Provider',
+             'the command that creates or updates a Consumption Reporting Configuration sends the sample percentage under another property name (copy of the Provider, one word changed)',
+             ['consumption'], ['c.update.body', 'c.sai.values'], provider_percentage_key, '03a-metrics-consumption'),
+    Mutation('provider-metrics-update-post', 'Media Application Provider',
+             'the command that updates a Metrics Reporting Configuration sends HTTP POST instead of PUT (copy of the Provider, one word changed)',
+             ['metrics'], ['m.update.status', 'm.update.request'], provider_metrics_update_post, '03a-metrics-consumption'),
 ]}
 
 

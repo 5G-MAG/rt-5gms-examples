@@ -46,6 +46,18 @@ KNOWN_SPEC_ISSUES = [
      'text': 'TS26510_Maf_Provisioning_PolicyTemplates.yaml (BdtPolicySchedule) types windows as one object, but clause 8.7.3.2 of TS 26.510 says array(object) with at least one window specification '
              '(and the file names the bit rate limits aggregatedDownlinkBitRate and aggregatedUplinkBitRate where the clause has aggregateDownlinkBitRateLimit and aggregateUplinkBitRateLimit). '
              'The tests follow the clause; the content of the windows is therefore not checked against the file.'},
+    {'key': 'sai-urlfilters-required', 'pattern': r"clientMetricsReportingConfigurations/\d+: 'urlFilters' is a required property",
+     'text': 'TS26510_Maf_SessionHandling_ServiceAccessInformation.yaml (clientMetricsReportingConfigurations) lists urlFilters as required (with minItems 0), but table 9.2.3.1-1 of TS 26.510 gives it the cardinality 0..1, '
+             'asks for a non-empty list when it is present and says that when it is not specified reporting is done for all media delivery sessions. The tests follow the table: a Client Metrics Reporting Configuration without '
+             'urlFilters is correct.'},
+    {'key': 'endpoint-address-portnumber', 'pattern': r"(clientEndpointAddress|serverEndpointAddress): 'portNumber' is a required property",
+     'text': 'TS26510_CommonData.yaml (EndpointAddress) requires the property portNumber, which the schema does not define; it defines portNumbers (an array with at least one member). Table 7.3.3.11-1 of TS 26.510 gives '
+             'portNumbers, array(Uint16), 1..1. The tests follow the table.'},
+    {'key': 'consumption-duration-minimum', 'pattern': r"consumptionReportingUnits/\d+/duration: 0 is less than or equal to the minimum of 0",
+     'text': 'TS26510_Maf_SessionHandling_ConsumptionReporting.yaml (ConsumptionReportingUnit) makes the minimum of duration exclusive, so that 0 is not allowed. Table 9.6.3.2-1 of TS 26.510 says that the value shall not be negative '
+             'and that media consumed for less than 1 second should be reported with duration = 0. The tests follow the table.'},
+    {'key': 'metrics-session-provisioing', 'pattern': r"sessions/\d+: 'provisioingSessionId' is a required property",
+     'text': 'TS26510_Maf_SessionHandling_MetricsReporting.yaml (MetricsSession) spells the property provisioingSessionId; table 9.5.3.2-2 of TS 26.510 has provisioningSessionId. The tests follow the table.'},
 ]
 
 
@@ -149,8 +161,8 @@ class World(object):
         return self.http(label, method, self.m1_base + path, headers, body, actor='provider-negative' if negative else 'provider')
 
     # -- the Media AS over M3 ---------------------------------------------------------------------------------------------------------------
-    def m3_get(self, label: str, path: str) -> Exchange:
-        return self.http(label, 'GET', 'http://%s:%d%s%s' % (stack.AS_HOST, stack.AS_M3_PORT, M3_ROOT, path), actor='as-state')
+    def m3_get(self, label: str, path: str, host: str = '') -> Exchange:
+        return self.http(label, 'GET', 'http://%s:%d%s%s' % (host or stack.AS_HOST, stack.AS_M3_PORT, M3_ROOT, path), actor='as-state')
 
     def as_certificate_files(self) -> List[str]:
         """the files that the Media AS keeps for its server certificates"""
@@ -159,13 +171,16 @@ class World(object):
             found += [os.path.join(base, f) for f in files]
         return sorted(found)
 
-    def m3_calls(self) -> List[Exchange]:
-        """what the Media AF has sent to the Media AS over M3 so far, with the answers, in order (from the passive recorder)"""
+    def m3_calls(self, name: str = '') -> List[Exchange]:
+        """what the Media AF has sent to the Media AS over M3 so far, with the answers, in order (from the passive recorder). name: a further Media AS
+        of the stack (its recorder is in chain.extra_taps), by default the first one"""
         found = []
-        if self.chain.tap is None:          # a feature without a Media AS has no recorder
+        tap = self.chain.extra_taps.get(name) if name else self.chain.tap
+        host = {'as2': stack.AS2_HOST}.get(name, stack.AS_HOST)
+        if tap is None:          # a feature without a Media AS has no recorder
             return found
-        for e in self.chain.tap.exchanges():
-            found.append(Exchange('af to as', 'af', e['method'], 'http://%s:%d%s' % (stack.AS_HOST, stack.AS_M3_PORT, e['path']), e['request_headers'],
+        for e in tap.exchanges():
+            found.append(Exchange('af to as', 'af', e['method'], 'http://%s:%d%s' % (host, stack.AS_M3_PORT, e['path']), e['request_headers'],
                                   e['request_body'], e['status'], e['response_headers'], e['response_body']))
         return found
 
@@ -219,14 +234,14 @@ class World(object):
         return found
 
     # -- the client at M4 -------------------------------------------------------------------------------------------------------------------
-    def m4(self, url: str, headers: Optional[List[str]] = None, method: str = 'GET', extra: Optional[List[str]] = None) -> Exchange:
+    def m4(self, url: str, headers: Optional[List[str]] = None, method: str = 'GET', extra: Optional[List[str]] = None, as_host: str = '') -> Exchange:
         """curl for a URL of the service location as the Media AF gave it: the name in the URL is connected to the address of the Media AS"""
         parts = urlsplit(url)
         port = parts.port or (443 if parts.scheme == 'https' else 80)
         target_port = stack.AS_HTTPS_PORT if parts.scheme == 'https' else stack.AS_HTTP_PORT
         head = os.path.join(self.work, 'm4.head')
         body = os.path.join(self.work, 'm4.body')
-        command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '--connect-to', '%s:%d:%s:%d' % (parts.hostname, port, stack.AS_HOST, target_port),
+        command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '--connect-to', '%s:%d:%s:%d' % (parts.hostname, port, as_host or stack.AS_HOST, target_port),
                    '-D', head, '-o', body]
         for header in headers or []:
             command += ['-H', header]
@@ -256,6 +271,45 @@ class World(object):
             with open(body, 'rb') as handle:
                 data = handle.read()
         exchange = Exchange('m4', 'client', method, url, dict(h.split(':', 1) for h in headers or []), b'', status, fields, data)
+        self.all_exchanges.append(exchange)
+        return exchange
+
+    def curl(self, label: str, method: str, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None, actor: str = 'm5') -> Exchange:
+        """the client at M5 as plain curl: one request to the URL it is given (the Media Session Handler is not run, see the feature), recorded as an exchange"""
+        head = os.path.join(self.work, 'curl.head')
+        data_file = os.path.join(self.work, 'curl.body')
+        sent = os.path.join(self.work, 'curl.sent')
+        command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '-D', head, '-o', data_file]
+        for key, value in (headers or {}).items():
+            command += ['-H', '%s: %s' % (key, value)]
+        if body is not None:
+            with open(sent, 'wb') as handle:
+                handle.write(body)
+            command += ['--data-binary', '@' + sent]
+        command.append(url)
+        for stale in (head, data_file):
+            if os.path.exists(stale):
+                os.remove(stale)
+        completed = subprocess.run(command, check=False, timeout=60, capture_output=True)
+        blocks = []
+        if os.path.exists(head):
+            with open(head, errors='replace') as handle:
+                blocks = [b for b in handle.read().replace('\r', '').split('\n\n') if b.strip()]
+        if not blocks:
+            exchange = Exchange(label, actor, method, url, dict(headers or {}), body or b'', 0, {}, ('curl exit %d: %s' % (completed.returncode, completed.stderr.decode(errors='replace').strip())).encode())
+            self.all_exchanges.append(exchange)
+            return exchange
+        last = blocks[-1].split('\n')
+        fields = {}
+        for line in last[1:]:
+            if ':' in line:
+                key, value = line.split(':', 1)
+                fields[key.strip().lower()] = value.strip()
+        answer = b''
+        if os.path.exists(data_file):
+            with open(data_file, 'rb') as handle:
+                answer = handle.read()
+        exchange = Exchange(label, actor, method, url, dict(headers or {}), body or b'', int(last[0].split()[1]), fields, answer)
         self.all_exchanges.append(exchange)
         return exchange
 
