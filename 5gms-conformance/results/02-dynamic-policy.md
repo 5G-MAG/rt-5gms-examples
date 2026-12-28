@@ -1,6 +1,6 @@
 # Feature 2: dynamic policy and Background Data Transfer (Provider, Media AF, real PCF of an Open5GS core)
 
-Written by `run.sh` from the real run of 2026-12-28 19:58:18 CET (27 s). Nothing in this file is typed in by hand.
+Written by `run.sh` from the real run of 2026-12-28 20:49:39 CET (25 s). Nothing in this file is typed in by hand.
 
 ## What was tested
 
@@ -12,29 +12,29 @@ Written by `run.sh` from the real run of 2026-12-28 19:58:18 CET (27 s). Nothing
 | TS 29.514 | V19.8.0 (Npcf_PolicyAuthorization) |
 | TS 29.571 | V19.8.0 (ProblemDetails, OpenAPI) |
 | Media Application Provider | work/bugs4-prov f1c501f64601 |
-| Media AF | work/e2e-2 35688aa33bb7 (uncommitted changes) |
+| Media AF | 095a738 (the pushed tip named in the brief; the daemons are a copy of wt/multias-maf/build made on 2026-12-28) |
 | Media AS | work/bugs4-as 98f50cb57309 |
 | Origin | work/origin2 abc8ce05524b |
-| conformance tests | work/e2e-2 35688aa33bb7 (uncommitted changes) |
+| conformance tests | work/e2e-2 49919cc20de8 |
 | OpenResty | nginx version: openresty/1.31.9.1 |
 
 ## Steps
 
 | Step | What the specification demands | Clauses | Checks | Result | Rows proven | Commit |
 |---|---|---|---|---|---|---|
-| 1 | The 5G core is up: the PCF is registered at the NRF and knows the PDU session of the UE; the Media AF is registered and finds the PCF | 5.5.1, 5.5.3.1 of TS 26.510 | 4 of 4 | pass | - | 35688aa33bb7 |
-| 2 | The Provider creates a Policy Template with a BDT specification; the Media AF creates the Background Data Transfer policy in the real PCF for the window | 5.2.7.2, 5.2.7.3, 8.7.3.1, 8.7.3.2 and 5.5.2 of TS 26.510; clauses 4.2.2 and 5.3.2 of TS 29.554 | 16 of 16 | pass | `2f2c5cd14db3`, `c8adff4b8566`, `6a40a9903bfd`, `f52386346fbd`, `7a8d7057c247`, `59c9ad51066e`, `04c8b99dd66b`, `b6294d3da55f`, `6194e3c79d1d`, `85caffad1ba7`, `4635500b8840`, `532544029623`, `aa7695d70818`, `ef65bdfc35ea`, `15819e775354`, `c7d7041afa23` | 35688aa33bb7 |
-| 3 | A Dynamic Policy Instance cannot instantiate a Policy Template that is not READY; the operator validates, the template becomes READY | 5.2.7.2, 5.2.7.4 and 5.3.3.2 of TS 26.510 | 7 of 7 | pass | `5205eef0d378`, `2bd889a2538c`, `6da2a9f7d16f`, `d5b7a6e1d47b`, `89b4b94dd607` | 35688aa33bb7 |
-| 4 | The Service Access Information at M5 binds the READY Policy Template and offers its BDT window as the PCF will allow it | 5.3.2.1 and 9.2.3.1 of TS 26.510 | 6 of 6 | pass | `016400ea6ef3`, `b4a0663e3821`, `d6962053a5cc`, `312e17ee7df3`, `7dfa0631dc9b`, `20403955eba5`, `c25245d4a717` | 35688aa33bb7 |
-| 5 | A Dynamic Policy Instance of the BDT template is admitted for the offered window; the quota of one UE per window is enforced | 5.3.3.2, 5.3.3.5, 5.5.3.2 and 9.3.3.3 of TS 26.510 | 9 of 9 | pass | `19b37641ee18`, `5ed04ba4d57d`, `d4400233711f`, `2bd889a2538c`, `84a9db8a1bf4` | 35688aa33bb7 |
-| 6 | A QoS Policy Template is validated and instantiated for the UE: the Media AF creates the AF application session context in the real PCF | 5.2.7.1, 5.3.3.2, 5.5.3.1 of TS 26.510; clause 4.2.2 of TS 29.514 | 13 of 13 | pass | `19b37641ee18`, `5ed04ba4d57d`, `367089d6666a`, `991d4828fe9b`, `f6c30d07fd5f`, `db5596f0b076`, `1895d025ce4c`, `a3211b44ee89`, `dc637ddd350e`, `7b7fb6ee4eb7`, `ae54d67feb56`, `586d553e1ef4`, `19123154149a`, `945239713c3b`, `cf2eee5f72a0` | 35688aa33bb7 |
-| 7 | Destroying the Dynamic Policy Instance removes the AF application session context from the PCF | 5.3.3.5 and 5.5.3.1 of TS 26.510 | 6 of 6 | pass | `86f764357cda`, `121b9c14deb7`, `0af871973cd2`, `bca555061f0c`, `84a9db8a1bf4` | 35688aa33bb7 |
-| 8 | Destroying a Policy Template reverts the Dynamic Policy Instances that use it: the context leaves the PCF | 5.2.7.6 of TS 26.510 | 7 of 7 | pass | `44992b89a0d3`, `107a0d2e3ed9` | 35688aa33bb7 |
-| 9 | M1: a Policy Template that breaks the table of its type is refused with 400 and an error message body, and nothing reaches the PCF | 5.2.7.3, 7.1.7, 8.7.3.1 and 8.7.3.2 of TS 26.510 | 13 of 13 | pass | `8340cd50343c`, `0895bdfebb08`, `2ede4af1376d`, `c450d2b5225a`, `2cf12040aaab`, `4abeda2400c3`, `c108786d1941` | 35688aa33bb7 |
-| 10 | M5: Dynamic Policy Instances that are not acceptable or are forbidden are refused and leave nothing in the PCF | 5.3.3.2 and 7.1.7 of TS 26.510 | 14 of 14 | pass | `95a9eeefb84d`, `2bd889a2538c`, `6da2a9f7d16f`, `9e6a40628c2b` | 35688aa33bb7 |
-| 11 | The PCF refuses what the Media AF asks: the Media AF answers 500 and leaves the resource uncreated | 5.2.7.3 and 5.3.3.2 of TS 26.510 | 5 of 5 | pass | `cc54ae23e395`, `820d3639536b`, `9e6a40628c2b`, `6da2a9f7d16f` | 35688aa33bb7 |
-| 12 | The PCF is not there: the create operations fail with 500 and the Media AF goes on answering | 5.2.7.3 and 5.3.3.2 of TS 26.510 | 3 of 3 | pass | `cc54ae23e395`, `9e6a40628c2b` | 35688aa33bb7 |
-| 13 | The held UE is released: what the 5G core did with the policy towards the gNB is recorded | 5.3.3.2 of TS 26.510 (the PCC rule in the 5G System) | 2 of 2 | pass | `1555c5402f27` | 35688aa33bb7 |
+| 1 | The 5G core is up: the PCF is registered at the NRF and knows the PDU session of the UE; the Media AF is registered and finds the PCF | 5.5.1, 5.5.3.1 of TS 26.510 | 4 of 4 | pass | - | 49919cc20de8 |
+| 2 | The Provider creates a Policy Template with a BDT specification; the Media AF creates the Background Data Transfer policy in the real PCF for the window | 5.2.7.2, 5.2.7.3, 8.7.3.1, 8.7.3.2 and 5.5.2 of TS 26.510; clauses 4.2.2 and 5.3.2 of TS 29.554 | 16 of 16 | pass | `2f2c5cd14db3`, `c8adff4b8566`, `6a40a9903bfd`, `f52386346fbd`, `7a8d7057c247`, `59c9ad51066e`, `04c8b99dd66b`, `b6294d3da55f`, `6194e3c79d1d`, `85caffad1ba7`, `4635500b8840`, `532544029623`, `aa7695d70818`, `ef65bdfc35ea`, `15819e775354`, `c7d7041afa23` | 49919cc20de8 |
+| 3 | A Dynamic Policy Instance cannot instantiate a Policy Template that is not READY; the operator validates, the template becomes READY | 5.2.7.2, 5.2.7.4 and 5.3.3.2 of TS 26.510 | 7 of 7 | pass | `5205eef0d378`, `2bd889a2538c`, `6da2a9f7d16f`, `d5b7a6e1d47b`, `89b4b94dd607` | 49919cc20de8 |
+| 4 | The Service Access Information at M5 binds the READY Policy Template and offers its BDT window as the PCF will allow it | 5.3.2.1 and 9.2.3.1 of TS 26.510 | 6 of 6 | pass | `016400ea6ef3`, `b4a0663e3821`, `d6962053a5cc`, `312e17ee7df3`, `7dfa0631dc9b`, `20403955eba5`, `c25245d4a717` | 49919cc20de8 |
+| 5 | A Dynamic Policy Instance of the BDT template is admitted for the offered window; the quota of one UE per window is enforced | 5.3.3.2, 5.3.3.5, 5.5.3.2 and 9.3.3.3 of TS 26.510 | 9 of 9 | pass | `19b37641ee18`, `5ed04ba4d57d`, `d4400233711f`, `2bd889a2538c`, `84a9db8a1bf4` | 49919cc20de8 |
+| 6 | A QoS Policy Template is validated and instantiated for the UE: the Media AF creates the AF application session context in the real PCF | 5.2.7.1, 5.3.3.2, 5.5.3.1 of TS 26.510; clause 4.2.2 of TS 29.514 | 13 of 13 | pass | `19b37641ee18`, `5ed04ba4d57d`, `367089d6666a`, `991d4828fe9b`, `f6c30d07fd5f`, `db5596f0b076`, `1895d025ce4c`, `a3211b44ee89`, `dc637ddd350e`, `7b7fb6ee4eb7`, `ae54d67feb56`, `586d553e1ef4`, `19123154149a`, `945239713c3b`, `cf2eee5f72a0` | 49919cc20de8 |
+| 7 | Destroying the Dynamic Policy Instance removes the AF application session context from the PCF | 5.3.3.5 and 5.5.3.1 of TS 26.510 | 6 of 6 | pass | `86f764357cda`, `121b9c14deb7`, `0af871973cd2`, `bca555061f0c`, `84a9db8a1bf4` | 49919cc20de8 |
+| 8 | Destroying a Policy Template reverts the Dynamic Policy Instances that use it: the context leaves the PCF | 5.2.7.6 of TS 26.510 | 7 of 7 | pass | `44992b89a0d3`, `107a0d2e3ed9` | 49919cc20de8 |
+| 9 | M1: a Policy Template that breaks the table of its type is refused with 400 and an error message body, and nothing reaches the PCF | 5.2.7.3, 7.1.7, 8.7.3.1 and 8.7.3.2 of TS 26.510 | 13 of 13 | pass | `8340cd50343c`, `0895bdfebb08`, `2ede4af1376d`, `c450d2b5225a`, `2cf12040aaab`, `4abeda2400c3`, `c108786d1941` | 49919cc20de8 |
+| 10 | M5: Dynamic Policy Instances that are not acceptable or are forbidden are refused and leave nothing in the PCF | 5.3.3.2 and 7.1.7 of TS 26.510 | 14 of 14 | pass | `95a9eeefb84d`, `2bd889a2538c`, `6da2a9f7d16f`, `9e6a40628c2b` | 49919cc20de8 |
+| 11 | The PCF refuses what the Media AF asks: the Media AF answers 500 and leaves the resource uncreated | 5.2.7.3 and 5.3.3.2 of TS 26.510 | 5 of 5 | pass | `cc54ae23e395`, `820d3639536b`, `9e6a40628c2b`, `6da2a9f7d16f` | 49919cc20de8 |
+| 12 | The PCF is not there: the create operations fail with 500 and the Media AF goes on answering | 5.2.7.3 and 5.3.3.2 of TS 26.510 | 3 of 3 | pass | `cc54ae23e395`, `9e6a40628c2b` | 49919cc20de8 |
+| 13 | The held UE is released: what the 5G core did with the policy towards the gNB is recorded | 5.3.3.2 of TS 26.510 (the PCC rule in the 5G System) | 2 of 2 | pass | `1555c5402f27` | 49919cc20de8 |
 
 ## Checks that failed
 
@@ -46,69 +46,69 @@ A row is proven when every check that names it passed in this run. Row ids, card
 
 | Row | Card | Level | Audit verdict | Requirement (cut) | Step | Result | Commit |
 |---|---|---|---|---|---|---|---|
-| `04c8b99dd66b` | 43 | shall | implemented | The Media AF shall indicate the current state of a Policy Template in the Policy Template resource in machi... | 2 | pass | 35688aa33bb7 |
-| `15819e775354` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 35688aa33bb7 |
-| `2f2c5cd14db3` | 198 | shall | implemented | In that case, it shall return a 201 (Created) HTTP response message and the URL of the newly created resour... | 2 | pass | 35688aa33bb7 |
-| `4635500b8840` | 197 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 35688aa33bb7 |
-| `532544029623` | 198 | shall | implemented | If the Policy Template includes the bdtSpecification property, the Media AF shall attempt to create a serie... | 2 | pass | 35688aa33bb7 |
-| `59c9ad51066e` | 363 | may | implemented | **state string enum.** “Property: state / Type: string enum / Cardinality: 1..1 / Usage: C: RO R: RO U: RO... | 2 | pass | 35688aa33bb7 |
-| `6194e3c79d1d` | 205 | shall | implemented | The request URL shall be a well-known sub-resource of the Provisioning Session resource representing its Po... | 2 | pass | 35688aa33bb7 |
-| `6a40a9903bfd` | 205 | shall | implemented | The response message body shall be a representation of the current state of the Policy Template resource (s... | 2 | pass | 35688aa33bb7 |
-| `7a8d7057c247` | 205 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 2 | pass | 35688aa33bb7 |
-| `85caffad1ba7` | 205 | shall | implemented | The HTTP request message body shall be a Policy Template resource representation, as specified in clause 8.... | 2 | pass | 35688aa33bb7 |
-| `aa7695d70818` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 35688aa33bb7 |
-| `b6294d3da55f` | 363 | shall | implemented | **stateReason ProblemDetails.** “Property: stateReason / Type: ProblemDetails / Cardinality: 1..1 / Usage:... | 2 | pass | 35688aa33bb7 |
-| `c7d7041afa23` | 205 | shall | implemented | The individual Background Data Transfer policy associated with each time window shall be created prior to t... | 2 | pass | 35688aa33bb7 |
-| `c8adff4b8566` | 43 | shall | implemented | If the procedure is successful, the Media AF shall generate a resource identifier to uniquely identify the... | 2 | pass | 35688aa33bb7 |
-| `ef65bdfc35ea` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 35688aa33bb7 |
-| `f52386346fbd` | 363 | shall | implemented | **externalReference string.** “Property: externalReference / Type: string / Cardinality: 1..1 / Usage: C: R... | 2 | pass | 35688aa33bb7 |
-| `2bd889a2538c` | 198 | shall | implemented | If the request is acceptable but the Media AF forbids the instantiation of the referenced Policy Template,... | 3, 5, 10 | pass | 35688aa33bb7 |
-| `5205eef0d378` | 43 | shall | implemented | The Media AF shall verify the status of a Policy Template resource prior to allowing a Dynamic Policy Insta... | 3 | pass | 35688aa33bb7 |
-| `6da2a9f7d16f` | 205 | shall | implemented | In this case, the Dynamic Policy Instance resource shall remain in an uncreated state in the Media AF. | 3, 10, 11 | pass | 35688aa33bb7 |
-| `89b4b94dd607` | 198 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 3 | pass | 35688aa33bb7 |
-| `d5b7a6e1d47b` | 205 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 3 | pass | 35688aa33bb7 |
-| `016400ea6ef3` | 122 | shall | implemented | Property name: policyTemplateBindings / Type: array(object) / Cardinality: 1..1 / Description: A list of du... | 4 | pass | 35688aa33bb7 |
-| `20403955eba5` | 210 | may | implemented | **\/ \/ bdtWindows \/ array(BdtWindow) \/ 0..1 \/ A list of Background Data Transfer t….** “Property name:... | 4 | pass | 35688aa33bb7 |
-| `312e17ee7df3` | 122 | shall | implemented | Property name: sdfMethods / Type: array(SdfMethod) / Cardinality: 1..1 / Description: A list of Service Dat... | 4 | pass | 35688aa33bb7 |
-| `7dfa0631dc9b` | 484 | shall | implemented | To support dynamic policy instantiation, Service Access Information shall include a Policy Template Binding... | 4 | pass | 35688aa33bb7 |
-| `b4a0663e3821` | 122 | shall | implemented | **\/ \/ policyTemplateId \/ ResourceId \/ 1..1 \/ The resource identifier of a Policy….** “Property name: p... | 4 | pass | 35688aa33bb7 |
-| `c25245d4a717` | 122 | may | implemented | **dynamicPolicyInvocationConfiguration object.** “Property name: dynamicPolicyInvocationConfiguration / Typ... | 4 | pass | 35688aa33bb7 |
-| `d6962053a5cc` | 122 | shall | implemented | Property name: serverAddresses / Type: array(AbsoluteUrl) / Cardinality: 1..1 / Description: A list of Medi... | 4 | pass | 35688aa33bb7 |
-| `19b37641ee18` | 198 | shall | implemented | In this case, the Media AF shall return a 201 (Created) HTTP response message to the Dynamic Policy invoker... | 5, 6 | pass | 35688aa33bb7 |
-| `5ed04ba4d57d` | 198 | shall | implemented | If the operation is successful, the Media AF shall create a new Dynamic Policy Instance resource. | 5, 6 | pass | 35688aa33bb7 |
-| `84a9db8a1bf4` | 206 | should | implemented | Any subsequent operations citing the resource identifier of a destroyed Dynamic Policy Instance should resu... | 5, 7 | pass | 35688aa33bb7 |
-| `d4400233711f` | 199 | may | implemented | **bdtSpecification ClientBdtSpecification.** “Property name: bdtSpecification / Data type: ClientBdtSpecifi... | 5 | pass | 35688aa33bb7 |
-| `1895d025ce4c` | 199 | shall | implemented | **provisioningSessionId ResourceId.** “Property name: provisioningSessionId / Data type: ResourceId / Cardi... | 6 | pass | 35688aa33bb7 |
-| `19123154149a` | 198 | shall | implemented | Depending on the ApplicationFlowDescription objects in the received Dynamic Policy Instance resource repres... | 6 | pass | 35688aa33bb7 |
-| `367089d6666a` | 205 | shall | implemented | The Dynamic Policy invoker shall use the HTTP POST message for this purpose.” *(the sentence before it: “In... | 6 | pass | 35688aa33bb7 |
-| `586d553e1ef4` | 199 | shall | implemented | When the first Dynamic Policy is created by the Media Session Handler for a particular media delivery sessi... | 6 | pass | 35688aa33bb7 |
-| `7b7fb6ee4eb7` | 199 | shall | implemented | Property name: componentReference / Data type: string / Cardinality: 1..1 / Usage: C: RW R: RO U: RW / Desc... | 6 | pass | 35688aa33bb7 |
-| `945239713c3b` | 199 | shall | implemented | For each of the Dynamic Policy Instances it is managing, the Media AF shall subscribe to the following PCF... | 6 | pass | 35688aa33bb7 |
-| `991d4828fe9b` | 205 | shall | implemented | The response message body shall be a representation of the current state of the Dynamic Policy Instance res... | 6 | pass | 35688aa33bb7 |
-| `a3211b44ee89` | 199 | shall | implemented | **sessionId MediaDeliverySessionId.** “Property name: sessionId / Data type: MediaDeliverySessionId / Cardi... | 6 | pass | 35688aa33bb7 |
-| `ae54d67feb56` | 43 | shall | implemented | If no corresponding AF application session context already exists, the Media AF shall use the Npcf_PolicyAu... | 6 | pass | 35688aa33bb7 |
-| `cf2eee5f72a0` | 199 | shall | implemented | For each of the Dynamic Policy Instances it is managing, the Media AF shall subscribe to the following PCF... | 6 | pass | 35688aa33bb7 |
-| `db5596f0b076` | 199 | shall | implemented | **dynamicPolicyId ResourceId.** “Property name: dynamicPolicyId / Data type: ResourceId / Cardinality: 1..1... | 6 | pass | 35688aa33bb7 |
-| `dc637ddd350e` | 199 | shall | implemented | **policyTemplateId ResourceId.** “Property name: policyTemplateId / Data type: ResourceId / Cardinality: 1.... | 6 | pass | 35688aa33bb7 |
-| `f6c30d07fd5f` | 199 | shall | implemented | **qosEnforcement boolean.** “Property name: qosEnforcement / Data type: boolean / Cardinality: 1..1 / Usage... | 6 | pass | 35688aa33bb7 |
-| `0af871973cd2` | 199 | shall | implemented | As a result, the Media AF shall trigger the appropriate actions towards other Network Functions in the 5G S... | 7 | pass | 35688aa33bb7 |
-| `121b9c14deb7` | 206 | shall | implemented | HTTP GET method shall be used for this purpose, citing the resource identifier of the target Dynamic Policy... | 7 | pass | 35688aa33bb7 |
-| `86f764357cda` | 199 | shall | implemented | If successful, the Media AF shall return a 200 (OK) HTTP response message that includes a representation of... | 7 | pass | 35688aa33bb7 |
-| `bca555061f0c` | 43 | shall | implemented | When a dynamic policy is subsequently destroyed by the Media Session Handler (per clause 4.7.3), the Media... | 7 | pass | 35688aa33bb7 |
-| `107a0d2e3ed9` | 205 | should | implemented | Any subsequent operations citing the resource identifier of a destroyed Policy Template should result in a... | 8 | pass | 35688aa33bb7 |
-| `44992b89a0d3` | 205 | shall | implemented | All currently active media delivery sessions using the destroyed Policy Template shall revert to a default... | 8 | pass | 35688aa33bb7 |
-| `0895bdfebb08` | 197 | shall | inconsistent | **windows array(object).** “Property name: windows / Type: array(object) / Cardinality: 1..1 / Description:... | 9 | pass | 35688aa33bb7 |
-| `2cf12040aaab` | 197 | shall | implemented | Property name: daysInWeek / Type: array(DayOfWeek) / Cardinality: 0..1 / Description: The days of the week... | 9 | pass | 35688aa33bb7 |
-| `2ede4af1376d` | 197 | may | implemented | Property name: duration / Type: DurationMin / Cardinality: 0..1 / Description: The duration of the Backgrou... | 9 | pass | 35688aa33bb7 |
-| `4abeda2400c3` | 197 | may | implemented | Property name: numberOfOccurrences / Type: integer / Cardinality: 0..1 / Description: The number of days th... | 9 | pass | 35688aa33bb7 |
-| `8340cd50343c` | 471 | shall | implemented | At least one of the following properties shall be present: qosSpecification, chargingSpecification, bdtPoli... | 9 | pass | 35688aa33bb7 |
-| `c108786d1941` | 471 | may | implemented | **bdtPolicyId BdtReferenceId.** “Property: bdtPolicyId / Type: BdtReferenceId / Cardinality: 0..1 / Usage:... | 9 | pass | 35688aa33bb7 |
-| `c450d2b5225a` | 197 | may | implemented | Property name: numberOfUes / Type: integer / Cardinality: 0..1 / Description: The maximum number of UEs per... | 9 | pass | 35688aa33bb7 |
-| `95a9eeefb84d` | 198 | shall | implemented | If the supplied Dynamic Policy Instance is not acceptable to the Media AF, the create operation shall fail... | 10 | pass | 35688aa33bb7 |
-| `9e6a40628c2b` | 198 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 10, 11, 12 | pass | 35688aa33bb7 |
-| `820d3639536b` | 205 | shall | implemented | In this case, the Policy Template resource shall remain in an uncreated state in the Media AF.” *(the sente... | 11 | pass | 35688aa33bb7 |
-| `cc54ae23e395` | 198 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 11, 12 | pass | 35688aa33bb7 |
-| `1555c5402f27` | 198 | describes | implemented | When the Dynamic Policy Instance is successfully instantiated, the Media AF triggers the creation of a corr... | 13 | pass | 35688aa33bb7 |
+| `04c8b99dd66b` | 43 | shall | implemented | The Media AF shall indicate the current state of a Policy Template in the Policy Template resource in machi... | 2 | pass | 49919cc20de8 |
+| `15819e775354` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 49919cc20de8 |
+| `2f2c5cd14db3` | 198 | shall | implemented | In that case, it shall return a 201 (Created) HTTP response message and the URL of the newly created resour... | 2 | pass | 49919cc20de8 |
+| `4635500b8840` | 197 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 49919cc20de8 |
+| `532544029623` | 198 | shall | implemented | If the Policy Template includes the bdtSpecification property, the Media AF shall attempt to create a serie... | 2 | pass | 49919cc20de8 |
+| `59c9ad51066e` | 363 | may | implemented | **state string enum.** “Property: state / Type: string enum / Cardinality: 1..1 / Usage: C: RO R: RO U: RO... | 2 | pass | 49919cc20de8 |
+| `6194e3c79d1d` | 205 | shall | implemented | The request URL shall be a well-known sub-resource of the Provisioning Session resource representing its Po... | 2 | pass | 49919cc20de8 |
+| `6a40a9903bfd` | 205 | shall | implemented | The response message body shall be a representation of the current state of the Policy Template resource (s... | 2 | pass | 49919cc20de8 |
+| `7a8d7057c247` | 205 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 2 | pass | 49919cc20de8 |
+| `85caffad1ba7` | 205 | shall | implemented | The HTTP request message body shall be a Policy Template resource representation, as specified in clause 8.... | 2 | pass | 49919cc20de8 |
+| `aa7695d70818` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 49919cc20de8 |
+| `b6294d3da55f` | 363 | shall | implemented | **stateReason ProblemDetails.** “Property: stateReason / Type: ProblemDetails / Cardinality: 1..1 / Usage:... | 2 | pass | 49919cc20de8 |
+| `c7d7041afa23` | 205 | shall | implemented | The individual Background Data Transfer policy associated with each time window shall be created prior to t... | 2 | pass | 49919cc20de8 |
+| `c8adff4b8566` | 43 | shall | implemented | If the procedure is successful, the Media AF shall generate a resource identifier to uniquely identify the... | 2 | pass | 49919cc20de8 |
+| `ef65bdfc35ea` | 469 | shall | implemented | When a Policy Template is provisioned that specifies a new Background Data Transfer policy by including the... | 2 | pass | 49919cc20de8 |
+| `f52386346fbd` | 363 | shall | implemented | **externalReference string.** “Property: externalReference / Type: string / Cardinality: 1..1 / Usage: C: R... | 2 | pass | 49919cc20de8 |
+| `2bd889a2538c` | 198 | shall | implemented | If the request is acceptable but the Media AF forbids the instantiation of the referenced Policy Template,... | 3, 5, 10 | pass | 49919cc20de8 |
+| `5205eef0d378` | 43 | shall | implemented | The Media AF shall verify the status of a Policy Template resource prior to allowing a Dynamic Policy Insta... | 3 | pass | 49919cc20de8 |
+| `6da2a9f7d16f` | 205 | shall | implemented | In this case, the Dynamic Policy Instance resource shall remain in an uncreated state in the Media AF. | 3, 10, 11 | pass | 49919cc20de8 |
+| `89b4b94dd607` | 198 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 3 | pass | 49919cc20de8 |
+| `d5b7a6e1d47b` | 205 | shall | implemented | Policy Templates require Media Delivery System operator verification, and a Policy Template resource that i... | 3 | pass | 49919cc20de8 |
+| `016400ea6ef3` | 122 | shall | implemented | Property name: policyTemplateBindings / Type: array(object) / Cardinality: 1..1 / Description: A list of du... | 4 | pass | 49919cc20de8 |
+| `20403955eba5` | 210 | may | implemented | **\/ \/ bdtWindows \/ array(BdtWindow) \/ 0..1 \/ A list of Background Data Transfer t….** “Property name:... | 4 | pass | 49919cc20de8 |
+| `312e17ee7df3` | 122 | shall | implemented | Property name: sdfMethods / Type: array(SdfMethod) / Cardinality: 1..1 / Description: A list of Service Dat... | 4 | pass | 49919cc20de8 |
+| `7dfa0631dc9b` | 484 | shall | implemented | To support dynamic policy instantiation, Service Access Information shall include a Policy Template Binding... | 4 | pass | 49919cc20de8 |
+| `b4a0663e3821` | 122 | shall | implemented | **\/ \/ policyTemplateId \/ ResourceId \/ 1..1 \/ The resource identifier of a Policy….** “Property name: p... | 4 | pass | 49919cc20de8 |
+| `c25245d4a717` | 122 | may | implemented | **dynamicPolicyInvocationConfiguration object.** “Property name: dynamicPolicyInvocationConfiguration / Typ... | 4 | pass | 49919cc20de8 |
+| `d6962053a5cc` | 122 | shall | implemented | Property name: serverAddresses / Type: array(AbsoluteUrl) / Cardinality: 1..1 / Description: A list of Medi... | 4 | pass | 49919cc20de8 |
+| `19b37641ee18` | 198 | shall | implemented | In this case, the Media AF shall return a 201 (Created) HTTP response message to the Dynamic Policy invoker... | 5, 6 | pass | 49919cc20de8 |
+| `5ed04ba4d57d` | 198 | shall | implemented | If the operation is successful, the Media AF shall create a new Dynamic Policy Instance resource. | 5, 6 | pass | 49919cc20de8 |
+| `84a9db8a1bf4` | 206 | should | implemented | Any subsequent operations citing the resource identifier of a destroyed Dynamic Policy Instance should resu... | 5, 7 | pass | 49919cc20de8 |
+| `d4400233711f` | 199 | may | implemented | **bdtSpecification ClientBdtSpecification.** “Property name: bdtSpecification / Data type: ClientBdtSpecifi... | 5 | pass | 49919cc20de8 |
+| `1895d025ce4c` | 199 | shall | implemented | **provisioningSessionId ResourceId.** “Property name: provisioningSessionId / Data type: ResourceId / Cardi... | 6 | pass | 49919cc20de8 |
+| `19123154149a` | 198 | shall | implemented | Depending on the ApplicationFlowDescription objects in the received Dynamic Policy Instance resource repres... | 6 | pass | 49919cc20de8 |
+| `367089d6666a` | 205 | shall | implemented | The Dynamic Policy invoker shall use the HTTP POST message for this purpose.” *(the sentence before it: “In... | 6 | pass | 49919cc20de8 |
+| `586d553e1ef4` | 199 | shall | implemented | When the first Dynamic Policy is created by the Media Session Handler for a particular media delivery sessi... | 6 | pass | 49919cc20de8 |
+| `7b7fb6ee4eb7` | 199 | shall | implemented | Property name: componentReference / Data type: string / Cardinality: 1..1 / Usage: C: RW R: RO U: RW / Desc... | 6 | pass | 49919cc20de8 |
+| `945239713c3b` | 199 | shall | implemented | For each of the Dynamic Policy Instances it is managing, the Media AF shall subscribe to the following PCF... | 6 | pass | 49919cc20de8 |
+| `991d4828fe9b` | 205 | shall | implemented | The response message body shall be a representation of the current state of the Dynamic Policy Instance res... | 6 | pass | 49919cc20de8 |
+| `a3211b44ee89` | 199 | shall | implemented | **sessionId MediaDeliverySessionId.** “Property name: sessionId / Data type: MediaDeliverySessionId / Cardi... | 6 | pass | 49919cc20de8 |
+| `ae54d67feb56` | 43 | shall | implemented | If no corresponding AF application session context already exists, the Media AF shall use the Npcf_PolicyAu... | 6 | pass | 49919cc20de8 |
+| `cf2eee5f72a0` | 199 | shall | implemented | For each of the Dynamic Policy Instances it is managing, the Media AF shall subscribe to the following PCF... | 6 | pass | 49919cc20de8 |
+| `db5596f0b076` | 199 | shall | implemented | **dynamicPolicyId ResourceId.** “Property name: dynamicPolicyId / Data type: ResourceId / Cardinality: 1..1... | 6 | pass | 49919cc20de8 |
+| `dc637ddd350e` | 199 | shall | implemented | **policyTemplateId ResourceId.** “Property name: policyTemplateId / Data type: ResourceId / Cardinality: 1.... | 6 | pass | 49919cc20de8 |
+| `f6c30d07fd5f` | 199 | shall | implemented | **qosEnforcement boolean.** “Property name: qosEnforcement / Data type: boolean / Cardinality: 1..1 / Usage... | 6 | pass | 49919cc20de8 |
+| `0af871973cd2` | 199 | shall | implemented | As a result, the Media AF shall trigger the appropriate actions towards other Network Functions in the 5G S... | 7 | pass | 49919cc20de8 |
+| `121b9c14deb7` | 206 | shall | implemented | HTTP GET method shall be used for this purpose, citing the resource identifier of the target Dynamic Policy... | 7 | pass | 49919cc20de8 |
+| `86f764357cda` | 199 | shall | implemented | If successful, the Media AF shall return a 200 (OK) HTTP response message that includes a representation of... | 7 | pass | 49919cc20de8 |
+| `bca555061f0c` | 43 | shall | implemented | When a dynamic policy is subsequently destroyed by the Media Session Handler (per clause 4.7.3), the Media... | 7 | pass | 49919cc20de8 |
+| `107a0d2e3ed9` | 205 | should | implemented | Any subsequent operations citing the resource identifier of a destroyed Policy Template should result in a... | 8 | pass | 49919cc20de8 |
+| `44992b89a0d3` | 205 | shall | implemented | All currently active media delivery sessions using the destroyed Policy Template shall revert to a default... | 8 | pass | 49919cc20de8 |
+| `0895bdfebb08` | 197 | shall | inconsistent | **windows array(object).** “Property name: windows / Type: array(object) / Cardinality: 1..1 / Description:... | 9 | pass | 49919cc20de8 |
+| `2cf12040aaab` | 197 | shall | implemented | Property name: daysInWeek / Type: array(DayOfWeek) / Cardinality: 0..1 / Description: The days of the week... | 9 | pass | 49919cc20de8 |
+| `2ede4af1376d` | 197 | may | implemented | Property name: duration / Type: DurationMin / Cardinality: 0..1 / Description: The duration of the Backgrou... | 9 | pass | 49919cc20de8 |
+| `4abeda2400c3` | 197 | may | implemented | Property name: numberOfOccurrences / Type: integer / Cardinality: 0..1 / Description: The number of days th... | 9 | pass | 49919cc20de8 |
+| `8340cd50343c` | 471 | shall | implemented | At least one of the following properties shall be present: qosSpecification, chargingSpecification, bdtPoli... | 9 | pass | 49919cc20de8 |
+| `c108786d1941` | 471 | may | implemented | **bdtPolicyId BdtReferenceId.** “Property: bdtPolicyId / Type: BdtReferenceId / Cardinality: 0..1 / Usage:... | 9 | pass | 49919cc20de8 |
+| `c450d2b5225a` | 197 | may | implemented | Property name: numberOfUes / Type: integer / Cardinality: 0..1 / Description: The maximum number of UEs per... | 9 | pass | 49919cc20de8 |
+| `95a9eeefb84d` | 198 | shall | implemented | If the supplied Dynamic Policy Instance is not acceptable to the Media AF, the create operation shall fail... | 10 | pass | 49919cc20de8 |
+| `9e6a40628c2b` | 198 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 10, 11, 12 | pass | 49919cc20de8 |
+| `820d3639536b` | 205 | shall | implemented | In this case, the Policy Template resource shall remain in an uncreated state in the Media AF.” *(the sente... | 11 | pass | 49919cc20de8 |
+| `cc54ae23e395` | 198 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 11, 12 | pass | 49919cc20de8 |
+| `1555c5402f27` | 198 | describes | implemented | When the Dynamic Policy Instance is successfully instantiated, the Media AF triggers the creation of a corr... | 13 | pass | 49919cc20de8 |
 
 ## Observations that no sentence of the pinned clauses demands
 

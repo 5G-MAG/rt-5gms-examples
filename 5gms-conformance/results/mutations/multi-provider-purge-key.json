@@ -1,0 +1,72 @@
+{
+ "name": "multi-provider-purge-key",
+ "feature": "03b-multiple-application-servers",
+ "component": "Media Application Provider",
+ "how": "the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)",
+ "steps": [
+  "purge"
+ ],
+ "expected checks": [
+  "p.exit",
+  "p.sum"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "purge",
+   "key": "p.exit",
+   "label": "the Provider purges the media resources that match a regular expression (the command line exits with 0)",
+   "detail": "expected 0, got 2"
+  },
+  {
+   "step": "purge",
+   "key": "p.as.request",
+   "label": "the Media AF asks each of the two Media ASs once to purge: POST at the Content Hosting Configuration of that Media AS with the one key-value pair pattern, encoded as application/x-www-form-urlencoded",
+   "detail": "{'as1': [], 'as2': []}"
+  },
+  {
+   "step": "purge",
+   "key": "p.as.counts",
+   "label": "each Media AS answers 200 (OK) with the number of cache entries that it purged, a positive JSON integer",
+   "detail": "{'as1': [], 'as2': []}"
+  },
+  {
+   "step": "purge",
+   "key": "p.distinct",
+   "label": "the two numbers are different (the Media ASs held different numbers of entries), so that a total cannot be mistaken for the answer of one of them",
+   "detail": "{'as1': None, 'as2': None}"
+  },
+  {
+   "step": "purge",
+   "key": "p.sum",
+   "label": "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 0)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1e65a9fc-02f8-41f2-8636-39d543a189de/content-hosting-configuration/purge -> 400 body '{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n\\t\"title\":\\t\"Bad reque', the Media ASs purged {'as1': None, 'as2': None}"
+  },
+  {
+   "step": "purge",
+   "key": "p.refetch",
+   "label": "after the purge both Media ASs fetch the Media Entry Point from the Origin again (two requests at the Origin) and serve the current bytes",
+   "detail": "[]"
+  },
+  {
+   "step": "purge",
+   "key": "p.only",
+   "label": "only the first Media AS held a matching entry: it answers 200 with its number, the other answers 204 (No Content), and the answer to the Provider is 200 with the number of the one that purged",
+   "detail": "{'as1': [], 'as2': []}, M1 400 '{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n'"
+  },
+  {
+   "step": "purge",
+   "key": "p.none",
+   "label": "no entry matched in either Media AS (each answered 204): the answer to the Provider is 204 (No Content) with an empty body",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1e65a9fc-02f8-41f2-8636-39d543a189de/content-hosting-configuration/purge -> 400 {'as1': [], 'as2': []}"
+  }
+ ],
+ "step results": {
+  "hosting": "pass",
+  "m4": "pass",
+  "purge": "fail",
+  "destroy": "pending",
+  "one-down": "pending"
+ },
+ "run": "2026-12-28 20:51:53 CET"
+}

@@ -1,0 +1,1601 @@
+{
+ "title": "Feature 3a: consumption and metrics reporting (Provider at M1, client at M5, Media AF)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "sessions",
+   "title": "The Provider creates two Provisioning Sessions; before any reporting configuration exists the Service Access Information lists none",
+   "clauses": "5.2.2.2, 5.3.2.3 and 9.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.7,
+   "rows": [
+    "78e86755669a",
+    "8b8d8fa5df69",
+    "e7b7dd7d5694"
+   ],
+   "checks": [
+    {
+     "key": "s.create.exit",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "s.create2.exit",
+     "label": "the Provider creates a second Provisioning Session that will get no reporting configuration",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "s.sai.none",
+     "label": "the Service Access Information of a Provisioning Session without reporting configurations has neither a Client Consumption Reporting Configuration nor Client Metrics Reporting Configurations (both are present only if activated)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.reporting -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"d6d3602a-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": [
+      "78e86755669a",
+      "8b8d8fa5df69"
+     ]
+    },
+    {
+     "key": "s.report.none",
+     "label": "a report for a Provisioning Session for which metrics reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/unknown -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Metrics reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Metrics reporting [unknown] is not provisioned for Provisioning Session [d6d3",
+     "rows": [
+      "e7b7dd7d5694"
+     ]
+    },
+    {
+     "key": "s.openapi",
+     "label": "the Service Access Information before the configurations: every request and response body conforms to the pinned OpenAPI files (3 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "consumption",
+   "title": "The Provider creates, reads, updates and refuses a Consumption Reporting Configuration at M1; the Service Access Information at M5 lists it with the Media AF addresses",
+   "clauses": "5.2.12.2 to 5.2.12.5, 8.12.3.1 and 9.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [
+    "5eb12b629c77",
+    "f3926f47be31",
+    "d08532693cda",
+    "7240b1b047d6",
+    "8b8d8fa5df69",
+    "7fd45d98b4c5",
+    "93595732b82d",
+    "3b1897e68c34",
+    "fd3cfc3375b9",
+    "15c8013b2bf3",
+    "6c9c3590c350",
+    "7649b9e8cb38",
+    "7944e8c1dcfc",
+    "e8fe6cae2303",
+    "207f26451592",
+    "23f8a5b5cd9c",
+    "d637ac81a664"
+   ],
+   "checks": [
+    {
+     "key": "c.create.exit",
+     "label": "the Provider activates consumption reporting with a Consumption Reporting Configuration (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "c.create.request",
+     "label": "the creation is a POST to the well-known sub-resource consumption-reporting-configuration of the Provisioning Session with a JSON body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 201",
+     "rows": [
+      "5eb12b629c77",
+      "f3926f47be31"
+     ]
+    },
+    {
+     "key": "c.create.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "d08532693cda"
+     ]
+    },
+    {
+     "key": "c.create.location",
+     "label": "the request URL is returned as the value of the Location header",
+     "ok": true,
+     "detail": "expected 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration', got 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration'",
+     "rows": [
+      "d08532693cda"
+     ]
+    },
+    {
+     "key": "c.create.body",
+     "label": "the response body is a representation of the current state of the Consumption Reporting Configuration resource (a JSON object)",
+     "ok": true,
+     "detail": "{\n}",
+     "rows": [
+      "7240b1b047d6"
+     ]
+    },
+    {
+     "key": "c.sai.present",
+     "label": "the Service Access Information has a Client Consumption Reporting Configuration, present because consumption reporting is activated for the Provisioning Session",
+     "ok": true,
+     "detail": "{\n\t\"clientConsumptionReportingConfiguration\":\t{\n\t\t\"accessReporting\":\tfalse,\n\t\t\"samplePercentage\":\t100,\n\t\t\"serverAddresses\":\t[\"http://127.0.0.24:17781/3gpp-maf-session-handling/v1/\"]\n\t},\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"d6d3602a-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"provisioningSessi",
+     "rows": [
+      "8b8d8fa5df69"
+     ]
+    },
+    {
+     "key": "c.sai.defaults",
+     "label": "the parameters that the Provider omitted get their defaults in the Client Consumption Reporting Configuration: samplePercentage 100.0 and accessReporting false",
+     "ok": true,
+     "detail": "{'accessReporting': False, 'samplePercentage': 100, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}",
+     "rows": [
+      "7fd45d98b4c5",
+      "93595732b82d"
+     ]
+    },
+    {
+     "key": "c.create.second",
+     "label": "there is at most one Consumption Reporting Configuration for a Provisioning Session: a second creation is refused with a client error and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Consumption Reporting Configuration already exists.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Consumption Reporting Confi",
+     "rows": []
+    },
+    {
+     "key": "c.create.second-unchanged",
+     "label": "the refused creation changed nothing: the configuration is as it was",
+     "ok": true,
+     "detail": "{\n}",
+     "rows": []
+    },
+    {
+     "key": "c.create.bad",
+     "label": "a Consumption Reporting Configuration that is not supported is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d7051e76-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Bad Consumption Reporting Configuration: Field \\\"samplePercentage\\\" value is greater than 100.0 [range [0.",
+     "rows": [
+      "3b1897e68c34"
+     ]
+    },
+    {
+     "key": "c.create.uncreated",
+     "label": "the refused creation left the Consumption Reporting Configuration in an uncreated state",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/d7051e76-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 404",
+     "rows": [
+      "fd3cfc3375b9"
+     ]
+    },
+    {
+     "key": "c.update.request",
+     "label": "the update is a PUT to the Consumption Reporting Configuration with a JSON body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 200",
+     "rows": [
+      "15c8013b2bf3"
+     ]
+    },
+    {
+     "key": "c.update.status",
+     "label": "a successful update returns 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "6c9c3590c350"
+     ]
+    },
+    {
+     "key": "c.update.body",
+     "label": "the response body is a representation of the current state: all three parameters are updated (reportingInterval 30, samplePercentage 50.5, accessReporting true)",
+     "ok": true,
+     "detail": "{\n\t\"reportingInterval\":\t30,\n\t\"samplePercentage\":\t50.5,\n\t\"accessReporting\":\ttrue\n}",
+     "rows": [
+      "6c9c3590c350",
+      "7649b9e8cb38"
+     ]
+    },
+    {
+     "key": "c.show",
+     "label": "the Provider retrieves the Consumption Reporting Configuration with 200 (OK) and the representation of the current state",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 200 {\n\t\"reportingInterval\":\t30,\n\t\"samplePercentage\":\t50.5,\n\t\"accessReporting\":\ttrue\n}",
+     "rows": [
+      "7944e8c1dcfc"
+     ]
+    },
+    {
+     "key": "c.update.nochange",
+     "label": "an acceptable update that results in no change is answered with 204 (No Content) and an empty body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 204 ",
+     "rows": []
+    },
+    {
+     "key": "c.update.bad",
+     "label": "an update that the Media AF does not accept is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Bad Consumption Reporting Configuration: Field \\\"samplePercentage\\\" value is greater than 100.0 [range [0.",
+     "rows": [
+      "e8fe6cae2303"
+     ]
+    },
+    {
+     "key": "c.update.zero",
+     "label": "a reporting interval that is not greater than zero is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Consumption Reporting Configuration not supported: reportingInterval has to be greater than zero\",\n\t\"insta",
+     "rows": [
+      "e8fe6cae2303"
+     ]
+    },
+    {
+     "key": "c.update.kept",
+     "label": "the refused updates left the resource in the state immediately prior to the update operation",
+     "ok": true,
+     "detail": "{\n\t\"reportingInterval\":\t30,\n\t\"samplePercentage\":\t50.5,\n\t\"accessReporting\":\ttrue\n}",
+     "rows": [
+      "207f26451592"
+     ]
+    },
+    {
+     "key": "c.patch",
+     "label": "an update with HTTP PATCH is accepted (the clause names PATCH and PUT): 200 (OK) and the new reportingInterval in the representation",
+     "ok": true,
+     "detail": "PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 200 {\n\t\"reportingInterval\":\t45,\n\t\"samplePercentage\":\t50.5,\n\t\"accessReporting\":\tfalse\n}",
+     "rows": [
+      "15c8013b2bf3"
+     ]
+    },
+    {
+     "key": "c.restore",
+     "label": "the Provider sets the configuration that the reports are submitted under (200)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "c.sai.values",
+     "label": "the Client Consumption Reporting Configuration carries the provisioned values: reportingInterval 30, samplePercentage 50.5, accessReporting true",
+     "ok": true,
+     "detail": "{'accessReporting': True, 'reportingInterval': 30, 'samplePercentage': 50.5, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}",
+     "rows": [
+      "23f8a5b5cd9c",
+      "7fd45d98b4c5",
+      "93595732b82d"
+     ]
+    },
+    {
+     "key": "c.sai.servers",
+     "label": "serverAddresses lists at least one Media AF address, each an absolute http or https URL that ends in a slash (an opaque base URL)",
+     "ok": true,
+     "detail": "['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']",
+     "rows": [
+      "d637ac81a664"
+     ]
+    },
+    {
+     "key": "c.openapi",
+     "label": "consumption reporting configuration at M1 and M5: every request and response body conforms to the pinned OpenAPI files (14 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "metrics",
+   "title": "The Provider creates, reads, updates and refuses Metrics Reporting Configurations at M1; the Service Access Information at M5 lists them with the Media AF addresses",
+   "clauses": "5.2.11.2 to 5.2.11.5, 8.11.3.1, 9.2.3.1 of TS 26.510; 7.8.1 and E.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [
+    "28a33447c695",
+    "4f62aa6377b3",
+    "dc559a0b9705",
+    "2379db4a88f5",
+    "4750a18cc526",
+    "dfff33e2adc1",
+    "78c2cd7be1e5",
+    "6a4cfff1c451",
+    "dc6be17a3483",
+    "9236e7651c64",
+    "8c2150034c12",
+    "bc1aec816f1e",
+    "71fc2d438dd2",
+    "1510d0cea098"
+   ],
+   "checks": [
+    {
+     "key": "m.create.exit",
+     "label": "the Provider creates a Metrics Reporting Configuration (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "m.create.request",
+     "label": "the creation is a POST to the well-known sub-resource metrics-reporting-configurations of the Provisioning Session with a JSON body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations -> 201",
+     "rows": [
+      "28a33447c695",
+      "4f62aa6377b3"
+     ]
+    },
+    {
+     "key": "m.create.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "dc559a0b9705"
+     ]
+    },
+    {
+     "key": "m.create.location",
+     "label": "the resource URL of the new Metrics Reporting Configuration, including its resource identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0', id 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0'",
+     "rows": [
+      "dc559a0b9705"
+     ]
+    },
+    {
+     "key": "m.create.body",
+     "label": "the response body is a representation of the current state of the resource, including the identifier that the Media AF assigned, with the values that were provisioned",
+     "ok": true,
+     "detail": "{'metricsReportingConfigurationId': 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'sliceScope': [{'sd': '000001', 'sst': 1}], 'scheme': 'urn:3gpp:5gms:metrics:common-media-client-data:session', 'dataNetworkName': 'internet', 'reportingStartOffset': 2, 'reportingDuration': 600, 'reportingInterval': 20, 'samplePercentage': 75.5, 'urlFilters': ['.*\\\\.mpd'], 'samplingPeriod': 5, 'positiveCrossingThresholds'",
+     "rows": [
+      "2379db4a88f5"
+     ]
+    },
+    {
+     "key": "m.create.different",
+     "label": "the operation may be performed several times in a Provisioning Session: the second resource has a different identifier",
+     "ok": true,
+     "detail": "d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 and d8683c94-02f7-41f2-a0a3-4563b9a66ac0",
+     "rows": [
+      "4750a18cc526"
+     ]
+    },
+    {
+     "key": "m.create.scheme",
+     "label": "a metrics scheme that the Media AF does not support is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Metrics Reporting Configuration not supported: The metrics scheme is not supported by the Media AF for thi",
+     "rows": [
+      "dfff33e2adc1"
+     ]
+    },
+    {
+     "key": "m.create.metric",
+     "label": "a metric that the Media AF does not support for the scheme is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Metrics Reporting Configuration not supported: The metric is not supported by the Media AF for the metrics",
+     "rows": [
+      "dfff33e2adc1"
+     ]
+    },
+    {
+     "key": "m.create.uncreated",
+     "label": "the refused creations left the resources uncreated: the Service Access Information lists the same number of configurations as before (2)",
+     "ok": true,
+     "detail": "2 before, 2 after",
+     "rows": [
+      "78c2cd7be1e5"
+     ]
+    },
+    {
+     "key": "m.show",
+     "label": "the Provider retrieves the target Metrics Reporting Configuration with 200 (OK) and its representation in the body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 200 {\n\t\"metricsReportingConfigurationId\":\t\"d84d84e4-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"sliceScope\":\t[{\n\t\t\t\"sd\":\t\"000001\",\n\t\t\t\"sst\":\t1\n\t\t}],\n\t\"scheme\":\t\"urn:3gpp:5gms:metrics:common-media-client-data:session\"",
+     "rows": [
+      "6a4cfff1c451",
+      "dc6be17a3483"
+     ]
+    },
+    {
+     "key": "m.update.request",
+     "label": "the update is a PUT to the Metrics Reporting Configuration with a JSON body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 200",
+     "rows": [
+      "9236e7651c64"
+     ]
+    },
+    {
+     "key": "m.update.status",
+     "label": "a successful update returns 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "m.update.body",
+     "label": "the representation of the current state shows the updated values (reportingInterval 25, samplePercentage 60) and the same identifier",
+     "ok": true,
+     "detail": "{\n\t\"metricsReportingConfigurationId\":\t\"d84d84e4-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"sliceScope\":\t[{\n\t\t\t\"sd\":\t\"000001\",\n\t\t\t\"sst\":\t1\n\t\t}],\n\t\"scheme\":\t\"urn:3gpp:5gms:metrics:common-media-client-data:session\",\n\t\"dataNetworkName\":\t\"internet\",\n\t\"reportingStartOffset\":\t2,\n\t\"reportingDuration\":\t600,\n\t\"reporting",
+     "rows": [
+      "8c2150034c12"
+     ]
+    },
+    {
+     "key": "m.update.scheme",
+     "label": "an update with a metrics scheme that the Media AF does not support is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Metrics Reporting Configuration not supported: The metrics scheme is not supported by the Media AF for thi",
+     "rows": [
+      "bc1aec816f1e"
+     ]
+    },
+    {
+     "key": "m.update.readonly",
+     "label": "an attempt to modify the read-only identifier is rejected with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Read-only property.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Metrics Reporting Configuration: metricsReportingConfigurationId is read-only\",\n\t\"instance\":\t\"/prov",
+     "rows": [
+      "71fc2d438dd2"
+     ]
+    },
+    {
+     "key": "m.update.kept",
+     "label": "the refused updates left the resource in the state immediately prior to the update operation",
+     "ok": true,
+     "detail": "{\n\t\"metricsReportingConfigurationId\":\t\"d84d84e4-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"sliceScope\":\t[{\n\t\t\t\"sd\":\t\"000001\",\n\t\t\t\"sst\":\t1\n\t\t}],\n\t\"scheme\":\t\"urn:3gpp:5gms:metrics:common-media-client-data:session\",\n\t\"dataNetworkName\":\t\"internet\",\n\t\"reportingStartOffset\":\t2,\n\t\"reportingDuration\":\t600,\n\t\"reporting",
+     "rows": [
+      "1510d0cea098"
+     ]
+    },
+    {
+     "key": "m.restore",
+     "label": "the Provider sets the configuration that the reports are submitted under (200)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "m.openapi",
+     "label": "metrics reporting configurations at M1: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "sai",
+   "title": "The Service Access Information at M5 lists the consumption configuration, the metrics configurations and the Media AF addresses to report to",
+   "clauses": "5.3.2.3, 9.2.3.1, 9.5.2 and 9.6.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "78e86755669a",
+    "9298aa20a82a",
+    "acb130db47b8",
+    "09b40562d881",
+    "99294a77af69",
+    "c6bae07b7b1f",
+    "e959afac9eb1",
+    "1b67a239196a",
+    "1d389a3f49d1",
+    "c82cae91a580",
+    "3d3c9f3fd0d4",
+    "87375ea01794",
+    "9caa7dcb521f",
+    "c59f17a62cd6",
+    "23f8a5b5cd9c",
+    "7fd45d98b4c5",
+    "8b8d8fa5df69",
+    "93595732b82d",
+    "d637ac81a664",
+    "b9b4614259de"
+   ],
+   "checks": [
+    {
+     "key": "i.status",
+     "label": "the Service Access Information is returned with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "i.session",
+     "label": "the Service Access Information names the Provisioning Session and its type",
+     "ok": true,
+     "detail": "{'clientConsumptionReportingConfiguration': {'accessReporting': True, 'reportingInterval': 30, 'samplePercentage': 50.5, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}, ",
+     "rows": []
+    },
+    {
+     "key": "i.metrics.present",
+     "label": "clientMetricsReportingConfigurations is present because metrics reporting is provisioned and contains one entry for each Metrics Reporting Configuration (2)",
+     "ok": true,
+     "detail": "['d84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'd8683c94-02f7-41f2-a0a3-4563b9a66ac0']",
+     "rows": [
+      "78e86755669a"
+     ]
+    },
+    {
+     "key": "i.metrics.id",
+     "label": "metricsReportingConfigurationId is the same as the identifier provisioned at M1",
+     "ok": true,
+     "detail": "expected 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', got 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0'",
+     "rows": [
+      "9298aa20a82a"
+     ]
+    },
+    {
+     "key": "i.metrics.scheme",
+     "label": "scheme is the URI of the metrics scheme that reports use",
+     "ok": true,
+     "detail": "expected 'urn:3gpp:5gms:metrics:common-media-client-data:session', got 'urn:3gpp:5gms:metrics:common-media-client-data:session'",
+     "rows": [
+      "acb130db47b8"
+     ]
+    },
+    {
+     "key": "i.metrics.timing",
+     "label": "reportingInterval, reportingStartOffset, reportingDuration and samplePercentage are those of the Metrics Reporting Configuration (20, 2, 600, 75.5)",
+     "ok": true,
+     "detail": "{'dataNetworkName': 'internet', 'metrics': ['urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr'], 'metricsReportingConfigurationId': 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'negativeCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [0.5]}, 'positiveCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [2]}, 'reportingDuration': 600, 'reportingInterval': 20, 'reportingStartOffset': 2, 'samplePercentage': 75.5, 'samplingPeriod': 5, 'scheme': 'urn:3gpp:5gms:metrics:common-media-client-data:session', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/'], 'sliceScope': [{'sd': '000001', 'sst': 1}], 'urlFilters': ['.*\\\\.mpd']}",
+     "rows": [
+      "09b40562d881",
+      "99294a77af69",
+      "c6bae07b7b1f",
+      "e959afac9eb1"
+     ]
+    },
+    {
+     "key": "i.metrics.scope",
+     "label": "sliceScope, dataNetworkName and urlFilters are those of the Metrics Reporting Configuration",
+     "ok": true,
+     "detail": "{'dataNetworkName': 'internet', 'metrics': ['urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr'], 'metricsReportingConfigurationId': 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'negativeCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [0.5]}, 'positiveCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [2]}, 'reportingDuration': 600, 'reportingInterval': 20, 'reportingStartOffset': 2, 'samplePercentage': 75.5, 'samplingPeriod': 5, 'scheme': 'urn:3gpp:5gms:metrics:common-media-client-data:session', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/'], 'sliceScope': [{'sd': '000001', 'sst': 1}], 'urlFilters': ['.*\\\\.mpd']}",
+     "rows": [
+      "1b67a239196a",
+      "1d389a3f49d1",
+      "c82cae91a580"
+     ]
+    },
+    {
+     "key": "i.metrics.metrics",
+     "label": "metrics lists the metrics to report, and the crossing thresholds are those of the Metrics Reporting Configuration",
+     "ok": true,
+     "detail": "{'dataNetworkName': 'internet', 'metrics': ['urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr'], 'metricsReportingConfigurationId': 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'negativeCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [0.5]}, 'positiveCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [2]}, 'reportingDuration': 600, 'reportingInterval': 20, 'reportingStartOffset': 2, 'samplePercentage': 75.5, 'samplingPeriod': 5, 'scheme': 'urn:3gpp:5gms:metrics:common-media-client-data:session', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/'], 'sliceScope': [{'sd': '000001', 'sst': 1}], 'urlFilters': ['.*\\\\.mpd']}",
+     "rows": [
+      "3d3c9f3fd0d4",
+      "87375ea01794",
+      "9caa7dcb521f"
+     ]
+    },
+    {
+     "key": "i.metrics.sampling",
+     "label": "the sampling period of the Metrics Reporting Configuration is carried (5)",
+     "ok": true,
+     "detail": "{'dataNetworkName': 'internet', 'metrics': ['urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr'], 'metricsReportingConfigurationId': 'd84d84e4-02f7-41f2-a0a3-4563b9a66ac0', 'negativeCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [0.5]}, 'positiveCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [2]}, 'reportingDuration': 600, 'reportingInterval': 20, 'reportingStartOffset': 2, 'samplePercentage': 75.5, 'samplingPeriod': 5, 'scheme': 'urn:3gpp:5gms:metrics:common-media-client-data:session', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/'], 'sliceScope': [{'sd': '000001', 'sst': 1}], 'urlFilters': ['.*\\\\.mpd']}",
+     "rows": []
+    },
+    {
+     "key": "i.metrics.second",
+     "label": "the second entry carries the scheme and the metric of the second configuration, and samplePercentage 100.0 because the Provider omitted it",
+     "ok": true,
+     "detail": "{'metrics': ['urn:3GPP:ns:PSS:DASH:QM10#AvgThroughput'], 'metricsReportingConfigurationId': 'd8683c94-02f7-41f2-a0a3-4563b9a66ac0', 'samplePercentage': 100, 'samplingPeriod': 10, 'scheme': 'urn:3GPP:ns:PSS:DASH:QM10', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}",
+     "rows": []
+    },
+    {
+     "key": "i.metrics.servers",
+     "label": "every Client Metrics Reporting Configuration has serverAddresses with at least one opaque base URL",
+     "ok": true,
+     "detail": "[['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/'], ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']]",
+     "rows": [
+      "c59f17a62cd6"
+     ]
+    },
+    {
+     "key": "i.consumption",
+     "label": "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting",
+     "ok": true,
+     "detail": "{'accessReporting': True, 'reportingInterval': 30, 'samplePercentage': 50.5, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}",
+     "rows": [
+      "23f8a5b5cd9c",
+      "7fd45d98b4c5",
+      "8b8d8fa5df69",
+      "93595732b82d",
+      "d637ac81a664"
+     ]
+    },
+    {
+     "key": "i.bases",
+     "label": "the Media AF addresses are the base URLs of the M5 API of this Media AF: the endpoints of the following steps are built from them",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/ and http://127.0.0.24:17781/3gpp-maf-session-handling/v1/",
+     "rows": [
+      "b9b4614259de"
+     ]
+    },
+    {
+     "key": "i.plain",
+     "label": "the Service Access Information of the other Provisioning Session shows no reporting configuration",
+     "ok": true,
+     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"d7051e76-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": []
+    },
+    {
+     "key": "i.openapi",
+     "label": "Service Access Information: every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "consumption-report",
+   "title": "A client submits consumption reports to the address in the Service Access Information: accepted with 200, kept by the Media AF; reports that cannot be accepted are refused",
+   "clauses": "5.3.6.2, 9.6.2, 9.6.3.1 and 9.6.3.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.1,
+   "rows": [
+    "b84785131641",
+    "b9b4614259de",
+    "f5364f9b8288"
+   ],
+   "checks": [
+    {
+     "key": "r.c.status",
+     "label": "the Media AF acknowledges the successful processing of a consumption report with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "b84785131641"
+     ]
+    },
+    {
+     "key": "r.c.empty",
+     "label": "the response message has an empty body",
+     "ok": true,
+     "detail": "expected b'', got b''",
+     "rows": [
+      "b84785131641"
+     ]
+    },
+    {
+     "key": "r.c.url",
+     "label": "the report was submitted to the Media AF address of the Service Access Information followed by the Provisioning Session and consumption-reporting (the format of the reporting procedure)",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting",
+     "rows": [
+      "b9b4614259de"
+     ]
+    },
+    {
+     "key": "r.c.kept",
+     "label": "the report is where the Media AF keeps reports (maf.dataCollectionDir): one file with the bytes of the report",
+     "ok": true,
+     "detail": "1 files: ['client-1_2026-12-28T19:49:52.862788Z.json']",
+     "rows": []
+    },
+    {
+     "key": "r.c.full",
+     "label": "a consumption report with several consumption reporting units and their optional properties (endpoint addresses, slice, data network, location) is accepted with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "r.c.kept2",
+     "label": "both reports are kept as separate files, the second with the bytes that were submitted",
+     "ok": true,
+     "detail": "2 files",
+     "rows": []
+    },
+    {
+     "key": "r.c.syntax",
+     "label": "a consumption report that is not JSON is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed consumption report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66a",
+     "rows": []
+    },
+    {
+     "key": "r.c.missing",
+     "label": "a consumption report without the mandatory sessionId is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed consumption report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66a",
+     "rows": []
+    },
+    {
+     "key": "r.c.type",
+     "label": "a consumption report whose reportingClientId is not a string is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed consumption report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66a",
+     "rows": []
+    },
+    {
+     "key": "r.c.entry",
+     "label": "a consumption report whose mediaPlayerEntry is not an absolute http or https URL is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"The mediaPlayerEntry of the consumption report for Provisioning Session [d6d3602a-02f7-41f2-",
+     "rows": []
+    },
+    {
+     "key": "r.c.unit",
+     "label": "a consumption report with a reporting unit that lacks its duration is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed consumption report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66a",
+     "rows": []
+    },
+    {
+     "key": "r.c.media-type",
+     "label": "a consumption report that is not submitted as application/json is refused with 415 (Unsupported Media Type) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type\",\n\t\"status\":\t415,\n\t\"detail\":\t\"The media type [text/plain] of a consumption report has to be application/json.\",\n\t\"instance",
+     "rows": []
+    },
+    {
+     "key": "r.c.method",
+     "label": "the only HTTP method that the endpoint supports is POST: a GET is refused with 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [GET] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/d6d3602a-",
+     "rows": []
+    },
+    {
+     "key": "r.c.none",
+     "label": "a report for a Provisioning Session for which consumption reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d7051e76-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Consumption reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Consumption reporting is not provisioned for Provisioning Session [d7051e",
+     "rows": [
+      "f5364f9b8288"
+     ]
+    },
+    {
+     "key": "r.c.unknown",
+     "label": "a report for a Provisioning Session that does not exist is refused with 403 (Forbidden): consumption reporting is not provisioned for it",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/no-such-session/consumption-reporting -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Consumption reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Consumption reporting is not provisioned for Provisioning Session [no-suc",
+     "rows": [
+      "f5364f9b8288"
+     ]
+    },
+    {
+     "key": "r.c.not-kept",
+     "label": "a refused report is not processed: the Media AF keeps exactly the two accepted reports, and nothing for the sessions that are not provisioned",
+     "ok": true,
+     "detail": "2 files",
+     "rows": []
+    },
+    {
+     "key": "r.c.openapi",
+     "label": "consumption reports: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "metrics-report",
+   "title": "A client submits metrics reports to the address in the Service Access Information: accepted with 200, kept by the Media AF; reports that cannot be accepted are refused",
+   "clauses": "5.3.5.2, 9.5.2, 9.5.3.2 of TS 26.510; 11.4.3 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.1,
+   "rows": [
+    "60851f568457",
+    "d79d0af7d53f",
+    "e7b7dd7d5694"
+   ],
+   "checks": [
+    {
+     "key": "r.m.status",
+     "label": "the Media AF acknowledges the successful processing of a metrics report with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "60851f568457"
+     ]
+    },
+    {
+     "key": "r.m.empty",
+     "label": "the response message has an empty body",
+     "ok": true,
+     "detail": "expected b'', got b''",
+     "rows": [
+      "60851f568457"
+     ]
+    },
+    {
+     "key": "r.m.url",
+     "label": "the report was submitted to the Media AF address of the Service Access Information followed by the Provisioning Session, metrics-reporting and the metrics reporting configuration identifier",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0",
+     "rows": []
+    },
+    {
+     "key": "r.m.kept",
+     "label": "the report is where the Media AF keeps reports (maf.dataCollectionDir): one file with the bytes of the report",
+     "ok": true,
+     "detail": "1 files: ['client-1_6f9619ff-8b86-d011-b42d-00cf4fc964ff_2026-12-28T19:49:52Z.json']",
+     "rows": []
+    },
+    {
+     "key": "r.m.full",
+     "label": "a metrics report with the optional properties and several samples is accepted with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "r.m.kept2",
+     "label": "both reports are kept as separate files, the second with the bytes that were submitted",
+     "ok": true,
+     "detail": "2 files",
+     "rows": []
+    },
+    {
+     "key": "r.m.syntax",
+     "label": "a metrics report that is not JSON is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed metrics report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66ac0]:",
+     "rows": []
+    },
+    {
+     "key": "r.m.missing",
+     "label": "a metrics report without the mandatory reportTimestamp is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed metrics report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66ac0]:",
+     "rows": []
+    },
+    {
+     "key": "r.m.client",
+     "label": "a metrics report whose session has no clientId is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed metrics report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66ac0]:",
+     "rows": []
+    },
+    {
+     "key": "r.m.data",
+     "label": "a metrics report whose sample carries no client data is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed metrics report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66ac0]:",
+     "rows": []
+    },
+    {
+     "key": "r.m.xml",
+     "label": "a report that is not well-formed XML, submitted as a QoE report of the 3GPP DASH scheme, is refused with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d8683c94-02f7-41f2-a0a3-4563b9a66ac0 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Malformed request body\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Badly formed metrics report for Provisioning Session [d6d3602a-02f7-41f2-a0a3-4563b9a66ac0]:",
+     "rows": []
+    },
+    {
+     "key": "r.m.media-type",
+     "label": "a report with a MIME content type that is consistent with none of the provisioned metrics schemes is refused with 415 (Unsupported Media Type) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type\",\n\t\"status\":\t415,\n\t\"detail\":\t\"The media type [text/plain] is not consistent with a metrics scheme provisioned for Provisio",
+     "rows": [
+      "d79d0af7d53f"
+     ]
+    },
+    {
+     "key": "r.m.method",
+     "label": "the only HTTP method that the endpoint supports is POST: a GET is refused with 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [GET] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/d6d3602a-",
+     "rows": []
+    },
+    {
+     "key": "r.m.none",
+     "label": "a report for a Provisioning Session for which metrics reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d7051e76-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Metrics reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Metrics reporting [d84d84e4-02f7-41f2-a0a3-4563b9a66ac0] is not provisioned f",
+     "rows": [
+      "e7b7dd7d5694"
+     ]
+    },
+    {
+     "key": "r.m.unknown",
+     "label": "a report for a metrics reporting configuration identifier that is not provisioned is refused with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/no-such-configuration -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Metrics reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Metrics reporting [no-such-configuration] is not provisioned for Provisioning",
+     "rows": [
+      "e7b7dd7d5694"
+     ]
+    },
+    {
+     "key": "r.m.not-kept",
+     "label": "a refused report is not processed: the Media AF keeps exactly the two accepted reports, and nothing for the other session",
+     "ok": true,
+     "detail": "2 files",
+     "rows": []
+    },
+    {
+     "key": "r.m.openapi",
+     "label": "metrics reports: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "deactivate",
+   "title": "The Provider destroys the configurations: the Service Access Information no longer lists them and reports are no longer accepted",
+   "clauses": "5.2.11.5, 5.2.12.5, 5.3.5.2 and 5.3.6.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.9,
+   "rows": [
+    "3191299a3092",
+    "ebdebfea6f91",
+    "e324d9a02fa3",
+    "3150d4803e31"
+   ],
+   "checks": [
+    {
+     "key": "x.m.status",
+     "label": "the destruction of a Metrics Reporting Configuration is acknowledged with 204 (No Content)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 204",
+     "rows": [
+      "3191299a3092"
+     ]
+    },
+    {
+     "key": "x.m.gone",
+     "label": "a subsequent operation that cites the destroyed Metrics Reporting Configuration results in 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting-configurations/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 404",
+     "rows": [
+      "ebdebfea6f91"
+     ]
+    },
+    {
+     "key": "x.m.sai",
+     "label": "the Service Access Information lists only the Metrics Reporting Configuration that remains",
+     "ok": true,
+     "detail": "['d8683c94-02f7-41f2-a0a3-4563b9a66ac0']",
+     "rows": [
+      "e324d9a02fa3"
+     ]
+    },
+    {
+     "key": "x.m.report",
+     "label": "a metrics report for the destroyed configuration is refused with 403 (Forbidden): the configuration is no longer provisioned",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/metrics-reporting/d84d84e4-02f7-41f2-a0a3-4563b9a66ac0 -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Metrics reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Metrics reporting [d84d84e4-02f7-41f2-a0a3-4563b9a66ac0] is not provisioned f",
+     "rows": [
+      "e324d9a02fa3"
+     ]
+    },
+    {
+     "key": "x.m.not-kept",
+     "label": "the Media AF keeps no further metrics report",
+     "ok": true,
+     "detail": "2 files, was 2",
+     "rows": [
+      "e324d9a02fa3"
+     ]
+    },
+    {
+     "key": "x.m.none",
+     "label": "with the last Metrics Reporting Configuration destroyed the Service Access Information has no clientMetricsReportingConfigurations",
+     "ok": true,
+     "detail": "{\n\t\"clientConsumptionReportingConfiguration\":\t{\n\t\t\"accessReporting\":\ttrue,\n\t\t\"reportingInterval\":\t30,\n\t\t\"samplePercentage\":\t50.5,\n\t\t\"serverAddresses\":\t[\"http://127.0.0.24:17781/3gpp-maf-session-handli",
+     "rows": []
+    },
+    {
+     "key": "x.c.status",
+     "label": "the destruction of the Consumption Reporting Configuration is acknowledged with 204 (No Content)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 204",
+     "rows": []
+    },
+    {
+     "key": "x.c.gone",
+     "label": "a subsequent operation on the destroyed Consumption Reporting Configuration results in 404 (Not Found) or 410 (Gone) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting-configuration -> 404",
+     "rows": []
+    },
+    {
+     "key": "x.c.sai",
+     "label": "the Service Access Information has no Client Consumption Reporting Configuration any more",
+     "ok": true,
+     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"d6d3602a-02f7-41f2-a0a3-4563b9a66ac0\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": [
+      "3150d4803e31"
+     ]
+    },
+    {
+     "key": "x.c.report",
+     "label": "a consumption report after the destruction is refused with 403 (Forbidden): consumption reporting is no longer provisioned",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d6d3602a-02f7-41f2-a0a3-4563b9a66ac0/consumption-reporting -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Consumption reporting is not provisioned.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Consumption reporting is not provisioned for Provisioning Session [d6d360",
+     "rows": [
+      "3150d4803e31"
+     ]
+    },
+    {
+     "key": "x.c.not-kept",
+     "label": "the Media AF keeps no further consumption report",
+     "ok": true,
+     "detail": "2 files, was 2",
+     "rows": [
+      "3150d4803e31"
+     ]
+    },
+    {
+     "key": "x.openapi",
+     "label": "the destruction of the configurations: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "78e86755669a": {
+   "checks": [
+    "the Service Access Information of a Provisioning Session without reporting configurations has neither a Client Consumption Reporting Configuration nor Client Metrics Reporting Configurations (both are present only if activated)",
+    "clientMetricsReportingConfigurations is present because metrics reporting is provisioned and contains one entry for each Metrics Reporting Configuration (2)"
+   ],
+   "ok": true,
+   "steps": [
+    "sessions",
+    "sai"
+   ]
+  },
+  "8b8d8fa5df69": {
+   "checks": [
+    "the Service Access Information of a Provisioning Session without reporting configurations has neither a Client Consumption Reporting Configuration nor Client Metrics Reporting Configurations (both are present only if activated)",
+    "the Service Access Information has a Client Consumption Reporting Configuration, present because consumption reporting is activated for the Provisioning Session",
+    "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting"
+   ],
+   "ok": true,
+   "steps": [
+    "sessions",
+    "consumption",
+    "sai"
+   ]
+  },
+  "e7b7dd7d5694": {
+   "checks": [
+    "a report for a Provisioning Session for which metrics reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+    "a report for a Provisioning Session for which metrics reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+    "a report for a metrics reporting configuration identifier that is not provisioned is refused with 403 (Forbidden) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "sessions",
+    "metrics-report"
+   ]
+  },
+  "5eb12b629c77": {
+   "checks": [
+    "the creation is a POST to the well-known sub-resource consumption-reporting-configuration of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "f3926f47be31": {
+   "checks": [
+    "the creation is a POST to the well-known sub-resource consumption-reporting-configuration of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "d08532693cda": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the request URL is returned as the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "7240b1b047d6": {
+   "checks": [
+    "the response body is a representation of the current state of the Consumption Reporting Configuration resource (a JSON object)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "7fd45d98b4c5": {
+   "checks": [
+    "the parameters that the Provider omitted get their defaults in the Client Consumption Reporting Configuration: samplePercentage 100.0 and accessReporting false",
+    "the Client Consumption Reporting Configuration carries the provisioned values: reportingInterval 30, samplePercentage 50.5, accessReporting true",
+    "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "sai"
+   ]
+  },
+  "93595732b82d": {
+   "checks": [
+    "the parameters that the Provider omitted get their defaults in the Client Consumption Reporting Configuration: samplePercentage 100.0 and accessReporting false",
+    "the Client Consumption Reporting Configuration carries the provisioned values: reportingInterval 30, samplePercentage 50.5, accessReporting true",
+    "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "sai"
+   ]
+  },
+  "3b1897e68c34": {
+   "checks": [
+    "a Consumption Reporting Configuration that is not supported is refused with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "fd3cfc3375b9": {
+   "checks": [
+    "the refused creation left the Consumption Reporting Configuration in an uncreated state"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "15c8013b2bf3": {
+   "checks": [
+    "the update is a PUT to the Consumption Reporting Configuration with a JSON body",
+    "an update with HTTP PATCH is accepted (the clause names PATCH and PUT): 200 (OK) and the new reportingInterval in the representation"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "6c9c3590c350": {
+   "checks": [
+    "a successful update returns 200 (OK)",
+    "the response body is a representation of the current state: all three parameters are updated (reportingInterval 30, samplePercentage 50.5, accessReporting true)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "7649b9e8cb38": {
+   "checks": [
+    "the response body is a representation of the current state: all three parameters are updated (reportingInterval 30, samplePercentage 50.5, accessReporting true)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "7944e8c1dcfc": {
+   "checks": [
+    "the Provider retrieves the Consumption Reporting Configuration with 200 (OK) and the representation of the current state"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "e8fe6cae2303": {
+   "checks": [
+    "an update that the Media AF does not accept is refused with 400 (Bad Request) and an error message body",
+    "a reporting interval that is not greater than zero is refused with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "207f26451592": {
+   "checks": [
+    "the refused updates left the resource in the state immediately prior to the update operation"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "23f8a5b5cd9c": {
+   "checks": [
+    "the Client Consumption Reporting Configuration carries the provisioned values: reportingInterval 30, samplePercentage 50.5, accessReporting true",
+    "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "sai"
+   ]
+  },
+  "d637ac81a664": {
+   "checks": [
+    "serverAddresses lists at least one Media AF address, each an absolute http or https URL that ends in a slash (an opaque base URL)",
+    "the Client Consumption Reporting Configuration is present with serverAddresses, reportingInterval, samplePercentage and accessReporting"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "sai"
+   ]
+  },
+  "28a33447c695": {
+   "checks": [
+    "the creation is a POST to the well-known sub-resource metrics-reporting-configurations of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "4f62aa6377b3": {
+   "checks": [
+    "the creation is a POST to the well-known sub-resource metrics-reporting-configurations of the Provisioning Session with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "dc559a0b9705": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the resource URL of the new Metrics Reporting Configuration, including its resource identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "2379db4a88f5": {
+   "checks": [
+    "the response body is a representation of the current state of the resource, including the identifier that the Media AF assigned, with the values that were provisioned"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "4750a18cc526": {
+   "checks": [
+    "the operation may be performed several times in a Provisioning Session: the second resource has a different identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "dfff33e2adc1": {
+   "checks": [
+    "a metrics scheme that the Media AF does not support is refused with 400 (Bad Request) and an error message body",
+    "a metric that the Media AF does not support for the scheme is refused with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "78c2cd7be1e5": {
+   "checks": [
+    "the refused creations left the resources uncreated: the Service Access Information lists the same number of configurations as before (2)"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "6a4cfff1c451": {
+   "checks": [
+    "the Provider retrieves the target Metrics Reporting Configuration with 200 (OK) and its representation in the body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "dc6be17a3483": {
+   "checks": [
+    "the Provider retrieves the target Metrics Reporting Configuration with 200 (OK) and its representation in the body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "9236e7651c64": {
+   "checks": [
+    "the update is a PUT to the Metrics Reporting Configuration with a JSON body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "8c2150034c12": {
+   "checks": [
+    "the representation of the current state shows the updated values (reportingInterval 25, samplePercentage 60) and the same identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "bc1aec816f1e": {
+   "checks": [
+    "an update with a metrics scheme that the Media AF does not support is refused with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "71fc2d438dd2": {
+   "checks": [
+    "an attempt to modify the read-only identifier is rejected with 403 (Forbidden) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "1510d0cea098": {
+   "checks": [
+    "the refused updates left the resource in the state immediately prior to the update operation"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "9298aa20a82a": {
+   "checks": [
+    "metricsReportingConfigurationId is the same as the identifier provisioned at M1"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "acb130db47b8": {
+   "checks": [
+    "scheme is the URI of the metrics scheme that reports use"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "09b40562d881": {
+   "checks": [
+    "reportingInterval, reportingStartOffset, reportingDuration and samplePercentage are those of the Metrics Reporting Configuration (20, 2, 600, 75.5)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "99294a77af69": {
+   "checks": [
+    "reportingInterval, reportingStartOffset, reportingDuration and samplePercentage are those of the Metrics Reporting Configuration (20, 2, 600, 75.5)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "c6bae07b7b1f": {
+   "checks": [
+    "reportingInterval, reportingStartOffset, reportingDuration and samplePercentage are those of the Metrics Reporting Configuration (20, 2, 600, 75.5)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "e959afac9eb1": {
+   "checks": [
+    "reportingInterval, reportingStartOffset, reportingDuration and samplePercentage are those of the Metrics Reporting Configuration (20, 2, 600, 75.5)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "1b67a239196a": {
+   "checks": [
+    "sliceScope, dataNetworkName and urlFilters are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "1d389a3f49d1": {
+   "checks": [
+    "sliceScope, dataNetworkName and urlFilters are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "c82cae91a580": {
+   "checks": [
+    "sliceScope, dataNetworkName and urlFilters are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "3d3c9f3fd0d4": {
+   "checks": [
+    "metrics lists the metrics to report, and the crossing thresholds are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "87375ea01794": {
+   "checks": [
+    "metrics lists the metrics to report, and the crossing thresholds are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "9caa7dcb521f": {
+   "checks": [
+    "metrics lists the metrics to report, and the crossing thresholds are those of the Metrics Reporting Configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "c59f17a62cd6": {
+   "checks": [
+    "every Client Metrics Reporting Configuration has serverAddresses with at least one opaque base URL"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "b9b4614259de": {
+   "checks": [
+    "the Media AF addresses are the base URLs of the M5 API of this Media AF: the endpoints of the following steps are built from them",
+    "the report was submitted to the Media AF address of the Service Access Information followed by the Provisioning Session and consumption-reporting (the format of the reporting procedure)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai",
+    "consumption-report"
+   ]
+  },
+  "b84785131641": {
+   "checks": [
+    "the Media AF acknowledges the successful processing of a consumption report with 200 (OK)",
+    "the response message has an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption-report"
+   ]
+  },
+  "f5364f9b8288": {
+   "checks": [
+    "a report for a Provisioning Session for which consumption reporting is not provisioned is refused with 403 (Forbidden) and an error message body",
+    "a report for a Provisioning Session that does not exist is refused with 403 (Forbidden): consumption reporting is not provisioned for it"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption-report"
+   ]
+  },
+  "60851f568457": {
+   "checks": [
+    "the Media AF acknowledges the successful processing of a metrics report with 200 (OK)",
+    "the response message has an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics-report"
+   ]
+  },
+  "d79d0af7d53f": {
+   "checks": [
+    "a report with a MIME content type that is consistent with none of the provisioned metrics schemes is refused with 415 (Unsupported Media Type) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics-report"
+   ]
+  },
+  "3191299a3092": {
+   "checks": [
+    "the destruction of a Metrics Reporting Configuration is acknowledged with 204 (No Content)"
+   ],
+   "ok": true,
+   "steps": [
+    "deactivate"
+   ]
+  },
+  "ebdebfea6f91": {
+   "checks": [
+    "a subsequent operation that cites the destroyed Metrics Reporting Configuration results in 410 (Gone) or else 404 (Not Found) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "deactivate"
+   ]
+  },
+  "e324d9a02fa3": {
+   "checks": [
+    "the Service Access Information lists only the Metrics Reporting Configuration that remains",
+    "a metrics report for the destroyed configuration is refused with 403 (Forbidden): the configuration is no longer provisioned",
+    "the Media AF keeps no further metrics report"
+   ],
+   "ok": true,
+   "steps": [
+    "deactivate"
+   ]
+  },
+  "3150d4803e31": {
+   "checks": [
+    "the Service Access Information has no Client Consumption Reporting Configuration any more",
+    "a consumption report after the destruction is refused with 403 (Forbidden): consumption reporting is no longer provisioned",
+    "the Media AF keeps no further consumption report"
+   ],
+   "ok": true,
+   "steps": [
+    "deactivate"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "consumption",
+   "key": "c.patch.merge",
+   "text": "A JSON merge patch that names only reportingInterval changed accessReporting as well: before the patch the Media AF held True, after it False (samplePercentage 50.5 before, 50.5 after). The media type application/merge-patch+json leaves the members that the patch does not name as they are (RFC 7396); the clause says that the replacement representation is in the body of the request, so it is not clear that the clause demands merge semantics. Reported as a candidate defect of the Media AF."
+  },
+  {
+   "step": "consumption-report",
+   "key": "r.where",
+   "text": "No clause names the place where the Media AF keeps an accepted report; this Media AF writes one file per report below maf.dataCollectionDir/<provisioning session>/consumption_reports or metrics_reports, and the tests read them there."
+  }
+ ]
+}

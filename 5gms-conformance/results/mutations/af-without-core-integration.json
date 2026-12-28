@@ -20,7 +20,7 @@
   {
    "step": "bdt-template",
    "key": "b.pcf.window",
-   "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T21:28:00Z to 2026-12-28T22:28:00Z)",
+   "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T21:50:00Z to 2026-12-28T22:50:00Z)",
    "detail": "{}"
   },
   {
@@ -45,7 +45,7 @@
    "step": "bdt-template",
    "key": "b.pcf.before",
    "label": "the policy exists in the PCF before the time window starts (it is created prior to the start of the window)",
-   "detail": "now 2026-12-28T19:28:13Z, window starts 2026-12-28T21:28:00Z"
+   "detail": "now 2026-12-28T19:50:39Z, window starts 2026-12-28T21:50:00Z"
   },
   {
    "step": "bdt-template",
@@ -69,5 +69,5 @@
   "pcf-down": "pending",
   "n2": "pending"
  },
- "run": "2026-12-28 20:28:13 CET"
+ "run": "2026-12-28 20:50:39 CET"
 }

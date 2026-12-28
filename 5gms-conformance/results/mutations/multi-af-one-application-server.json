@@ -1,0 +1,49 @@
+{
+ "name": "multi-af-one-application-server",
+ "feature": "03b-multiple-application-servers",
+ "component": "Media AF",
+ "how": "the Media AF is configured with only the first of the two Application Servers (the second entry of applicationServers is removed from a copy of maf.yaml), so the second Media AS never hears of the configuration or the purge",
+ "steps": [
+  "purge"
+ ],
+ "expected checks": [
+  "h.as.create",
+  "p.as.request",
+  "p.sum"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "hosting",
+   "key": "h.as.create",
+   "label": "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body",
+   "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/0c86b230-02f8-41f2-aaae-b9f130250ba4', 201)], 'as2': []}"
+  },
+  {
+   "step": "hosting",
+   "key": "h.confirmed",
+   "label": "the creation is confirmed to the Provider after both Media ASs have taken the configuration: at the moment of the 201 at M1 both recorders had already seen the answer 201 of their Media AS",
+   "detail": "0.4 s"
+  },
+  {
+   "step": "hosting",
+   "key": "h.as.same",
+   "label": "the two Media ASs receive the same Content Hosting Configuration (the ingest configuration, the distribution configurations and the external service identifier)",
+   "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-0c86b230-02f8-41f2-aaae-b9f13\", 'as2': '{}'}"
+  },
+  {
+   "step": "hosting",
+   "key": "h.as.as2",
+   "label": "Media AS as2 (127.0.0.53) holds the Content Hosting Configuration and has it activated: the AF activated it with POST of the boolean true (202 or 204), the Media AS lists it",
+   "detail": "[]; []"
+  }
+ ],
+ "step results": {
+  "hosting": "fail",
+  "m4": "blocked",
+  "purge": "blocked",
+  "destroy": "pending",
+  "one-down": "pending"
+ },
+ "run": "2026-12-28 20:51:24 CET"
+}

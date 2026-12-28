@@ -1,0 +1,29 @@
+{
+ "name": "multi-as-purge-keeps-entries",
+ "feature": "03b-multiple-application-servers",
+ "component": "Media AS",
+ "how": "each Media AS counts the matching cache entries and answers as before, but does not delete the cache files (copy of the Media AS, one statement replaced by pass)",
+ "steps": [
+  "purge"
+ ],
+ "expected checks": [
+  "p.refetch"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "purge",
+   "key": "p.refetch",
+   "label": "after the purge both Media ASs fetch the Media Entry Point from the Origin again (two requests at the Origin) and serve the current bytes",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "hosting": "pass",
+  "m4": "pass",
+  "purge": "fail",
+  "destroy": "pending",
+  "one-down": "pending"
+ },
+ "run": "2026-12-28 20:51:35 CET"
+}

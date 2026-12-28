@@ -1,0 +1,464 @@
+{
+ "title": "Feature 3b: two Media ASs behind one Media AF (Provider, Media AF, two Media ASs, Origin, client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "hosting",
+   "title": "The Provider creates a Content Hosting Configuration: the Media AF configures both Media ASs over M3 and confirms the creation to the Provider only when both have taken it",
+   "clauses": "5.2.8.2, 5.2.8.3 of TS 26.510; 4.5.4.1 to 4.5.4.4 of TS 26.512; 5.4.2 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.1,
+   "rows": [
+    "ed993b90cd70",
+    "beed5fc13240",
+    "b95337933f86"
+   ],
+   "checks": [
+    {
+     "key": "h.session",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "h.exit",
+     "label": "the Provider creates the Content Hosting Configuration (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "h.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "h.base",
+     "label": "the Media AF assigns the service location base URL of the distribution on its canonical domain name",
+     "ok": true,
+     "detail": "http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/",
+     "rows": []
+    },
+    {
+     "key": "h.as.create",
+     "label": "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body",
+     "ok": true,
+     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc', 201)], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc', 201)]}",
+     "rows": [
+      "ed993b90cd70",
+      "beed5fc13240",
+      "b95337933f86"
+     ]
+    },
+    {
+     "key": "h.confirmed",
+     "label": "the creation is confirmed to the Provider after both Media ASs have taken the configuration: at the moment of the 201 at M1 both recorders had already seen the answer 201 of their Media AS",
+     "ok": true,
+     "detail": "0.8 s",
+     "rows": []
+    },
+    {
+     "key": "h.as.same",
+     "label": "the two Media ASs receive the same Content Hosting Configuration (the ingest configuration, the distribution configurations and the external service identifier)",
+     "ok": true,
+     "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132d\", 'as2': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132d\"}",
+     "rows": []
+    },
+    {
+     "key": "h.as.as1",
+     "label": "Media AS as1 (127.0.0.50) holds the Content Hosting Configuration and has it activated: the AF activated it with POST of the boolean true (202 or 204), the Media AS lists it",
+     "ok": true,
+     "detail": "[(204, b'true')]; [\"dc995172-02f7-41f2-9ac8-4132da3974fc\"]",
+     "rows": []
+    },
+    {
+     "key": "h.as.as2",
+     "label": "Media AS as2 (127.0.0.53) holds the Content Hosting Configuration and has it activated: the AF activated it with POST of the boolean true (202 or 204), the Media AS lists it",
+     "ok": true,
+     "detail": "[(204, b'true')]; [\"dc995172-02f7-41f2-9ac8-4132da3974fc\"]",
+     "rows": []
+    },
+    {
+     "key": "h.openapi",
+     "label": "creation with two Media ASs: every request and response body conforms to the pinned OpenAPI files (14 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "m4",
+   "title": "A client reads from each Media AS separately: each pulls from the Origin on its own and keeps its own cache",
+   "clauses": "4.6.1, 8.2, 10.1 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [],
+   "checks": [
+    {
+     "key": "m.serve",
+     "label": "each Media AS serves the media resources that the client asks it for, with the bytes of the Origin (the Media Entry Point and the segments)",
+     "ok": true,
+     "detail": "{('as1', 'manifest.mpd'): (200, True), ('as1', 'init-stream0.m4s'): (200, True), ('as1', 'chunk-stream0-00001.m4s'): (200, True), ('as2', 'manifest.mpd'): (200, True), ('as2', 'init-stream0.m4s'): (200, True)}",
+     "rows": []
+    },
+    {
+     "key": "m.pull",
+     "label": "each Media AS pulls what it does not have from the Origin on its own: the Origin saw the Media Entry Point and the initialization segment twice (once for each Media AS) and the media segment once",
+     "ok": true,
+     "detail": "['/chan/chunk-stream0-00001.m4s', '/chan/init-stream0.m4s', '/chan/init-stream0.m4s', '/chan/manifest.mpd', '/chan/manifest.mpd']",
+     "rows": []
+    },
+    {
+     "key": "m.cached",
+     "label": "each Media AS answers a repeated request for the Media Entry Point from its own cache: the Origin sees no further request",
+     "ok": true,
+     "detail": "[]",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "purge",
+   "title": "The Provider purges the cache: the Media AF has both Media ASs purge, and the answer is the total of the cache entries that both purged",
+   "clauses": "5.2.8.6 of TS 26.510; 7.6.4.3 and 4.5.4.9 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.2,
+   "rows": [
+    "34dc3b62e318",
+    "a4c19fc323ce",
+    "f533e98d758b",
+    "70faf6e52551"
+   ],
+   "checks": [
+    {
+     "key": "p.exit",
+     "label": "the Provider purges the media resources that match a regular expression (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.as.request",
+     "label": "the Media AF asks each of the two Media ASs once to purge: POST at the Content Hosting Configuration of that Media AS with the one key-value pair pattern, encoded as application/x-www-form-urlencoded",
+     "ok": true,
+     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/purge', b'pattern=.%2A')], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/purge', b'pattern=.%2A')]}",
+     "rows": [
+      "34dc3b62e318"
+     ]
+    },
+    {
+     "key": "p.as.counts",
+     "label": "each Media AS answers 200 (OK) with the number of cache entries that it purged, a positive JSON integer",
+     "ok": true,
+     "detail": "{'as1': [(200, b'3')], 'as2': [(200, b'2')]}",
+     "rows": []
+    },
+    {
+     "key": "p.distinct",
+     "label": "the two numbers are different (the Media ASs held different numbers of entries), so that a total cannot be mistaken for the answer of one of them",
+     "ok": true,
+     "detail": "{'as1': 3, 'as2': 2}",
+     "rows": []
+    },
+    {
+     "key": "p.sum",
+     "label": "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 5)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration/purge -> 200 body '5', the Media ASs purged {'as1': 3, 'as2': 2}",
+     "rows": [
+      "a4c19fc323ce",
+      "f533e98d758b"
+     ]
+    },
+    {
+     "key": "p.refetch",
+     "label": "after the purge both Media ASs fetch the Media Entry Point from the Origin again (two requests at the Origin) and serve the current bytes",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]",
+     "rows": []
+    },
+    {
+     "key": "p.only",
+     "label": "only the first Media AS held a matching entry: it answers 200 with its number, the other answers 204 (No Content), and the answer to the Provider is 200 with the number of the one that purged",
+     "ok": true,
+     "detail": "{'as1': [200], 'as2': [204]}, M1 200 '1'",
+     "rows": [
+      "a4c19fc323ce"
+     ]
+    },
+    {
+     "key": "p.none",
+     "label": "no entry matched in either Media AS (each answered 204): the answer to the Provider is 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration/purge -> 204 {'as1': [204], 'as2': [204]}",
+     "rows": [
+      "70faf6e52551"
+     ]
+    },
+    {
+     "key": "p.openapi",
+     "label": "purge with two Media ASs: every request and response body conforms to the pinned OpenAPI files (21 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "destroy",
+   "title": "The Provider destroys the Content Hosting Configuration: the Media AF removes it from both Media ASs, and neither serves the content any more",
+   "clauses": "5.2.8.5 of TS 26.510; 4.5.4.5 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.8,
+   "rows": [
+    "0f292cb9a624"
+   ],
+   "checks": [
+    {
+     "key": "d.status",
+     "label": "the destruction is acknowledged with 200 (OK) and an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 200",
+     "rows": []
+    },
+    {
+     "key": "d.as.delete",
+     "label": "the Media AF destroys the resource at each Media AS with HTTP DELETE; each Media AS answers 204 (No Content) with an empty response body",
+     "ok": true,
+     "detail": "{'as1': [(204, b'')], 'as2': [(204, b'')]}",
+     "rows": [
+      "0f292cb9a624"
+     ]
+    },
+    {
+     "key": "d.as.as1",
+     "label": "Media AS as1 no longer holds the configuration (not in the collection, 410 for its identifier) and does not serve the Media Entry Point (127.0.0.50)",
+     "ok": true,
+     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/active -> 410; GET /m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/manifest.mpd -> 404",
+     "rows": []
+    },
+    {
+     "key": "d.as.as2",
+     "label": "Media AS as2 no longer holds the configuration (not in the collection, 410 for its identifier) and does not serve the Media Entry Point (127.0.0.53)",
+     "ok": true,
+     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/active -> 410; GET /m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/manifest.mpd -> 404",
+     "rows": []
+    },
+    {
+     "key": "d.m1.gone",
+     "label": "a request for the destroyed Content Hosting Configuration is answered with 404 or 410 and an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 404",
+     "rows": []
+    },
+    {
+     "key": "d.openapi",
+     "label": "destruction with two Media ASs: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "one-down",
+   "title": "One Media AS is not there when a Content Hosting Configuration is created: the creation fails with 500 and an error message body, and nothing is left in the Media AF or in the other Media AS",
+   "clauses": "5.2.8.2 of TS 26.510; 5.4.2 of TS 26.501; 4.5.4.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 6.4,
+   "rows": [
+    "8cfd63772542",
+    "0f7124e1e52a",
+    "e0b523a6cd77"
+   ],
+   "checks": [
+    {
+     "key": "o.down",
+     "label": "the second Media AS is stopped (its process was started by this run and is ended by its pid)",
+     "ok": true,
+     "detail": "M3 port of the second Media AS",
+     "rows": []
+    },
+    {
+     "key": "o.status",
+     "label": "the create operation fails with 500 (Internal Server Error) and an error message body (the Media AF cannot provision the Content Hosting Configuration at one of its Application Servers)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"The Application Servers d",
+     "rows": [
+      "8cfd63772542"
+     ]
+    },
+    {
+     "key": "o.uncreated",
+     "label": "the Content Hosting Configuration remains in an uncreated state in the Media AF: it cannot be retrieved (404 or 410)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 404",
+     "rows": [
+      "0f7124e1e52a"
+     ]
+    },
+    {
+     "key": "o.removed",
+     "label": "the configuration that the first Media AS had taken is removed from it again: the Media AS holds no Content Hosting Configuration",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 201), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/active', 204), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/purge', 204), ('DELETE', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 204)]; []",
+     "rows": [
+      "e0b523a6cd77"
+     ]
+    },
+    {
+     "key": "o.delete",
+     "label": "the Media AF removed it with HTTP DELETE, answered 204 (No Content)",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 201), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/active', 204), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/purge', 204), ('DELETE', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 204)]",
+     "rows": [
+      "e0b523a6cd77"
+     ]
+    },
+    {
+     "key": "o.alive",
+     "label": "the Provisioning Session is intact and the Media AF goes on answering M1 requests",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc -> 200",
+     "rows": []
+    },
+    {
+     "key": "o.openapi",
+     "label": "the creation with one Media AS down: every request and response body conforms to the pinned OpenAPI files (8 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "ed993b90cd70": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "beed5fc13240": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "b95337933f86": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "34dc3b62e318": {
+   "checks": [
+    "the Media AF asks each of the two Media ASs once to purge: POST at the Content Hosting Configuration of that Media AS with the one key-value pair pattern, encoded as application/x-www-form-urlencoded"
+   ],
+   "ok": true,
+   "steps": [
+    "purge"
+   ]
+  },
+  "a4c19fc323ce": {
+   "checks": [
+    "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 5)",
+    "only the first Media AS held a matching entry: it answers 200 with its number, the other answers 204 (No Content), and the answer to the Provider is 200 with the number of the one that purged"
+   ],
+   "ok": true,
+   "steps": [
+    "purge"
+   ]
+  },
+  "f533e98d758b": {
+   "checks": [
+    "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 5)"
+   ],
+   "ok": true,
+   "steps": [
+    "purge"
+   ]
+  },
+  "70faf6e52551": {
+   "checks": [
+    "no entry matched in either Media AS (each answered 204): the answer to the Provider is 204 (No Content) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "purge"
+   ]
+  },
+  "0f292cb9a624": {
+   "checks": [
+    "the Media AF destroys the resource at each Media AS with HTTP DELETE; each Media AS answers 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "8cfd63772542": {
+   "checks": [
+    "the create operation fails with 500 (Internal Server Error) and an error message body (the Media AF cannot provision the Content Hosting Configuration at one of its Application Servers)"
+   ],
+   "ok": true,
+   "steps": [
+    "one-down"
+   ]
+  },
+  "0f7124e1e52a": {
+   "checks": [
+    "the Content Hosting Configuration remains in an uncreated state in the Media AF: it cannot be retrieved (404 or 410)"
+   ],
+   "ok": true,
+   "steps": [
+    "one-down"
+   ]
+  },
+  "e0b523a6cd77": {
+   "checks": [
+    "the configuration that the first Media AS had taken is removed from it again: the Media AS holds no Content Hosting Configuration",
+    "the Media AF removed it with HTTP DELETE, answered 204 (No Content)"
+   ],
+   "ok": true,
+   "steps": [
+    "one-down"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "hosting",
+   "key": "h.time",
+   "text": "The creation with two Media ASs took 0.8 s at M1 (the Media AF answers when the last Media AS has taken the configuration)."
+  },
+  {
+   "step": "one-down",
+   "key": "o.time",
+   "text": "The refused creation was answered after 5.0 s."
+  }
+ ]
+}

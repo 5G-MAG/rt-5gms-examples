@@ -1,0 +1,29 @@
+{
+ "name": "multi-as-never-caches",
+ "feature": "03b-multiple-application-servers",
+ "component": "Media AS",
+ "how": "the caching time-to-live is written as 0 s in the OpenResty configuration of each Media AS, so neither keeps anything in its cache (copy of the Media AS)",
+ "steps": [
+  "m4"
+ ],
+ "expected checks": [
+  "m.cached"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "m4",
+   "key": "m.cached",
+   "label": "each Media AS answers a repeated request for the Media Entry Point from its own cache: the Origin sees no further request",
+   "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]"
+  }
+ ],
+ "step results": {
+  "hosting": "pass",
+  "m4": "fail",
+  "purge": "pending",
+  "destroy": "pending",
+  "one-down": "pending"
+ },
+ "run": "2026-12-28 20:51:43 CET"
+}

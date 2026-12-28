@@ -1,0 +1,56 @@
+{
+ "name": "provider-metrics-update-post",
+ "feature": "03a-metrics-consumption",
+ "component": "Media Application Provider",
+ "how": "the command that updates a Metrics Reporting Configuration sends HTTP POST instead of PUT (copy of the Provider, one word changed)",
+ "steps": [
+  "metrics"
+ ],
+ "expected checks": [
+  "m.update.status",
+  "m.update.request"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "metrics",
+   "key": "m.update.request",
+   "label": "the update is a PUT to the Metrics Reporting Configuration with a JSON body",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d -> 405"
+  },
+  {
+   "step": "metrics",
+   "key": "m.update.status",
+   "label": "a successful update returns 200 (OK)",
+   "detail": "expected 200, got 405"
+  },
+  {
+   "step": "metrics",
+   "key": "m.update.body",
+   "label": "the representation of the current state shows the updated values (reportingInterval 25, samplePercentage 60) and the same identifier",
+   "detail": "{\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d\"\n}"
+  },
+  {
+   "step": "metrics",
+   "key": "m.restore",
+   "label": "the Provider sets the configuration that the reports are submitted under (200)",
+   "detail": "expected 200, got 405"
+  },
+  {
+   "step": "metrics",
+   "key": "m.openapi",
+   "label": "metrics reporting configurations at M1: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d -> 405: no operation of the pinned OpenAPI files matches POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e"
+  }
+ ],
+ "step results": {
+  "sessions": "pass",
+  "consumption": "pending",
+  "metrics": "fail",
+  "sai": "pending",
+  "consumption-report": "pending",
+  "metrics-report": "pending",
+  "deactivate": "pending"
+ },
+ "run": "2026-12-28 20:51:14 CET"
+}
