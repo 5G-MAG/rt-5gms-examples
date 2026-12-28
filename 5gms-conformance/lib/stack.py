@@ -68,6 +68,7 @@ class Config(object):
         self.real_uid = int(env.get('E2E_REAL_UID', os.getuid()))
         self.real_gid = int(env.get('E2E_REAL_GID', os.getgid()))
         self.pydeps = env.get('E2E_PYDEPS', '')
+        self.mongod = env.get('MONGOD') or shutil.which('mongod') or ''        # only the features that need a 5G core use it
         self.af_edit = None          # a mutation check may change the configuration text of the Media AF (see mutations.py)
 
     @property
@@ -243,7 +244,10 @@ resolvers = 127.0.0.1
             raise RuntimeError('the Media AS did not listen; see %s' % os.path.join(self.logs, 'as.log'))
 
     # -- the Media AF -------------------------------------------------------------------------------------------------------------------
-    def start_af(self) -> None:
+    def start_af(self, servers: Optional[List[tuple]] = None, integration: bool = False, extra: str = '') -> None:
+        """start the Media AF from a copy of its maf.yaml. servers: the Media ASs as (host, M3 port); the default is the Media AS of this stack, reached through
+        the recorder. integration: the Open5GS integration (the Media AF finds the PCF and the BSF through the NRF at 127.0.0.10). extra: text added to the
+        maf section (for example `policyTemplateValidation: operator`)."""
         build = self.config.af_build
         store = os.path.join(self.work, 'af-store')
         certmgr = os.path.join(self.work, 'self-signed-certmgr')
@@ -255,12 +259,23 @@ resolvers = 127.0.0.1
         with open(os.path.join(build, 'src', 'mediaaf', 'maf.yaml')) as handle:
             text = handle.read()
         text = re.sub(r'certificateManager:.*', 'certificateManager: ' + certmgr, text, count=1)
-        text = text.replace('port: 7777', 'port: %d' % AF_PORT)
-        host, port = (AS_HOST, AS_M3_PORT) if os.environ.get('E2E_NO_TAP') else (TAP_HOST, TAP_PORT)     # E2E_NO_TAP=1: a diagnostic run in which the Media AF talks to the Media AS directly
-        text, count = re.subn(r'(applicationServers:\n\s+- canonicalHostname: )localhost\n(\s+urlPathPrefixFormat:[^\n]*\n\s+m3Port: )\d+',
-                              lambda m: m.group(1) + host + '\n' + m.group(2) + str(port), text, count=1)
+        if servers is None:
+            servers = [(AS_HOST, AS_M3_PORT) if os.environ.get('E2E_NO_TAP') else (TAP_HOST, TAP_PORT)]     # E2E_NO_TAP=1: a diagnostic run in which the Media AF talks to the Media AS directly
+        block = ''.join('      - canonicalHostname: %s\n        urlPathPrefixFormat: /m4d/provisioning-session-{provisioningSessionId}/\n        m3Port: %d\n' % (host, port) for host, port in servers)
+        text, count = re.subn(r'(applicationServers:\n)\s+- canonicalHostname: localhost\n\s+urlPathPrefixFormat:[^\n]*\n\s+m3Port: \d+\n', lambda m: m.group(1) + block, text, count=1)
         if count != 1:
             raise RuntimeError('the applicationServers block of maf.yaml has another shape than this script expects')
+        if integration:
+            text = text.replace('open5gsIntegration: false', 'open5gsIntegration: true', 1)
+            # the Media AF finds the other network functions through the NRF of the core: its own SBI server, and the NRF as a client; the section of its own NRF goes
+            text, count = re.subn(r'    sbi:\n      - addr: 127.0.0.22\n        port: 7777\n',
+                                  '    sbi:\n      server:\n        - address: 127.0.0.22\n          port: 7777\n      client:\n        nrf:\n          - uri: http://127.0.0.10:7777\n', text, count=1)
+            text, count2 = re.subn(r'\nnrf:\n    sbi:\n      server:\n        - address: 127.0.0.10\n          port: 7777\n', '\n', text, count=1)
+            if count != 1 or count2 != 1:
+                raise RuntimeError('the sbi or nrf block of maf.yaml has another shape than this script expects')
+        text = text.replace('port: 7777', 'port: %d' % AF_PORT)
+        if extra:
+            text = text.replace('\nmaf:\n', '\nmaf:\n' + ''.join('    %s\n' % line for line in extra.strip().splitlines()), 1)
         if self.config.af_edit is not None:
             text = self.config.af_edit(text)
         configuration = os.path.join(self.work, 'maf.yaml')

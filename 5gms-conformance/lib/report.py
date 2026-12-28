@@ -107,6 +107,14 @@ def write_markdown(run, path: str, feature, pins: Dict[str, str], stamp: str, se
         for defect in run.defects:
             out.append('- step %s, %s, %s: %s' % (defect['step'], defect['key'], defect['clause'], defect['evidence']))
         out.append('')
+    if getattr(run, 'observations', None):
+        out.append('## Observations that no sentence of the pinned clauses demands')
+        out.append('')
+        out.append('Implementation choices of the components and gaps of the specification that the run saw; they are neither a pass nor a failure.')
+        out.append('')
+        for item in run.observations:
+            out.append('- step %s, `%s`: %s' % (item['step'], item['key'], item['text']))
+        out.append('')
     if spec_issues:
         out.append('## Inconsistencies in the pinned specifications met by this run')
         out.append('')

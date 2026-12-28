@@ -44,6 +44,7 @@ class Run(object):
         self.steps: List[Step] = []
         self.current: Optional[Step] = None
         self.defects: List[Dict[str, str]] = []
+        self.observations: List[Dict[str, str]] = []
 
     # -- defining and running -----------------------------------------------------------------------------------------------------------
     def step(self, key: str, title: str, clauses: str, requires: Sequence[str] = ()) -> Callable:
@@ -63,6 +64,11 @@ class Run(object):
 
     def equal(self, key: str, label: str, expected, actual) -> bool:
         return self.check(key, label, expected == actual, 'expected %r, got %r' % (expected, actual))
+
+    def note(self, key: str, text: str) -> None:
+        """something the run saw that no sentence of the pinned clauses demands (an implementation choice of a component, a gap in the specification): it is
+        listed in the results and is neither a pass nor a failure"""
+        self.observations.append({'step': self.current.key if self.current else '', 'key': key, 'text': text})
 
     def defect(self, key: str, clause: str, evidence: str) -> None:
         self.defects.append({'step': self.current.key if self.current else '', 'key': key, 'clause': clause, 'evidence': evidence})
@@ -127,6 +133,7 @@ class Run(object):
                        'checks': [{'key': c.key, 'label': c.label, 'ok': c.ok, 'detail': c.detail, 'rows': c.rows} for c in s.checks]} for s in self.steps],
             'rows': self.row_results(),
             'defects': self.defects,
+            'observations': self.observations,
         }
 
     def write_json(self, path: str) -> None:

@@ -49,9 +49,10 @@ def spec_set(config: stack.Config) -> openapi_check.Checker:
         if not os.path.isdir(path):
             raise SystemExit('the pinned specification %s is not in %s (SPEC_DIR); fetch it with 3gpp-fetch' % (os.path.basename(os.path.dirname(path)) + ' ' + os.path.basename(path), config.spec_dir))
     d510, d512 = pinned['TS_26.510'], pinned['TS_26.512']
-    directories = [d510, d512, pinned['TS_29.571'], pinned['TS_29.122']]
-    operations = [f for f in os.listdir(d510) if f.startswith('TS26510_Maf_Provisioning_')] + \
+    directories = [d510, d512, pinned['TS_29.571'], pinned['TS_29.122']] + [pinned[k] for k in ('TS_29.554', 'TS_29.514') if k in pinned]
+    operations = [f for f in os.listdir(d510) if f.startswith('TS26510_Maf_Provisioning_') or f.startswith('TS26510_Maf_SessionHandling_')] + \
                  [f for f in os.listdir(d512) if f.startswith('TS26512_Mas_Configuration_')]
+    operations += [f for k in ('TS_29.554', 'TS_29.514') if k in pinned for f in os.listdir(pinned[k]) if f.endswith('.yaml')]
     return openapi_check.Checker(openapi_check.SpecSet(directories, operations))
 
 
@@ -109,7 +110,10 @@ def main() -> int:
     status = 1
     started = time.time()
     try:
-        chain.start()
+        if hasattr(feature, 'start'):
+            feature.start(chain)           # a feature that needs another set of components (a 5G core, two Media AS) starts them itself
+        else:
+            chain.start()
         world = observe.World(config, chain, work, spec_set(config))
         rowmap_path = os.path.join(args.feature, 'rows.json')
         rowmap = json.load(open(rowmap_path)) if os.path.exists(rowmap_path) else {}

@@ -1,0 +1,1746 @@
+{
+ "title": "Feature 2: dynamic policy and Background Data Transfer (Provider, Media AF, real PCF of an Open5GS core)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "core",
+   "title": "The 5G core is up: the PCF is registered at the NRF and knows the PDU session of the UE; the Media AF is registered and finds the PCF",
+   "clauses": "5.5.1, 5.5.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.2,
+   "rows": [],
+   "checks": [
+    {
+     "key": "c.pcf",
+     "label": "the PCF of the core answers at its SBI (an unknown BDT policy is a 404 ProblemDetails with the cause BDT_POLICY_NOT_FOUND)",
+     "ok": true,
+     "detail": "GET /npcf-bdtpolicycontrol/v1/bdtpolicies/1 -> 404 {\"type\":\"/npcf-bdtpolicycontrol/v1\",\"title\":\"Not found\",\"status\":404,\"detail\":\"/npcf-bdtpolicycontrol/v1/bdtpolicies/1\",",
+     "rows": []
+    },
+    {
+     "key": "c.ue",
+     "label": "the UE of the gNB test program has an IPv4 address of the PDU session in the core (10.45.0.2)",
+     "ok": true,
+     "detail": "10.45.0.2",
+     "rows": []
+    },
+    {
+     "key": "c.sessions",
+     "label": "the PCF holds the session policy of that UE and no AF application session context and no BDT policy yet",
+     "ok": true,
+     "detail": "SM policy associations: 1.0",
+     "rows": []
+    },
+    {
+     "key": "c.nrf",
+     "label": "the NRF has the Media AF, the PCF, the BSF and the UDR registered (the Media AF finds the PCF and the BSF through the NRF)",
+     "ok": true,
+     "detail": "NF types registered: ['AF', 'AMF', 'AUSF', 'BSF', 'NRF', 'NSSF', 'PCF', 'SCP', 'SMF', 'UDM', 'UDR']",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "bdt-template",
+   "title": "The Provider creates a Policy Template with a BDT specification; the Media AF creates the Background Data Transfer policy in the real PCF for the window",
+   "clauses": "5.2.7.2, 5.2.7.3, 8.7.3.1, 8.7.3.2 and 5.5.2 of TS 26.510; clauses 4.2.2 and 5.3.2 of TS 29.554",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.6,
+   "rows": [
+    "2f2c5cd14db3",
+    "c8adff4b8566",
+    "6a40a9903bfd",
+    "f52386346fbd",
+    "7a8d7057c247",
+    "59c9ad51066e",
+    "04c8b99dd66b",
+    "b6294d3da55f",
+    "6194e3c79d1d",
+    "85caffad1ba7",
+    "4635500b8840",
+    "532544029623",
+    "aa7695d70818",
+    "ef65bdfc35ea",
+    "15819e775354",
+    "c7d7041afa23"
+   ],
+   "checks": [
+    {
+     "key": "b.session.exit",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "b.exit",
+     "label": "the Provider creates the Policy Template (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "b.status",
+     "label": "a successful creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "2f2c5cd14db3"
+     ]
+    },
+    {
+     "key": "b.location",
+     "label": "the URL of the new resource, including its resource identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates/9a083744-02f0-41f2-b752-79fb176d8ae1', identifier '9a083744-02f0-41f2-b752-79fb176d8ae1'",
+     "rows": [
+      "2f2c5cd14db3",
+      "c8adff4b8566"
+     ]
+    },
+    {
+     "key": "b.body",
+     "label": "the response body is the current state of the Policy Template resource, including the properties set by the Media AF (the identifier, the state)",
+     "ok": true,
+     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '20:57:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': '9a083744",
+     "rows": [
+      "6a40a9903bfd",
+      "f52386346fbd"
+     ]
+    },
+    {
+     "key": "b.state",
+     "label": "a newly created Policy Template is in the PENDING state",
+     "ok": true,
+     "detail": "expected 'PENDING', got 'PENDING'",
+     "rows": [
+      "7a8d7057c247",
+      "59c9ad51066e"
+     ]
+    },
+    {
+     "key": "b.reason",
+     "label": "the state is indicated in machine-readable form (state) and with a human-readable reason (stateReason: a title, and instance, the URL of the Policy Template at M1)",
+     "ok": true,
+     "detail": "{'detail': 'Policy Template pending validation', 'instance': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates/9a083744-02f0-41f2-b752-79fb176d8ae1', 'title': 'Policy Template pending validation'}",
+     "rows": [
+      "04c8b99dd66b",
+      "b6294d3da55f"
+     ]
+    },
+    {
+     "key": "b.conformance",
+     "label": "creation of the BDT Policy Template: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "6194e3c79d1d",
+      "85caffad1ba7"
+     ]
+    },
+    {
+     "key": "b.pcf.count",
+     "label": "the PCF holds one Background Data Transfer policy for the one occurrence of the one window of the template",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": [
+      "4635500b8840",
+      "532544029623"
+     ]
+    },
+    {
+     "key": "b.pcf.window",
+     "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)",
+     "ok": true,
+     "detail": "{'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}",
+     "rows": [
+      "aa7695d70818"
+     ]
+    },
+    {
+     "key": "b.pcf.ues",
+     "label": "numOfUes of the policy in the PCF is numberOfUes of the window (1)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
+     "rows": [
+      "ef65bdfc35ea"
+     ]
+    },
+    {
+     "key": "b.pcf.vol",
+     "label": "volPerUe of the policy in the PCF is estimatedDataVolumePerUe of the window (totalVolume 1000000)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
+     "rows": [
+      "15819e775354"
+     ]
+    },
+    {
+     "key": "b.pcf.asp",
+     "label": "aspId of the policy in the PCF is the ASP identifier of the Provisioning Session",
+     "ok": true,
+     "detail": "expected 'asp.example', got 'asp.example'",
+     "rows": []
+    },
+    {
+     "key": "b.pcf.before",
+     "label": "the policy exists in the PCF before the time window starts (it is created prior to the start of the window)",
+     "ok": true,
+     "detail": "now 2026-12-28T18:58:00Z, window starts 2026-12-28T20:57:00Z",
+     "rows": [
+      "c7d7041afa23"
+     ]
+    },
+    {
+     "key": "b.pcf.offer",
+     "label": "the PCF offers a transfer policy for the window (the rating group and the bit rates of its own configuration), and the policy has a reference identifier",
+     "ok": true,
+     "detail": "[{'transPolicyId': 1, 'ratingGroup': 10, 'recTimeInt': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}, 'maxBitRateDl': '10000000 bps', 'maxBitRateUl': '2000000 bps'}]",
+     "rows": []
+    },
+    {
+     "key": "b.pcf.conformance",
+     "label": "the BDT policy as the PCF holds it: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "operator",
+   "title": "A Dynamic Policy Instance cannot instantiate a Policy Template that is not READY; the operator validates, the template becomes READY",
+   "clauses": "5.2.7.2, 5.2.7.4 and 5.3.3.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.6,
+   "rows": [
+    "5205eef0d378",
+    "2bd889a2538c",
+    "6da2a9f7d16f",
+    "d5b7a6e1d47b",
+    "89b4b94dd607"
+   ],
+   "checks": [
+    {
+     "key": "o.pending",
+     "label": "the Policy Template is still PENDING before the operator has validated it (the Provider reads it back at M1)",
+     "ok": true,
+     "detail": "PolicyTemplate:\n  Policy Template Id: 9a083744-02f0-41f2-b752-79fb176d8ae1\n  State: PENDING\n  State Reason:\n    Title: Policy Template pending validation\n    Detail:\n      Policy Template pending vali",
+     "rows": []
+    },
+    {
+     "key": "o.sai-pending",
+     "label": "the Service Access Information shows no binding that a client could use for the Policy Template that is not READY, or marks it as not READY",
+     "ok": true,
+     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"99dba8d2-02f0-41f2-b752-79fb176d8ae1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": []
+    },
+    {
+     "key": "o.refused",
+     "label": "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the Policy Template is not in the READY state\",\n\t\"instance\":\t\"/provisioni",
+     "rows": [
+      "5205eef0d378",
+      "2bd889a2538c"
+     ]
+    },
+    {
+     "key": "o.no-instance",
+     "label": "the refused request created nothing in the PCF (no AF application session context)",
+     "ok": true,
+     "detail": "contexts at the PCF: []",
+     "rows": [
+      "6da2a9f7d16f"
+     ]
+    },
+    {
+     "key": "o.validated",
+     "label": "the operator moves the Policy Template to READY (the management interface answers 204)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "o.ready",
+     "label": "after the validation the Provider reads the Policy Template at M1 in the READY state, with a human-readable reason",
+     "ok": true,
+     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '20:57:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': '9a083744",
+     "rows": [
+      "d5b7a6e1d47b",
+      "89b4b94dd607"
+     ]
+    },
+    {
+     "key": "o.conformance",
+     "label": "the Policy Template after validation: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "sai",
+   "title": "The Service Access Information at M5 binds the READY Policy Template and offers its BDT window as the PCF will allow it",
+   "clauses": "5.3.2.1 and 9.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "016400ea6ef3",
+    "b4a0663e3821",
+    "d6962053a5cc",
+    "312e17ee7df3",
+    "7dfa0631dc9b",
+    "20403955eba5",
+    "c25245d4a717"
+   ],
+   "checks": [
+    {
+     "key": "a.status",
+     "label": "the client reads the Service Access Information: 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "a.binding",
+     "label": "the Service Access Information binds the external reference of the READY Policy Template to its resource identifier",
+     "ok": true,
+     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}}], 'externalReference': 'bdt-nightly', 'policyTemplateId': '9a083744-02f0-41f2-b752-79f",
+     "rows": [
+      "016400ea6ef3",
+      "b4a0663e3821"
+     ]
+    },
+    {
+     "key": "a.servers",
+     "label": "the dynamic policy configuration lists the Media AF addresses that offer the dynamic policy APIs (serverAddresses) and the SDF methods",
+     "ok": true,
+     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28",
+     "rows": [
+      "d6962053a5cc",
+      "312e17ee7df3"
+     ]
+    },
+    {
+     "key": "a.window",
+     "label": "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)",
+     "ok": true,
+     "detail": "[{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}}]",
+     "rows": [
+      "7dfa0631dc9b",
+      "20403955eba5",
+      "c25245d4a717"
+     ]
+    },
+    {
+     "key": "a.rates",
+     "label": "the bit rates of the offered window are within the aggregate limits of the template (5 Mbps downlink, 1 Mbps uplink) and what the PCF allows for the window",
+     "ok": true,
+     "detail": "{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}}",
+     "rows": []
+    },
+    {
+     "key": "a.conformance",
+     "label": "the Service Access Information: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "bdt-instance",
+   "title": "A Dynamic Policy Instance of the BDT template is admitted for the offered window; the quota of one UE per window is enforced",
+   "clauses": "5.3.3.2, 5.3.3.5, 5.5.3.2 and 9.3.3.3 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.2,
+   "rows": [
+    "19b37641ee18",
+    "5ed04ba4d57d",
+    "d4400233711f",
+    "2bd889a2538c",
+    "84a9db8a1bf4"
+   ],
+   "checks": [
+    {
+     "key": "i.status",
+     "label": "the creation of the Dynamic Policy Instance returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "19b37641ee18",
+      "5ed04ba4d57d"
+     ]
+    },
+    {
+     "key": "i.location",
+     "label": "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9a81962a-02f0-41f2-b752-79fb176d8ae1",
+     "rows": [
+      "19b37641ee18"
+     ]
+    },
+    {
+     "key": "i.granted",
+     "label": "the response is the current state of the instance: the window that the client bids for, with the maximum bit rates that the Media AF permits (not above the 4 Mbps asked for)",
+     "ok": true,
+     "detail": "[{'maximumDownlinkBitRate': '4000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T20:57:00Z', 'stopTime': '2026-12-28T21:57:00Z'}}]",
+     "rows": [
+      "d4400233711f"
+     ]
+    },
+    {
+     "key": "i.pcf-unchanged",
+     "label": "the Media AF used the Background Data Transfer policy that the template already has in the PCF: no new policy was created for the instance",
+     "ok": true,
+     "detail": "['1']",
+     "rows": []
+    },
+    {
+     "key": "i.quota",
+     "label": "a second instance for the window that has room for one UE is refused: 403 (Forbidden) with an error message body (the quota of Background Data Transfers)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"an application flow overlaps one of another Dynamic Policy Instance\",\n\t\"i",
+     "rows": [
+      "2bd889a2538c"
+     ]
+    },
+    {
+     "key": "i.destroy",
+     "label": "destroying the Dynamic Policy Instance returns 204 (No Content)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "i.gone",
+     "label": "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9a81962a-02f0-41f2-b752-79fb176d8ae1 -> 404",
+     "rows": [
+      "84a9db8a1bf4"
+     ]
+    },
+    {
+     "key": "i.released",
+     "label": "the room of the destroyed instance is free again: the next instance is created (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "i.conformance",
+     "label": "the Dynamic Policy Instances of the BDT template: every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "qos-instance",
+   "title": "A QoS Policy Template is validated and instantiated for the UE: the Media AF creates the AF application session context in the real PCF",
+   "clauses": "5.2.7.1, 5.3.3.2, 5.5.3.1 of TS 26.510; clause 4.2.2 of TS 29.514",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.4,
+   "rows": [
+    "19b37641ee18",
+    "5ed04ba4d57d",
+    "367089d6666a",
+    "991d4828fe9b",
+    "f6c30d07fd5f",
+    "db5596f0b076",
+    "1895d025ce4c",
+    "a3211b44ee89",
+    "dc637ddd350e",
+    "7b7fb6ee4eb7",
+    "ae54d67feb56",
+    "586d553e1ef4",
+    "19123154149a",
+    "945239713c3b",
+    "cf2eee5f72a0"
+   ],
+   "checks": [
+    {
+     "key": "q.template.exit",
+     "label": "the Provider creates the QoS Policy Template (201)",
+     "ok": true,
+     "detail": "expected (0, 201), got (0, 201)",
+     "rows": []
+    },
+    {
+     "key": "q.status",
+     "label": "the creation of the Dynamic Policy Instance returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "19b37641ee18",
+      "5ed04ba4d57d",
+      "367089d6666a"
+     ]
+    },
+    {
+     "key": "q.location",
+     "label": "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9abd88c4-02f0-41f2-b752-79fb176d8ae1",
+     "rows": [
+      "19b37641ee18"
+     ]
+    },
+    {
+     "key": "q.body",
+     "label": "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy",
+     "ok": true,
+     "detail": "{'dynamicPolicyId': '9abd88c4-02f0-41f2-b752-79fb176d8ae1', 'provisioningSessionId': '99dba8d2-02f0-41f2-b752-79fb176d8ae1', 'sessionId': 'media-delivery-session-1', 'policyTemplateId': '9aabba5e-02f0-41f2-b752-79fb176d8ae1', 'applicationFlowBindings': [{'componentReference': 'video', 'applicationFl",
+     "rows": [
+      "991d4828fe9b",
+      "f6c30d07fd5f",
+      "db5596f0b076",
+      "1895d025ce4c",
+      "a3211b44ee89",
+      "dc637ddd350e",
+      "7b7fb6ee4eb7"
+     ]
+    },
+    {
+     "key": "q.pcf.count",
+     "label": "the PCF holds one AF application session context for the instance (created with Npcf_PolicyAuthorization_Create)",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": [
+      "ae54d67feb56"
+     ]
+    },
+    {
+     "key": "q.pcf.pdu",
+     "label": "the context is for the PDU session of the UE: the PCF found the PCF binding of the UE address 10.45.0.2 through the BSF and holds the context with that address (ueIpv4)",
+     "ok": true,
+     "detail": "ueIpv4 '10.45.0.2'",
+     "rows": [
+      "586d553e1ef4"
+     ]
+    },
+    {
+     "key": "q.pcf.flow",
+     "label": "the flow description in the PCF is the Service Data Flow template of the application flow: the 5-tuple (TCP, 192.0.2.10 port 443, UE 10.45.0.2 port 50000)",
+     "ok": true,
+     "detail": "['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443']",
+     "rows": [
+      "19123154149a"
+     ]
+    },
+    {
+     "key": "q.pcf.qos",
+     "label": "the QoS of the application flow reaches the PCF: the QoS reference of the Policy Template and the requested maximum bit rates (4 Mbps downlink, 1 Mbps uplink)",
+     "ok": true,
+     "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '4 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':",
+     "rows": []
+    },
+    {
+     "key": "q.pcf.events",
+     "label": "the Media AF subscribed to the PCF notifications on the context: Service Data Flow QoS notification control, resources allocation outcome (successful and failed)",
+     "ok": true,
+     "detail": "{'events': [{'event': 'FAILED_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'QOS_NOTIF', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'SUCCESSFUL_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}], 'notifUri': 'http://127.0.0.1:34905/npcf-policyauthorization/v1/app-sessi",
+     "rows": [
+      "945239713c3b",
+      "cf2eee5f72a0"
+     ]
+    },
+    {
+     "key": "q.pcf.conformance",
+     "label": "the context as the PCF holds it: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    },
+    {
+     "key": "q.conformance",
+     "label": "the QoS Dynamic Policy Instance: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    },
+    {
+     "key": "q.overlap",
+     "label": "a second instance that cites the same packet filters is not accepted by the Media AF (an error message body; the clause forbids the Media Client to try it)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 403",
+     "rows": []
+    },
+    {
+     "key": "q.overlap.pcf",
+     "label": "the refused request left the PCF with the one context",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "qos-destroy",
+   "title": "Destroying the Dynamic Policy Instance removes the AF application session context from the PCF",
+   "clauses": "5.3.3.5 and 5.5.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.6,
+   "rows": [
+    "86f764357cda",
+    "121b9c14deb7",
+    "0af871973cd2",
+    "bca555061f0c",
+    "84a9db8a1bf4"
+   ],
+   "checks": [
+    {
+     "key": "d.retrieve",
+     "label": "the client retrieves the instance: 200 (OK) with the instance as created",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9abd88c4-02f0-41f2-b752-79fb176d8ae1 -> 200",
+     "rows": [
+      "86f764357cda",
+      "121b9c14deb7"
+     ]
+    },
+    {
+     "key": "d.status",
+     "label": "destroying the Dynamic Policy Instance returns 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "expected (204, b''), got (204, b'')",
+     "rows": []
+    },
+    {
+     "key": "d.pcf",
+     "label": "the AF application session context of the instance is gone from the PCF (the Media AF destroyed it)",
+     "ok": true,
+     "detail": "contexts at the PCF: []",
+     "rows": [
+      "0af871973cd2",
+      "bca555061f0c"
+     ]
+    },
+    {
+     "key": "d.gone",
+     "label": "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9abd88c4-02f0-41f2-b752-79fb176d8ae1 -> 404",
+     "rows": [
+      "84a9db8a1bf4"
+     ]
+    },
+    {
+     "key": "d.twice",
+     "label": "destroying it again gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies/9abd88c4-02f0-41f2-b752-79fb176d8ae1 -> 404",
+     "rows": [
+      "84a9db8a1bf4"
+     ]
+    },
+    {
+     "key": "d.conformance",
+     "label": "retrieve and destroy: every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "key": "template-destroy",
+   "title": "Destroying a Policy Template reverts the Dynamic Policy Instances that use it: the context leaves the PCF",
+   "clauses": "5.2.7.6 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [
+    "44992b89a0d3",
+    "107a0d2e3ed9"
+   ],
+   "checks": [
+    {
+     "key": "t.instance",
+     "label": "an instance of the QoS template is created again (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "t.pcf.held",
+     "label": "the PCF holds the context of that instance",
+     "ok": true,
+     "detail": "['4']",
+     "rows": []
+    },
+    {
+     "key": "t.status",
+     "label": "destroying the Policy Template returns 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates/9aabba5e-02f0-41f2-b752-79fb176d8ae1 -> 204",
+     "rows": []
+    },
+    {
+     "key": "t.pcf",
+     "label": "the active media delivery session reverts to the default network QoS: the AF application session context is gone from the PCF",
+     "ok": true,
+     "detail": "contexts at the PCF: []",
+     "rows": [
+      "44992b89a0d3"
+     ]
+    },
+    {
+     "key": "t.gone",
+     "label": "a later operation on the destroyed Policy Template gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates/9aabba5e-02f0-41f2-b752-79fb176d8ae1 -> 404",
+     "rows": [
+      "107a0d2e3ed9"
+     ]
+    },
+    {
+     "key": "t.sai",
+     "label": "the Service Access Information no longer binds the destroyed Policy Template",
+     "ok": true,
+     "detail": "{\n\t\"dynamicPolicyInvocationConfiguration\":\t{\n\t\t\"policyTemplateBindings\":\t[{\n\t\t\t\t\"bdtWindows\":\t[{\n\t\t\t\t\t\t\"maximumDownlinkBitRate\":\t\"5000000 bps\",\n\t\t\t\t\t\t\"maximumUplinkBitRate\":\t\"1000000 bps\",\n\t\t\t\t\t\t\"time",
+     "rows": []
+    },
+    {
+     "key": "t.bdt.status",
+     "label": "destroying the BDT Policy Template returns 204 (No Content)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates/9a083744-02f0-41f2-b752-79fb176d8ae1 -> 204",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "key": "negative-m1",
+   "title": "M1: a Policy Template that breaks the table of its type is refused with 400 and an error message body, and nothing reaches the PCF",
+   "clauses": "5.2.7.3, 7.1.7, 8.7.3.1 and 8.7.3.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.2,
+   "rows": [
+    "8340cd50343c",
+    "0895bdfebb08",
+    "2ede4af1376d",
+    "c450d2b5225a",
+    "2cf12040aaab",
+    "4abeda2400c3",
+    "c108786d1941"
+   ],
+   "checks": [
+    {
+     "key": "m.none",
+     "label": "a Policy Template without any of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecification: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"At least one of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecificat",
+     "rows": [
+      "8340cd50343c"
+     ]
+    },
+    {
+     "key": "m.no-reference",
+     "label": "a Policy Template without externalReference: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"externalReference\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d2-02f0-41f2-b",
+     "rows": []
+    },
+    {
+     "key": "m.windows-empty",
+     "label": "a bdtSpecification whose windows array has no window (it shall contain at least one): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"windows has to contain at least one window specification\",\n\t\"instance\":\t\"/provisioning-",
+     "rows": [
+      "0895bdfebb08"
+     ]
+    },
+    {
+     "key": "m.duration",
+     "label": "a window with a duration above the maximum value of 1339 minutes: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"duration is from 0 to 1339 minutes\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d2-02f0",
+     "rows": [
+      "2ede4af1376d"
+     ]
+    },
+    {
+     "key": "m.ues",
+     "label": "a window with numberOfUes below the minimum value of 1: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfUes\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d",
+     "rows": [
+      "c450d2b5225a"
+     ]
+    },
+    {
+     "key": "m.days",
+     "label": "a window whose daysInWeek has the same day twice (no two occurrences shall have the same value): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"no two occurrences of daysInWeek have the same value\",\n\t\"instance\":\t\"/provisioning-sess",
+     "rows": [
+      "2cf12040aaab"
+     ]
+    },
+    {
+     "key": "m.occurrences",
+     "label": "a window with numberOfOccurrences below the minimum value of 1: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfOccurrences\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions",
+     "rows": [
+      "4abeda2400c3"
+     ]
+    },
+    {
+     "key": "m.bitrate",
+     "label": "a window whose aggregate bit rate limit is not a bit rate: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"aggregateDownlinkBitRateLimit\\\" does not match the validation pattern\",\n\t\"instance\":\t\"/provisionin",
+     "rows": []
+    },
+    {
+     "key": "m.exclusive",
+     "label": "bdtPolicyId and bdtSpecification together (mutually exclusive): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"bdtPolicyId and bdtSpecification are mutually exclusive\",\n\t\"instance\":\t\"/provisioning-s",
+     "rows": [
+      "c108786d1941"
+     ]
+    },
+    {
+     "key": "m.syntax",
+     "label": "a body that is not JSON: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"The request body is not valid JSON\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d",
+     "rows": []
+    },
+    {
+     "key": "m.media-type",
+     "label": "a body of another media type than application/json: 415 (Unsupported Media Type) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provisioni",
+     "rows": []
+    },
+    {
+     "key": "m.unknown",
+     "label": "a Policy Template for a Provisioning Session that does not exist: 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/00000000-0000-4000-8000-000000000000/policy-templates -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exist.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning session [00000000-0000-4000-8000-000000000000] does not exist.\",\n\t\"in",
+     "rows": []
+    },
+    {
+     "key": "m.pcf",
+     "label": "none of the refused requests created a Background Data Transfer policy in the PCF",
+     "ok": true,
+     "detail": "PCF policies before [], after []",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "key": "negative-m5",
+   "title": "M5: Dynamic Policy Instances that are not acceptable or are forbidden are refused and leave nothing in the PCF",
+   "clauses": "5.3.3.2 and 7.1.7 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.4,
+   "rows": [
+    "95a9eeefb84d",
+    "2bd889a2538c",
+    "6da2a9f7d16f",
+    "9e6a40628c2b"
+   ],
+   "checks": [
+    {
+     "key": "n.no-session",
+     "label": "a request without sessionId: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"sessionId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d2-02f0-41f2-b752-",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.no-template",
+     "label": "a request without policyTemplateId: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"policyTemplateId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/99dba8d2-02f0-41f",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.unknown-template",
+     "label": "a policyTemplateId that names no Policy Template: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template does not exist in the Provisioning Session\",\n\t\"instance",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.no-bindings",
+     "label": "an empty applicationFlowBindings array: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"at least one application flow binding is required\",\n\t\"instance\":\t\"/provisio",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.component",
+     "label": "a componentReference that the Policy Template does not have: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the componentReference is not a component of the Policy Template\",\n\t\"instan",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.no-flow",
+     "label": "a binding without applicationFlowDescription: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"applicationFlowDescription is required\",\n\t\"instance\":\t\"/provisioning-sessio",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.both",
+     "label": "a packetFilter and a domainName together (exactly one shall be populated): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"exactly one of packetFilter and domainName has to be present\",\n\t\"instance\":",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.no-qos",
+     "label": "a QoS-related Policy Template without qosSpecification in the binding: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template is QoS-related, so qosSpecification has to be present\",",
+     "rows": [
+      "95a9eeefb84d"
+     ]
+    },
+    {
+     "key": "n.above",
+     "label": "a requested maximum bit rate above what the Policy Template authorises (5 Mbps): 403 (the Media AF forbids the instantiation)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the requested bit rate is above the maximum authorised by the Policy Temp",
+     "rows": [
+      "2bd889a2538c"
+     ]
+    },
+    {
+     "key": "n.no-ps",
+     "label": "an instance for a Provisioning Session that does not exist: 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/00000000-0000-4000-8000-000000000000/dynamic-policies -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Provisioning Session does not exist.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [00000000-0000-4000-8000-000000000000] does not exist.\",\n",
+     "rows": []
+    },
+    {
+     "key": "n.media-type",
+     "label": "a body of another media type than application/json: 415 with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provis",
+     "rows": []
+    },
+    {
+     "key": "n.pcf",
+     "label": "none of the refused requests created an AF application session context in the PCF",
+     "ok": true,
+     "detail": "contexts: []",
+     "rows": [
+      "6da2a9f7d16f"
+     ]
+    },
+    {
+     "key": "n.unknown-ue",
+     "label": "an acceptable request for a flow of a UE address that the 5G System has no PDU session for: the Media AF is unable to provision the resources: 500 (Internal Server Error) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "rows": [
+      "9e6a40628c2b"
+     ]
+    },
+    {
+     "key": "n.uncreated",
+     "label": "the refused instance remained uncreated: the flow of the known UE is accepted afterwards (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "6da2a9f7d16f"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "key": "pcf-refuses",
+   "title": "The PCF refuses what the Media AF asks: the Media AF answers 500 and leaves the resource uncreated",
+   "clauses": "5.2.7.3 and 5.3.3.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.0,
+   "rows": [
+    "cc54ae23e395",
+    "820d3639536b",
+    "9e6a40628c2b",
+    "6da2a9f7d16f"
+   ],
+   "checks": [
+    {
+     "key": "r.bdt",
+     "label": "the PCF refuses the Background Data Transfer policy (403: no transfer policy is acceptable for the window): the create operation fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
+     "rows": [
+      "cc54ae23e395"
+     ]
+    },
+    {
+     "key": "r.bdt.pcf",
+     "label": "the PCF holds no policy for the refused window",
+     "ok": true,
+     "detail": "[]",
+     "rows": []
+    },
+    {
+     "key": "r.bdt.uncreated",
+     "label": "the Policy Template remained in an uncreated state in the Media AF: the Service Access Information has no binding for it",
+     "ok": true,
+     "detail": "[{'externalReference': 'hd-video-2', 'policyTemplateId': '9c8dde92-02f0-41f2-b752-79fb176d8ae1'}]",
+     "rows": [
+      "820d3639536b"
+     ]
+    },
+    {
+     "key": "r.qos",
+     "label": "the PCF does not accept the AF application session context: the create operation fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "rows": [
+      "9e6a40628c2b"
+     ]
+    },
+    {
+     "key": "r.qos.pcf",
+     "label": "the PCF holds no AF application session context for it",
+     "ok": true,
+     "detail": "contexts []",
+     "rows": [
+      "6da2a9f7d16f"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "key": "pcf-down",
+   "title": "The PCF is not there: the create operations fail with 500 and the Media AF goes on answering",
+   "clauses": "5.2.7.3 and 5.3.3.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 10.0,
+   "rows": [
+    "cc54ae23e395",
+    "9e6a40628c2b"
+   ],
+   "checks": [
+    {
+     "key": "x.bdt",
+     "label": "the Media AF is unable to create the Background Data Transfer policy (the PCF does not answer): the create operation fails with 500 and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
+     "rows": [
+      "cc54ae23e395"
+     ]
+    },
+    {
+     "key": "x.dp",
+     "label": "the Media AF is unable to create the AF application session context: the create operation fails with 500 and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/99dba8d2-02f0-41f2-b752-79fb176d8ae1/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "rows": [
+      "9e6a40628c2b"
+     ]
+    },
+    {
+     "key": "x.alive",
+     "label": "the Media AF still answers at M5 (200)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 13,
+   "key": "n2",
+   "title": "The held UE is released: what the 5G core did with the policy towards the gNB is recorded",
+   "clauses": "5.3.3.2 of TS 26.510 (the PCC rule in the 5G System)",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.0,
+   "rows": [
+    "1555c5402f27"
+   ],
+   "checks": [
+    {
+     "key": "z.released",
+     "label": "the gNB and UE of the test program ended and recorded what they received (the 5G core stayed up until the end)",
+     "ok": true,
+     "detail": "PDUSessionResourceModifyRequest: 10, other N2 messages: 0",
+     "rows": []
+    },
+    {
+     "key": "z.n2",
+     "label": "the 5G System acted on the policy of the Dynamic Policy Instances: the gNB received PDU Session Resource Modify requests for the QoS flow of the PDU session (the PCC rule created by the PCF reached the SMF and the AMF)",
+     "ok": true,
+     "detail": "PDUSessionResourceModifyRequest: 10, other N2 messages: 0",
+     "rows": [
+      "1555c5402f27"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "2f2c5cd14db3": {
+   "checks": [
+    "a successful creation returns 201 (Created)",
+    "the URL of the new resource, including its resource identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "c8adff4b8566": {
+   "checks": [
+    "the URL of the new resource, including its resource identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "6a40a9903bfd": {
+   "checks": [
+    "the response body is the current state of the Policy Template resource, including the properties set by the Media AF (the identifier, the state)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "f52386346fbd": {
+   "checks": [
+    "the response body is the current state of the Policy Template resource, including the properties set by the Media AF (the identifier, the state)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "7a8d7057c247": {
+   "checks": [
+    "a newly created Policy Template is in the PENDING state"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "59c9ad51066e": {
+   "checks": [
+    "a newly created Policy Template is in the PENDING state"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "04c8b99dd66b": {
+   "checks": [
+    "the state is indicated in machine-readable form (state) and with a human-readable reason (stateReason: a title, and instance, the URL of the Policy Template at M1)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "b6294d3da55f": {
+   "checks": [
+    "the state is indicated in machine-readable form (state) and with a human-readable reason (stateReason: a title, and instance, the URL of the Policy Template at M1)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "6194e3c79d1d": {
+   "checks": [
+    "creation of the BDT Policy Template: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "85caffad1ba7": {
+   "checks": [
+    "creation of the BDT Policy Template: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "4635500b8840": {
+   "checks": [
+    "the PCF holds one Background Data Transfer policy for the one occurrence of the one window of the template"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "532544029623": {
+   "checks": [
+    "the PCF holds one Background Data Transfer policy for the one occurrence of the one window of the template"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "aa7695d70818": {
+   "checks": [
+    "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "ef65bdfc35ea": {
+   "checks": [
+    "numOfUes of the policy in the PCF is numberOfUes of the window (1)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "15819e775354": {
+   "checks": [
+    "volPerUe of the policy in the PCF is estimatedDataVolumePerUe of the window (totalVolume 1000000)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "c7d7041afa23": {
+   "checks": [
+    "the policy exists in the PCF before the time window starts (it is created prior to the start of the window)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-template"
+   ]
+  },
+  "5205eef0d378": {
+   "checks": [
+    "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created"
+   ],
+   "ok": true,
+   "steps": [
+    "operator"
+   ]
+  },
+  "2bd889a2538c": {
+   "checks": [
+    "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created",
+    "a second instance for the window that has room for one UE is refused: 403 (Forbidden) with an error message body (the quota of Background Data Transfers)",
+    "a requested maximum bit rate above what the Policy Template authorises (5 Mbps): 403 (the Media AF forbids the instantiation)"
+   ],
+   "ok": true,
+   "steps": [
+    "operator",
+    "bdt-instance",
+    "negative-m5"
+   ]
+  },
+  "6da2a9f7d16f": {
+   "checks": [
+    "the refused request created nothing in the PCF (no AF application session context)",
+    "none of the refused requests created an AF application session context in the PCF",
+    "the refused instance remained uncreated: the flow of the known UE is accepted afterwards (201)",
+    "the PCF holds no AF application session context for it"
+   ],
+   "ok": true,
+   "steps": [
+    "operator",
+    "negative-m5",
+    "pcf-refuses"
+   ]
+  },
+  "d5b7a6e1d47b": {
+   "checks": [
+    "after the validation the Provider reads the Policy Template at M1 in the READY state, with a human-readable reason"
+   ],
+   "ok": true,
+   "steps": [
+    "operator"
+   ]
+  },
+  "89b4b94dd607": {
+   "checks": [
+    "after the validation the Provider reads the Policy Template at M1 in the READY state, with a human-readable reason"
+   ],
+   "ok": true,
+   "steps": [
+    "operator"
+   ]
+  },
+  "016400ea6ef3": {
+   "checks": [
+    "the Service Access Information binds the external reference of the READY Policy Template to its resource identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "b4a0663e3821": {
+   "checks": [
+    "the Service Access Information binds the external reference of the READY Policy Template to its resource identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "d6962053a5cc": {
+   "checks": [
+    "the dynamic policy configuration lists the Media AF addresses that offer the dynamic policy APIs (serverAddresses) and the SDF methods"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "312e17ee7df3": {
+   "checks": [
+    "the dynamic policy configuration lists the Media AF addresses that offer the dynamic policy APIs (serverAddresses) and the SDF methods"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "7dfa0631dc9b": {
+   "checks": [
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "20403955eba5": {
+   "checks": [
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "c25245d4a717": {
+   "checks": [
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T20:57:00Z to 2026-12-28T21:57:00Z)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "19b37641ee18": {
+   "checks": [
+    "the creation of the Dynamic Policy Instance returns 201 (Created)",
+    "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header",
+    "the creation of the Dynamic Policy Instance returns 201 (Created)",
+    "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-instance",
+    "qos-instance"
+   ]
+  },
+  "5ed04ba4d57d": {
+   "checks": [
+    "the creation of the Dynamic Policy Instance returns 201 (Created)",
+    "the creation of the Dynamic Policy Instance returns 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-instance",
+    "qos-instance"
+   ]
+  },
+  "d4400233711f": {
+   "checks": [
+    "the response is the current state of the instance: the window that the client bids for, with the maximum bit rates that the Media AF permits (not above the 4 Mbps asked for)"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-instance"
+   ]
+  },
+  "84a9db8a1bf4": {
+   "checks": [
+    "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
+    "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
+    "destroying it again gets 410 (Gone) or else 404 (Not Found) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "bdt-instance",
+    "qos-destroy"
+   ]
+  },
+  "367089d6666a": {
+   "checks": [
+    "the creation of the Dynamic Policy Instance returns 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "991d4828fe9b": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "f6c30d07fd5f": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "db5596f0b076": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "1895d025ce4c": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "a3211b44ee89": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "dc637ddd350e": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "7b7fb6ee4eb7": {
+   "checks": [
+    "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "ae54d67feb56": {
+   "checks": [
+    "the PCF holds one AF application session context for the instance (created with Npcf_PolicyAuthorization_Create)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "586d553e1ef4": {
+   "checks": [
+    "the context is for the PDU session of the UE: the PCF found the PCF binding of the UE address 10.45.0.2 through the BSF and holds the context with that address (ueIpv4)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "19123154149a": {
+   "checks": [
+    "the flow description in the PCF is the Service Data Flow template of the application flow: the 5-tuple (TCP, 192.0.2.10 port 443, UE 10.45.0.2 port 50000)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "945239713c3b": {
+   "checks": [
+    "the Media AF subscribed to the PCF notifications on the context: Service Data Flow QoS notification control, resources allocation outcome (successful and failed)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "cf2eee5f72a0": {
+   "checks": [
+    "the Media AF subscribed to the PCF notifications on the context: Service Data Flow QoS notification control, resources allocation outcome (successful and failed)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-instance"
+   ]
+  },
+  "86f764357cda": {
+   "checks": [
+    "the client retrieves the instance: 200 (OK) with the instance as created"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-destroy"
+   ]
+  },
+  "121b9c14deb7": {
+   "checks": [
+    "the client retrieves the instance: 200 (OK) with the instance as created"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-destroy"
+   ]
+  },
+  "0af871973cd2": {
+   "checks": [
+    "the AF application session context of the instance is gone from the PCF (the Media AF destroyed it)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-destroy"
+   ]
+  },
+  "bca555061f0c": {
+   "checks": [
+    "the AF application session context of the instance is gone from the PCF (the Media AF destroyed it)"
+   ],
+   "ok": true,
+   "steps": [
+    "qos-destroy"
+   ]
+  },
+  "44992b89a0d3": {
+   "checks": [
+    "the active media delivery session reverts to the default network QoS: the AF application session context is gone from the PCF"
+   ],
+   "ok": true,
+   "steps": [
+    "template-destroy"
+   ]
+  },
+  "107a0d2e3ed9": {
+   "checks": [
+    "a later operation on the destroyed Policy Template gets 410 (Gone) or else 404 (Not Found) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "template-destroy"
+   ]
+  },
+  "8340cd50343c": {
+   "checks": [
+    "a Policy Template without any of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecification: 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "0895bdfebb08": {
+   "checks": [
+    "a bdtSpecification whose windows array has no window (it shall contain at least one): 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "2ede4af1376d": {
+   "checks": [
+    "a window with a duration above the maximum value of 1339 minutes: 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "c450d2b5225a": {
+   "checks": [
+    "a window with numberOfUes below the minimum value of 1: 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "2cf12040aaab": {
+   "checks": [
+    "a window whose daysInWeek has the same day twice (no two occurrences shall have the same value): 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "4abeda2400c3": {
+   "checks": [
+    "a window with numberOfOccurrences below the minimum value of 1: 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "c108786d1941": {
+   "checks": [
+    "bdtPolicyId and bdtSpecification together (mutually exclusive): 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m1"
+   ]
+  },
+  "95a9eeefb84d": {
+   "checks": [
+    "a request without sessionId: 400",
+    "a request without policyTemplateId: 400",
+    "a policyTemplateId that names no Policy Template: 400",
+    "an empty applicationFlowBindings array: 400",
+    "a componentReference that the Policy Template does not have: 400",
+    "a binding without applicationFlowDescription: 400",
+    "a packetFilter and a domainName together (exactly one shall be populated): 400",
+    "a QoS-related Policy Template without qosSpecification in the binding: 400"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m5"
+   ]
+  },
+  "9e6a40628c2b": {
+   "checks": [
+    "an acceptable request for a flow of a UE address that the 5G System has no PDU session for: the Media AF is unable to provision the resources: 500 (Internal Server Error) with an error message body",
+    "the PCF does not accept the AF application session context: the create operation fails with 500 (Internal Server Error) and an error message body",
+    "the Media AF is unable to create the AF application session context: the create operation fails with 500 and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "negative-m5",
+    "pcf-refuses",
+    "pcf-down"
+   ]
+  },
+  "cc54ae23e395": {
+   "checks": [
+    "the PCF refuses the Background Data Transfer policy (403: no transfer policy is acceptable for the window): the create operation fails with 500 (Internal Server Error) and an error message body",
+    "the Media AF is unable to create the Background Data Transfer policy (the PCF does not answer): the create operation fails with 500 and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "pcf-refuses",
+    "pcf-down"
+   ]
+  },
+  "820d3639536b": {
+   "checks": [
+    "the Policy Template remained in an uncreated state in the Media AF: the Service Access Information has no binding for it"
+   ],
+   "ok": true,
+   "steps": [
+    "pcf-refuses"
+   ]
+  },
+  "1555c5402f27": {
+   "checks": [
+    "the 5G System acted on the policy of the Dynamic Policy Instances: the gNB received PDU Session Resource Modify requests for the QoS flow of the PDU session (the PCC rule created by the PCF reached the SMF and the AMF)"
+   ],
+   "ok": true,
+   "steps": [
+    "n2"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "template-destroy",
+   "key": "bdt-destroy",
+   "text": "clause 5.5.2 says that no operation of Npcf_BDTPolicyControl destroys a Background Data Transfer policy in the PCF. After the destroy of the template the PCF holds 0 of the 1 policies it held (the Media AF deleted its own policy)"
+  },
+  {
+   "step": "pcf-down",
+   "key": "pcf-down-delay",
+   "text": "the Media AF answered the create operation of the BDT template 500 after 10.0 s, and the one of the Dynamic Policy Instance after the PCF had been down for a while; the Media AF does not notice that its connection to the PCF has been closed and waits for its own timeout (the same behaviour as D1 of the delivery chain); the command line of the Provider gives up after a shorter time. No sentence of the pinned clauses names a time."
+  },
+  {
+   "step": "n2",
+   "key": "n2",
+   "text": "N2 messages that the gNB of the test program received from the core after the UE registered: PDUSessionResourceModifyRequest: 10, other N2 messages: 0"
+  }
+ ]
+}

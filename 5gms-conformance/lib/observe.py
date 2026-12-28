@@ -23,6 +23,11 @@ import stack
 
 M1_ROOT = '/3gpp-maf-provisioning/v1'
 M3_ROOT = '/3gpp-mas-configuration/v1'
+M5_ROOT = '/3gpp-maf-session-handling/v1'
+MGMT_ROOT = '/5gmag-rt-management/v1'
+M5_ADDRESS = '127.0.0.24'                  # the M5 and management addresses of the Media AF (maf.yaml)
+MGMT_ADDRESS = '127.0.0.25'
+PCF_SBI = '127.0.0.13:7777'                # the PCF of the core (core5g.py)
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
 
 # Inconsistencies between an OpenAPI file and the text of its own clause in the pinned versions; a request that follows the text of the clause is
@@ -37,6 +42,10 @@ KNOWN_SPEC_ISSUES = [
     {'key': 'cert-put-405', 'pattern': r"PUT /3gpp-maf-provisioning/\{apiVersion\}/provisioning-sessions/\{provisioningSessionId\}/certificates/\{certificateId\} \(TS26510_Maf_Provisioning_ServerCertificates\.yaml\): status 405 has no response body",
      'text': 'TS26510_Maf_Provisioning_ServerCertificates.yaml defines no 405 response (and no body for the default response) for the PUT operation on a Server Certificate, but clause 5.2.4.6 of TS 26.510 '
              'says that an attempt to update a Server Certificate with HTTP PUT shall result in 405 (Method Not Allowed) that includes an error message body per clause 7.1.7.'},
+    {'key': 'bdt-windows-object', 'pattern': r"bdtSpecification/windows: \[\{",
+     'text': 'TS26510_Maf_Provisioning_PolicyTemplates.yaml (BdtPolicySchedule) types windows as one object, but clause 8.7.3.2 of TS 26.510 says array(object) with at least one window specification '
+             '(and the file names the bit rate limits aggregatedDownlinkBitRate and aggregatedUplinkBitRate where the clause has aggregateDownlinkBitRateLimit and aggregateUplinkBitRateLimit). '
+             'The tests follow the clause; the content of the windows is therefore not checked against the file.'},
 ]
 
 
@@ -153,6 +162,8 @@ class World(object):
     def m3_calls(self) -> List[Exchange]:
         """what the Media AF has sent to the Media AS over M3 so far, with the answers, in order (from the passive recorder)"""
         found = []
+        if self.chain.tap is None:          # a feature without a Media AS has no recorder
+            return found
         for e in self.chain.tap.exchanges():
             found.append(Exchange('af to as', 'af', e['method'], 'http://%s:%d%s' % (stack.AS_HOST, stack.AS_M3_PORT, e['path']), e['request_headers'],
                                   e['request_body'], e['status'], e['response_headers'], e['response_body']))
@@ -248,6 +259,67 @@ class World(object):
         self.all_exchanges.append(exchange)
         return exchange
 
+    # -- M5 (the client of the Media AF: plain HTTP requests in these tests) and the management interface of the operator ---------------------------------
+    def m5_raw(self, label: str, method: str, path: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None, negative: bool = False) -> Exchange:
+        """a request at reference point M5 (the path starts at the API root /3gpp-maf-session-handling/v1); `negative` marks a request that is wrong on purpose"""
+        return self.http(label, method, 'http://%s:%d%s%s' % (M5_ADDRESS, stack.AF_PORT, M5_ROOT, path), headers, body, actor='m5-negative' if negative else 'm5')
+
+    def m5_json(self, label: str, method: str, path: str, document=None, negative: bool = False, content_type: str = 'application/json') -> Exchange:
+        body = None if document is None else json.dumps(document).encode()
+        return self.m5_raw(label, method, path, {'Content-Type': content_type} if body is not None else None, body, negative)
+
+    def operator_state(self, label: str, session: str, template: str, state: str) -> Exchange:
+        """the Media Delivery System operator validates (or suspends) a Policy Template through the management interface of the Media AF (clause 5.2.7.2:
+        the operator is not a reference point of the Provider, the interface is the one of this Media AF)"""
+        url = 'http://%s:%d%s/provisioning-sessions/%s/policy-templates/%s/state' % (MGMT_ADDRESS, stack.AF_PORT, MGMT_ROOT, session, template)
+        return self.http(label, 'PUT', url, {'Content-Type': 'application/json'}, json.dumps({'state': state}).encode(), actor='operator', record=True)
+
+    # -- the PCF of the core, read at its own SBI -----------------------------------------------------------------------------------------------------
+    def pcf(self, label: str, method: str, path: str) -> Exchange:
+        """one request to the SBI of the PCF (HTTP/2 with prior knowledge, as the Open5GS network functions talk to each other)"""
+        head = os.path.join(self.work, 'pcf.head')
+        body = os.path.join(self.work, 'pcf.body')
+        for stale in (head, body):
+            if os.path.exists(stale):
+                os.remove(stale)
+        url = 'http://%s%s' % (PCF_SBI, path)
+        subprocess.run(['curl', '-sS', '--http2-prior-knowledge', '-m', '10', '-X', method, '-D', head, '-o', body, url], check=False, timeout=30, capture_output=True)
+        status, fields = 0, {}
+        if os.path.exists(head):
+            blocks = [b for b in open(head, errors='replace').read().replace('\r', '').split('\n\n') if b.strip()]
+            if blocks:
+                lines = blocks[-1].split('\n')
+                status = int(lines[0].split()[1])
+                for line in lines[1:]:
+                    if ':' in line:
+                        key, value = line.split(':', 1)
+                        fields[key.strip().lower()] = value.strip()
+        data = open(body, 'rb').read() if os.path.exists(body) else b''
+        exchange = Exchange(label, 'pcf-state', method, url, {}, b'', status, fields, data)
+        return exchange
+
+    def pcf_resources(self, kind: str, limit: int = 12, record: bool = True) -> Dict[str, dict]:
+        """what the PCF holds: its Background Data Transfer policies (kind 'bdt') or its AF application session contexts (kind 'app'), found by the identifiers
+        that it hands out (1, 2, 3 ...): the Npcf services have no operation that lists them"""
+        root = '/npcf-bdtpolicycontrol/v1/bdtpolicies/' if kind == 'bdt' else '/npcf-policyauthorization/v1/app-sessions/'
+        found: Dict[str, dict] = {}
+        for number in range(1, limit + 1):
+            exchange = self.pcf('%s %d at the PCF' % (kind, number), 'GET', root + str(number))
+            if exchange.status == 200:
+                found[str(number)] = exchange.json()
+                if record:
+                    self.all_exchanges.append(exchange)
+        return found
+
+    def pcf_metric(self, name: str) -> Optional[float]:
+        """a gauge or counter of the metrics endpoint of the PCF (Prometheus text format); None if it is not there"""
+        completed = subprocess.run(['curl', '-sS', '-m', '10', 'http://127.0.0.13:9090/metrics'], check=False, timeout=30, capture_output=True, text=True)
+        total = None
+        for line in completed.stdout.splitlines():
+            if line.startswith(name + ' ') or line.startswith(name + '{'):
+                total = (total or 0.0) + float(line.rsplit(' ', 1)[1])
+        return total
+
     def dump(self, path: str) -> None:
         """every exchange of the run, readable, for the people who look at a result (bodies cut at 4000 characters)"""
         def text(data: bytes) -> str:
@@ -265,10 +337,10 @@ class World(object):
         problems: List[str] = []
         for exchange in exchanges:
             found: List[str] = []
-            if exchange.actor in ('provider', 'af') and (exchange.path.startswith(M1_ROOT) or exchange.path.startswith(M3_ROOT)):
+            if exchange.actor in ('provider', 'af', 'm5') and (exchange.path.startswith(M1_ROOT) or exchange.path.startswith(M3_ROOT) or exchange.path.startswith(M5_ROOT)):
                 found += self.checker.check_request(exchange.method, exchange.path, exchange.req_headers.get('content-type'), exchange.req_body)
                 found += self.checker.check_response(exchange.method, exchange.path, exchange.status, exchange.resp_headers, exchange.resp_body)
-            elif exchange.actor in ('as-state', 'provider-negative'):
+            elif exchange.actor in ('as-state', 'provider-negative', 'm5-negative', 'pcf-state'):
                 if exchange.status >= 400 and self.checker.specs.find(exchange.method, exchange.path) is None:
                     continue    # a method that the OpenAPI file does not define for the path: its error answer has no operation to be checked against
                 found += self.checker.check_response(exchange.method, exchange.path, exchange.status, exchange.resp_headers, exchange.resp_body)
