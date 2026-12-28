@@ -8,6 +8,7 @@ the steps that cover it, and records which check failed. The repositories of the
 into the scratch directory and the copy is changed; the Media AF is changed through its configuration file, which is a copy too.
 """
 import os
+import re
 import shutil
 from typing import Callable, Dict, List, Optional
 
@@ -15,8 +16,8 @@ COPY_IGNORE = shutil.ignore_patterns('.git', '__pycache__', '*.pyc', 'node_modul
 
 
 class Mutation(object):
-    def __init__(self, name: str, component: str, how: str, steps: List[str], expect: List[str], prepare: Callable):
-        self.name, self.component, self.how, self.steps, self.expect, self.prepare = name, component, how, steps, expect, prepare
+    def __init__(self, name: str, component: str, how: str, steps: List[str], expect: List[str], prepare: Callable, feature: str = '01-delivery-chain'):
+        self.name, self.component, self.how, self.steps, self.expect, self.prepare, self.feature = name, component, how, steps, expect, prepare, feature
 
 
 def _copy(source: str, work: str, name: str) -> str:
@@ -62,6 +63,36 @@ def af_canonical_name_from_host(config, work: str) -> None:
     config.af_edit = edit
 
 
+def af_validates_without_operator(config, work: str) -> None:
+    def edit(text: str) -> str:
+        if 'policyTemplateValidation: operator' not in text:
+            raise RuntimeError('the mutation does not apply any more: policyTemplateValidation: operator is not in maf.yaml')
+        return text.replace('policyTemplateValidation: operator', 'policyTemplateValidation: automatic', 1)
+    config.af_edit = edit
+
+
+def af_without_core_integration(config, work: str) -> None:
+    def edit(text: str) -> str:
+        if 'open5gsIntegration: true' not in text:
+            raise RuntimeError('the mutation does not apply any more: open5gsIntegration: true is not in maf.yaml')
+        return text.replace('open5gsIntegration: true', 'open5gsIntegration: false', 1)
+    config.af_edit = edit
+
+
+def pcf_window_elsewhere(config, work: str) -> None:
+    def edit(text: str) -> str:
+        shifted = re.sub(r'(start|end): "(\d\d):(\d\d)"', lambda m: '%s: "%02d:%s"' % (m.group(1), (int(m.group(2)) + 12) % 24, m.group(3)), text)
+        if shifted == text:
+            raise RuntimeError('the mutation does not apply any more: the transfer policy window is not in the PCF configuration')
+        return shifted
+    config.pcf_edit = edit
+
+
+def provider_asp_key(config, work: str) -> None:
+    config.provider_dir = _copy(config.provider_dir, work, 'provider')
+    _patch(os.path.join(config.provider_dir, 'lib', 'rt_m1_client', 'client.py'), "send['aspId'] = asp_id", "send['aspIdentifier'] = asp_id")
+
+
 MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
@@ -78,7 +109,24 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('af-canonical-name-from-host', 'Media AF',
              'the Media AF takes the canonical domain name from the host of the Media AS instead of the rule of the clause (its own configuration switch canonicalDomainNameFromAsHost set to true, in a copy of maf.yaml)',
              ['content-hosting'], ['s3.canonical.main', 's3.canonical.secure'], af_canonical_name_from_host),
+    Mutation('af-validates-without-operator', 'Media AF',
+             'the Media AF validates a new Policy Template by itself (its own configuration switch policyTemplateValidation set to automatic, in a copy of maf.yaml), so a template that the operator has not validated is READY',
+             ['operator'], ['o.pending', 'o.refused'], af_validates_without_operator, '02-dynamic-policy'),
+    Mutation('af-without-core-integration', 'Media AF',
+             'the Media AF does not talk to the 5G core (open5gsIntegration set to false, in a copy of maf.yaml), so it creates no Background Data Transfer policy for a template with a BDT specification',
+             ['bdt-template'], ['b.pcf.count'], af_without_core_integration, '02-dynamic-policy'),
+    Mutation('pcf-window-elsewhere', 'PCF (Open5GS)',
+             'the transfer policies of the PCF are open twelve hours away from the window of the Policy Template, so the PCF has no acceptable transfer policy for it and refuses the Background Data Transfer policy (the PCF configuration of the run is changed)',
+             ['bdt-template'], ['b.status', 'b.pcf.count'], pcf_window_elsewhere, '02-dynamic-policy'),
+    Mutation('provider-asp-key', 'Media Application Provider',
+             'the Provider sends the ASP identifier of a Provisioning Session under another property name (copy of the Provider, one word changed), so the Media AF has no ASP identifier for the Background Data Transfer policy',
+             ['bdt-template'], ['b.status', 'b.pcf.count'], provider_asp_key, '02-dynamic-policy'),
 ]}
+
+
+def names(feature: str) -> List[str]:
+    """the mutations that belong to a feature (its directory name)"""
+    return [m.name for m in MUTATIONS.values() if m.feature == feature]
 
 
 def apply(name: str, config, work: str) -> Mutation:

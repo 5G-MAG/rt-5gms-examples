@@ -72,7 +72,7 @@ def mutation_outcome(run, mutation, results: str, pinned: dict, stamp: str) -> i
     """a mutation check: which checks failed in the mutated run, and whether one of the expected ones is among them"""
     failed = [{'step': s.key, 'key': c.key, 'label': c.label, 'detail': c.detail[:300]} for s in run.steps for c in s.checks if not c.ok]
     caught = [f for f in failed if f['key'] in mutation.expect]
-    outcome = {'name': mutation.name, 'component': mutation.component, 'how': mutation.how, 'steps': mutation.steps, 'expected checks': mutation.expect,
+    outcome = {'name': mutation.name, 'feature': mutation.feature, 'component': mutation.component, 'how': mutation.how, 'steps': mutation.steps, 'expected checks': mutation.expect,
                'caught': bool(caught), 'failed checks': failed, 'step results': {s.key: s.status for s in run.steps}, 'run': stamp}
     os.makedirs(os.path.join(results, 'mutations'), exist_ok=True)
     with open(os.path.join(results, 'mutations', mutation.name + '.json'), 'w') as handle:

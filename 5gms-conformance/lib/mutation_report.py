@@ -17,20 +17,20 @@ def main() -> int:
         with open(path) as handle:
             data = json.load(handle)
         for step in data.get('steps', []):
-            control[step['key']] = step['status']
+            control[(os.path.basename(path)[:-5], step['key'])] = step['status']
     outcomes = []
     for path in sorted(glob.glob(os.path.join(results, 'mutations', '*.json'))):
         with open(path) as handle:
             outcomes.append(json.load(handle))
     out = ['# Mutation checks', '',
            'A test that cannot fail proves nothing. Each line makes one component wrong in one way that a clause forbids (in a scratch copy of the component or through its own configuration; the repositories are not touched), runs the steps that cover it and records which check failed. Written by `run.sh --mutations` from the real runs.', '',
-           '| Mutation | Component | How the component was made wrong | Steps run | Unmutated run | Check that failed (expected) | Result |', '|---|---|---|---|---|---|---|']
+           '| Mutation | Feature | Component | How the component was made wrong | Steps run | Unmutated run | Check that failed (expected) | Result |', '|---|---|---|---|---|---|---|---|']
     for o in outcomes:
         failed = [f for f in o['failed checks'] if f['key'] in o['expected checks']]
         first = failed[0] if failed else None
-        out.append('| `%s` | %s | %s | %s | %s | %s | %s |' % (
-            o['name'], o['component'], o['how'].replace('|', '/'), ', '.join(o['steps']),
-            ', '.join('%s %s' % (s, control.get(s, '?')) for s in o['steps']),
+        out.append('| `%s` | %s | %s | %s | %s | %s | %s | %s |' % (
+            o['name'], o.get('feature', '01-delivery-chain'), o['component'], o['how'].replace('|', '/'), ', '.join(o['steps']),
+            ', '.join('%s %s' % (s, control.get((o.get('feature', '01-delivery-chain'), s), '?')) for s in o['steps']),
             ('`%s` in step %s: %s' % (first['key'], first['step'], first['label'].replace('|', '/')[:160])) if first else 'none of %s' % o['expected checks'],
             'caught' if o['caught'] else 'MISSED'))
     out.append('')

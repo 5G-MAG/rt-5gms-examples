@@ -1,0 +1,56 @@
+{
+ "name": "af-validates-without-operator",
+ "feature": "02-dynamic-policy",
+ "component": "Media AF",
+ "how": "the Media AF validates a new Policy Template by itself (its own configuration switch policyTemplateValidation set to automatic, in a copy of maf.yaml), so a template that the operator has not validated is READY",
+ "steps": [
+  "operator"
+ ],
+ "expected checks": [
+  "o.pending",
+  "o.refused"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "operator",
+   "key": "o.pending",
+   "label": "the Policy Template is still PENDING before the operator has validated it (the Provider reads it back at M1)",
+   "detail": "PolicyTemplate:\n  Policy Template Id: ccedb072-02f4-41f2-98d5-251641fc3dc6\n  State: READY\n  State Reason:\n    Title: Policy Template ready for use\n    Detail:\n      Policy Template ready for use\n    I"
+  },
+  {
+   "step": "operator",
+   "key": "o.sai-pending",
+   "label": "the Service Access Information shows no binding that a client could use for the Policy Template that is not READY, or marks it as not READY",
+   "detail": "{\n\t\"dynamicPolicyInvocationConfiguration\":\t{\n\t\t\"policyTemplateBindings\":\t[{\n\t\t\t\t\"bdtWindows\":\t[{\n\t\t\t\t\t\t\"maximumDownlinkBitRate\":\t\"5000000 bps\",\n\t\t\t\t\t\t\"maximumUplinkBitRate\":\t\"1000000 bps\",\n\t\t\t\t\t\t\"timeWindow\":\t{\n\t\t\t\t\t\t\t\"startTime\":\t\"2026-12-28T21:27:00Z\",\n\t\t\t\t\t\t\t\"stopTime\":\t\"2026-12-28T22:27:00Z\"\n\t\t\t"
+  },
+  {
+   "step": "operator",
+   "key": "o.refused",
+   "label": "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created",
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/ccbeb146-02f4-41f2-98d5-251641fc3dc6/dynamic-policies -> 201, application/json, {\n\t\"dynamicPolicyId\":\t\"cd307150-02f4-41f2-98d5-251641fc3dc6\",\n\t\"provisioningSessionId\":\t\"ccbeb146-02f4-41f2-98d5-251641fc3dc6\",\n\t\"sessionId\":\t\"media-delivery-sessi"
+  },
+  {
+   "step": "operator",
+   "key": "o.no-instance",
+   "label": "the refused request created nothing in the PCF (no AF application session context)",
+   "detail": "contexts at the PCF: ['1']"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "bdt-template": "pass",
+  "operator": "fail",
+  "sai": "pending",
+  "bdt-instance": "pending",
+  "qos-instance": "pending",
+  "qos-destroy": "pending",
+  "template-destroy": "pending",
+  "negative-m1": "pending",
+  "negative-m5": "pending",
+  "pcf-refuses": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-28 20:28:04 CET"
+}

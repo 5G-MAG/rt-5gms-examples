@@ -7,7 +7,7 @@
 # network namespace. One command:
 #
 #     5gms-conformance/run.sh [--only step,step] [--keep-work] [--feature features/01-delivery-chain]
-#     5gms-conformance/run.sh --mutations [name,name]     make a component wrong on purpose and show that a test fails
+#     5gms-conformance/run.sh --mutations [name,name]     make a component wrong on purpose and show that a test fails (the mutations of the feature given by --feature)
 #     5gms-conformance/run.sh --selftest                  show that the checker for the OpenAPI files rejects wrong bodies
 #
 # The paths of the other repositories and tools come from the environment (README.md lists them with their defaults). E2E_ENV may name a
@@ -72,7 +72,7 @@ if [ "$selftest" = 1 ]; then
     exit $?
 fi
 if [ "$mutations" = 1 ]; then
-    [ -n "$mutate" ] || mutate=$("$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import mutations; print(",".join(mutations.MUTATIONS))' "$here/lib")
+    [ -n "$mutate" ] || mutate=$("$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import mutations; print(",".join(mutations.names(sys.argv[2])))' "$here/lib" "$(basename "$feature")")
     status=0
     for name in ${mutate//,/ }; do
         export E2E_WORK="$work/mutation-$name"

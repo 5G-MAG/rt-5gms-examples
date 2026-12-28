@@ -69,7 +69,10 @@ def start(chain):
     chain.network()
     chain.core = core5g.Core(chain)
     chain.bdt_base = (int(time.time()) // 60) * 60 + 2 * 3600          # the start of the one occurrence of the window of the Policy Template, UTC
-    chain.core.start(bdt=pcf_bdt_configuration(chain.bdt_base))
+    bdt = pcf_bdt_configuration(chain.bdt_base)
+    if chain.config.pcf_edit is not None:          # a mutation check
+        bdt = chain.config.pcf_edit(bdt)
+    chain.core.start(bdt=bdt)
     chain.ue_address = chain.core.start_ue('ims')
     chain.start_af(servers=[('127.0.0.50', 17782)], integration=True, extra='policyTemplateValidation: operator')
 

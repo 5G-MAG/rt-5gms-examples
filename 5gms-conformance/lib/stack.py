@@ -70,6 +70,7 @@ class Config(object):
         self.pydeps = env.get('E2E_PYDEPS', '')
         self.mongod = env.get('MONGOD') or shutil.which('mongod') or ''        # only the features that need a 5G core use it
         self.af_edit = None          # a mutation check may change the configuration text of the Media AF (see mutations.py)
+        self.pcf_edit = None         # a mutation check may change the Background Data Transfer configuration text of the PCF (see mutations.py)
 
     @property
     def nginx(self) -> str:

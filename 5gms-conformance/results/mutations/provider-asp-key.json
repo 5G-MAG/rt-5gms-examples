@@ -1,0 +1,110 @@
+{
+ "name": "provider-asp-key",
+ "feature": "02-dynamic-policy",
+ "component": "Media Application Provider",
+ "how": "the Provider sends the ASP identifier of a Provisioning Session under another property name (copy of the Provider, one word changed), so the Media AF has no ASP identifier for the Background Data Transfer policy",
+ "steps": [
+  "bdt-template"
+ ],
+ "expected checks": [
+  "b.status",
+  "b.pcf.count"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "bdt-template",
+   "key": "b.exit",
+   "label": "the Provider creates the Policy Template (the command line exits with 0)",
+   "detail": "expected 0, got 2"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.status",
+   "label": "a successful creation returns 201 (Created)",
+   "detail": "expected 201, got 500"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.location",
+   "label": "the URL of the new resource, including its resource identifier, is the value of the Location header",
+   "detail": "Location None, identifier ''"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.body",
+   "label": "the response body is the current state of the Policy Template resource, including the properties set by the Media AF (the identifier, the state)",
+   "detail": "{}"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.state",
+   "label": "a newly created Policy Template is in the PENDING state",
+   "detail": "expected 'PENDING', got None"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.reason",
+   "label": "the state is indicated in machine-readable form (state) and with a human-readable reason (stateReason: a title, and instance, the URL of the Policy Template at M1)",
+   "detail": "{}"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.count",
+   "label": "the PCF holds one Background Data Transfer policy for the one occurrence of the one window of the template",
+   "detail": "expected 1, got 0"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.window",
+   "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T21:28:00Z to 2026-12-28T22:28:00Z)",
+   "detail": "{}"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.ues",
+   "label": "numOfUes of the policy in the PCF is numberOfUes of the window (1)",
+   "detail": "{}"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.vol",
+   "label": "volPerUe of the policy in the PCF is estimatedDataVolumePerUe of the window (totalVolume 1000000)",
+   "detail": "{}"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.asp",
+   "label": "aspId of the policy in the PCF is the ASP identifier of the Provisioning Session",
+   "detail": "expected 'asp.example', got None"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.before",
+   "label": "the policy exists in the PCF before the time window starts (it is created prior to the start of the window)",
+   "detail": "now 2026-12-28T19:28:29Z, window starts 2026-12-28T21:28:00Z"
+  },
+  {
+   "step": "bdt-template",
+   "key": "b.pcf.offer",
+   "label": "the PCF offers a transfer policy for the window (the rating group and the bit rates of its own configuration), and the policy has a reference identifier",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "bdt-template": "fail",
+  "operator": "pending",
+  "sai": "pending",
+  "bdt-instance": "pending",
+  "qos-instance": "pending",
+  "qos-destroy": "pending",
+  "template-destroy": "pending",
+  "negative-m1": "pending",
+  "negative-m5": "pending",
+  "pcf-refuses": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-28 20:28:29 CET"
+}
