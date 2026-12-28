@@ -1,0 +1,46 @@
+{
+ "name": "as-destroyed-is-404",
+ "component": "Media AS",
+ "how": "a Content Hosting Configuration or Server Certificate that was destroyed is answered 404 instead of 410 (copy of the Media AS, one status code changed)",
+ "steps": [
+  "destroy-hosting"
+ ],
+ "expected checks": [
+  "d.as.gone"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "destroy-hosting",
+   "key": "d.as.gone",
+   "label": "a request for a Content Hosting Configuration that was destroyed is answered by the Media AS with 410 (Gone) and a ProblemDetails document",
+   "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/4ce7295e-0249-41f2-9c6d-916878f2c76f/active -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/conten"
+  },
+  {
+   "step": "destroy-hosting",
+   "key": "d.as.put-gone",
+   "label": "a replacement of a Content Hosting Configuration that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
+   "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/4ce7295e-0249-41f2-9c6d-916878f2c76f -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/conten"
+  },
+  {
+   "step": "destroy-hosting",
+   "key": "d.as.purge-gone",
+   "label": "a purge for a Content Hosting Configuration that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
+   "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/4ce7295e-0249-41f2-9c6d-916878f2c76f/purge -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/conten"
+  }
+ ],
+ "step results": {
+  "provisioning-session": "pass",
+  "server-certificate": "pass",
+  "content-hosting": "pass",
+  "m4-delivery": "pass",
+  "replace": "pass",
+  "purge": "pass",
+  "errors-m1": "pending",
+  "errors-m3": "pending",
+  "m3-idle": "pending",
+  "destroy-hosting": "fail",
+  "destroy-session": "pending"
+ },
+ "run": "2026-12-28 00:01:09 CET"
+}

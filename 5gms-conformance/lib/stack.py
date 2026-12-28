@@ -68,6 +68,7 @@ class Config(object):
         self.real_uid = int(env.get('E2E_REAL_UID', os.getuid()))
         self.real_gid = int(env.get('E2E_REAL_GID', os.getgid()))
         self.pydeps = env.get('E2E_PYDEPS', '')
+        self.af_edit = None          # a mutation check may change the configuration text of the Media AF (see mutations.py)
 
     @property
     def nginx(self) -> str:
@@ -260,6 +261,8 @@ resolvers = 127.0.0.1
                               lambda m: m.group(1) + host + '\n' + m.group(2) + str(port), text, count=1)
         if count != 1:
             raise RuntimeError('the applicationServers block of maf.yaml has another shape than this script expects')
+        if self.config.af_edit is not None:
+            text = self.config.af_edit(text)
         configuration = os.path.join(self.work, 'maf.yaml')
         with open(configuration, 'w') as handle:
             handle.write(text)

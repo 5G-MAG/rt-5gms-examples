@@ -19,14 +19,17 @@ Everything runs without Docker inside one private user and network namespace (`u
 
 ```
 5gms-conformance/run.sh                         # all steps of feature 1
-5gms-conformance/run.sh --only m4-delivery      # one step (a step whose prerequisite step is not run is reported as blocked)
+5gms-conformance/run.sh --only m4-delivery      # one step, after the steps that it requires
 5gms-conformance/run.sh --keep-work             # keep the scratch directory, with the logs of every component
+5gms-conformance/run.sh --mutations             # make a component wrong on purpose, one way after the other, and show that a test fails
+5gms-conformance/run.sh --mutations as-never-caches   # one of them
+5gms-conformance/run.sh --selftest              # the checker of the OpenAPI files rejects wrong bodies (no component is started)
 ```
 
 Exit status: 0 when every step passed, 1 when a step failed, 2 when the environment is incomplete (the missing items are listed).
 The run takes under a minute on an idle machine. The time limit is `E2E_TIMEOUT` seconds (default 900).
 
-Results are written to `results/<feature>.md` (the table) and `results/<feature>.json`; the logs of the components and the exchanges of the run are copied to `results/logs-<feature>/` (not committed).
+Results are written to `results/<feature>.md` (the table) and `results/<feature>.json`; the mutation checks to `results/mutations.md` and `results/mutations/`, the self-test to `results/selftest.md`; the logs of the components and the exchanges of the run are copied to `results/logs-<feature>/` (not committed).
 
 ## Where the other repositories and tools are
 
@@ -74,6 +77,9 @@ lib/m3tap.py                passive recorder of the M3 traffic (HTTP/2)
 lib/m1_cli.py               runs the unchanged m1-client and records its HTTP exchanges
 lib/observe.py              what the tests see: Provider commands, M3, Origin log, M4 requests
 lib/openapi_check.py        validation of requests and responses against the pinned OpenAPI files
+lib/selftest.py             the checker is tested with right and wrong bodies
+lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
+lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows
 lib/report.py               the results table
 features/01-delivery-chain/ the steps and the check-to-row map

@@ -1,0 +1,53 @@
+{
+ "name": "af-canonical-name-from-host",
+ "component": "Media AF",
+ "how": "the Media AF takes the canonical domain name from the host of the Media AS instead of the rule of the clause (its own configuration switch canonicalDomainNameFromAsHost set to true, in a copy of maf.yaml)",
+ "steps": [
+  "content-hosting"
+ ],
+ "expected checks": [
+  "s3.canonical.main",
+  "s3.canonical.secure"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "content-hosting",
+   "key": "s3.canonical.main",
+   "label": "the canonical domain name of the distribution dist.main is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen",
+   "detail": "expected 'dist-main.org-example-delivery.ms.as.3gppservices.org', got '127.0.0.52'"
+  },
+  {
+   "step": "content-hosting",
+   "key": "s3.baseurl.main",
+   "label": "the Media AF assigns the service location base URL of the distribution dist.main on its canonical domain name",
+   "detail": "http://127.0.0.52/m4d/provisioning-session-6f648f26-0249-41f2-8e6b-a9dde15ebc1a/"
+  },
+  {
+   "step": "content-hosting",
+   "key": "s3.canonical.secure",
+   "label": "the canonical domain name of the distribution dist.secure is {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org with every period replaced by a hyphen",
+   "detail": "expected 'dist-secure.org-example-delivery.ms.as.3gppservices.org', got '127.0.0.52'"
+  },
+  {
+   "step": "content-hosting",
+   "key": "s3.baseurl.secure",
+   "label": "the Media AF assigns the service location base URL of the distribution dist.secure on its canonical domain name",
+   "detail": "https://127.0.0.52/m4d/provisioning-session-6f648f26-0249-41f2-8e6b-a9dde15ebc1a/"
+  }
+ ],
+ "step results": {
+  "provisioning-session": "pass",
+  "server-certificate": "pass",
+  "content-hosting": "fail",
+  "m4-delivery": "pending",
+  "replace": "pending",
+  "purge": "pending",
+  "errors-m1": "pending",
+  "errors-m3": "pending",
+  "m3-idle": "pending",
+  "destroy-hosting": "pending",
+  "destroy-session": "pending"
+ },
+ "run": "2026-12-28 00:01:37 CET"
+}

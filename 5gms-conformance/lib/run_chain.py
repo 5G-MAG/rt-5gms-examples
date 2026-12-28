@@ -22,6 +22,7 @@ if cfg_pydeps:
     sys.path.insert(0, cfg_pydeps)
 
 import conformance  # noqa: E402
+import mutations  # noqa: E402
 import observe  # noqa: E402
 import openapi_check  # noqa: E402
 import report  # noqa: E402
@@ -66,11 +67,28 @@ def pins(config: stack.Config) -> dict:
     }
 
 
+def mutation_outcome(run, mutation, results: str, pinned: dict, stamp: str) -> int:
+    """a mutation check: which checks failed in the mutated run, and whether one of the expected ones is among them"""
+    failed = [{'step': s.key, 'key': c.key, 'label': c.label, 'detail': c.detail[:300]} for s in run.steps for c in s.checks if not c.ok]
+    caught = [f for f in failed if f['key'] in mutation.expect]
+    outcome = {'name': mutation.name, 'component': mutation.component, 'how': mutation.how, 'steps': mutation.steps, 'expected checks': mutation.expect,
+               'caught': bool(caught), 'failed checks': failed, 'step results': {s.key: s.status for s in run.steps}, 'run': stamp}
+    os.makedirs(os.path.join(results, 'mutations'), exist_ok=True)
+    with open(os.path.join(results, 'mutations', mutation.name + '.json'), 'w') as handle:
+        json.dump(outcome, handle, indent=1)
+        handle.write('\n')
+    sys.stdout.write('mutation %s: %s (%d checks failed; expected one of %s)\n' % (mutation.name, 'CAUGHT' if caught else 'MISSED', len(failed), mutation.expect))
+    for f in failed[:6]:
+        sys.stdout.write('    failed %s: %s\n' % (f['key'], f['label'][:150]))
+    return 0 if caught else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('feature')
     parser.add_argument('--only', default='')
     parser.add_argument('--results', default='')
+    parser.add_argument('--mutation', default='', help='run with one component made wrong on purpose (see mutations.py)')
     args = parser.parse_args()
 
     config = stack.Config()
@@ -81,6 +99,9 @@ def main() -> int:
     work = config.work or tempfile.mkdtemp(prefix='5gms-conformance-', dir=os.environ.get('TMPDIR') or None)
     os.makedirs(work, exist_ok=True)
     config.work = work
+    mutation = mutations.apply(args.mutation, config, work) if args.mutation else None
+    if mutation is not None and not args.only:
+        args.only = ','.join(mutation.steps)
     chain = stack.Stack(config, work)
     feature = load_feature(args.feature)
     results = args.results or os.path.join(os.path.dirname(HERE), 'results')
@@ -97,6 +118,8 @@ def main() -> int:
         run.execute([s for s in args.only.split(',') if s])
         stamp = time.strftime('%Y-%m-%d %H:%M:%S %Z')
         name = os.path.basename(args.feature.rstrip('/'))
+        if mutation is not None:
+            return mutation_outcome(run, mutation, results, pins(config), stamp)
         run.write_json(os.path.join(results, name + '.json'))
         world.dump(os.path.join(chain.logs, 'exchanges.jsonl'))
         report.write_markdown(run, os.path.join(results, name + '.md'), feature, pins(config), stamp, time.time() - started, world.spec_issues)

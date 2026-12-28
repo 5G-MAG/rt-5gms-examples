@@ -7,6 +7,8 @@
 # network namespace. One command:
 #
 #     5gms-conformance/run.sh [--only step,step] [--keep-work] [--feature features/01-delivery-chain]
+#     5gms-conformance/run.sh --mutations [name,name]     make a component wrong on purpose and show that a test fails
+#     5gms-conformance/run.sh --selftest                  show that the checker for the OpenAPI files rejects wrong bodies
 #
 # The paths of the other repositories and tools come from the environment (README.md lists them with their defaults). E2E_ENV may name a
 # shell file that sets them. The exit status is 0 when every step passed, 1 when a step failed, 2 when the environment is not complete.
@@ -15,12 +17,17 @@ here=$(cd "$(dirname "$0")" && pwd)
 feature="features/01-delivery-chain"
 only=""
 keep=0
+mutate=""
+mutations=0
+selftest=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) only="$2"; shift 2;;
         --keep-work) keep=1; shift;;
+        --mutations) mutations=1; if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then mutate="$2"; shift; fi; shift;;
+        --selftest) selftest=1; shift;;
         --feature) feature="$2"; shift 2;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0;;
         *) echo "unknown argument: $1" >&2; exit 2;;
     esac
 done
@@ -60,6 +67,22 @@ fi
 # Everything runs in one private network namespace (user and network): the loopback addresses and the ports cannot clash with anything else.
 # The whole run has a time limit; the program stops every process it started, by pid.
 export E2E_WORK="$work" E2E_REAL_UID="$(id -u)" E2E_REAL_GID="$(id -g)" REPOS="$repos"
+if [ "$selftest" = 1 ]; then
+    PYTHONPATH="${E2E_PYDEPS:-}" "$python" "$here/lib/selftest.py"
+    exit $?
+fi
+if [ "$mutations" = 1 ]; then
+    [ -n "$mutate" ] || mutate=$("$python" -c 'import sys; sys.path.insert(0, sys.argv[1]); import mutations; print(",".join(mutations.MUTATIONS))' "$here/lib")
+    status=0
+    for name in ${mutate//,/ }; do
+        export E2E_WORK="$work/mutation-$name"
+        mkdir -p "$E2E_WORK"
+        timeout --signal=TERM --kill-after=30 "${E2E_TIMEOUT:-900}" \
+            unshare -Urn nice -n "${E2E_NICE:-5}" "$python" "$here/lib/run_chain.py" "$here/$feature" --mutation "$name" --results "$here/results" || status=1
+    done
+    "$python" "$here/lib/mutation_report.py"
+    exit $status
+fi
 timeout --signal=TERM --kill-after=30 "${E2E_TIMEOUT:-900}" \
     unshare -Urn nice -n "${E2E_NICE:-5}" "$python" "$here/lib/run_chain.py" "$here/$feature" ${only:+--only "$only"} --results "$here/results"
 status=$?

@@ -67,10 +67,24 @@ class Run(object):
     def defect(self, key: str, clause: str, evidence: str) -> None:
         self.defects.append({'step': self.current.key if self.current else '', 'key': key, 'clause': clause, 'evidence': evidence})
 
+    def with_prerequisites(self, keys: Sequence[str]) -> set:
+        """the named steps and, transitively, the steps that they require"""
+        by_key = {s.key: s for s in self.steps}
+        wanted: set = set()
+        pending = list(keys)
+        while pending:
+            key = pending.pop()
+            if key in wanted or key not in by_key:
+                continue
+            wanted.add(key)
+            pending.extend(by_key[key].requires)
+        return wanted
+
     def execute(self, only: Optional[Sequence[str]] = None) -> None:
         results: Dict[str, str] = {}
+        wanted = self.with_prerequisites(only) if only else None
         for step in self.steps:
-            if only and step.key not in only:
+            if wanted is not None and step.key not in wanted:
                 continue
             blockers = [r for r in step.requires if results.get(r) != 'pass']
             if blockers:

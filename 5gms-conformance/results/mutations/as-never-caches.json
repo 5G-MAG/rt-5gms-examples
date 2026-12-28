@@ -1,0 +1,34 @@
+{
+ "name": "as-never-caches",
+ "component": "Media AS",
+ "how": "the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so nothing stays in the cache (copy of the Media AS)",
+ "steps": [
+  "m4-delivery"
+ ],
+ "expected checks": [
+  "s4.cached"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "m4-delivery",
+   "key": "s4.cached",
+   "label": "ingested media resources are cached until the caching time-to-live period has been exceeded: the Origin sees no second request",
+   "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]"
+  }
+ ],
+ "step results": {
+  "provisioning-session": "pass",
+  "server-certificate": "pass",
+  "content-hosting": "pass",
+  "m4-delivery": "fail",
+  "replace": "pending",
+  "purge": "pending",
+  "errors-m1": "pending",
+  "errors-m3": "pending",
+  "m3-idle": "pending",
+  "destroy-hosting": "pending",
+  "destroy-session": "pending"
+ },
+ "run": "2026-12-28 00:00:07 CET"
+}

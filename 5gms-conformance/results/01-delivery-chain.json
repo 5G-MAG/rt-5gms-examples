@@ -8,7 +8,7 @@
    "clauses": "5.2.2.1 to 5.2.2.4, 7.1.4.2, 7.1.4.3, 8.2.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 1.8,
+   "seconds": 0.6,
    "rows": [
     "dcadfc190070",
     "e0045edc0266",
@@ -74,7 +74,7 @@
      "key": "s1.create.location",
      "label": "the URL of the new resource, including its resource identifier, is the value of the Location header",
      "ok": true,
-     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d', identifier '19e786b2-0248-41f2-bec8-c5e717d81c4d'",
+     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c', identifier '069fd4ea-02a9-41f2-82eb-affb53fd837c'",
      "rows": [
       "bf0463afd674"
      ]
@@ -83,7 +83,7 @@
      "key": "s1.create.body",
      "label": "the response body is the current state of the Provisioning Session: the type, the external service identifier and the application identifier as provisioned",
      "ok": true,
-     "detail": "{'provisioningSessionId': '19e786b2-0248-41f2-bec8-c5e717d81c4d', 'provisioningSessionType': 'MS_DOWNLINK', 'externalServiceId': 'org.example.delivery', 'appId': 'conformance.app'}",
+     "detail": "{'provisioningSessionId': '069fd4ea-02a9-41f2-82eb-affb53fd837c', 'provisioningSessionType': 'MS_DOWNLINK', 'externalServiceId': 'org.example.delivery', 'appId': 'conformance.app'}",
      "rows": [
       "d6f1fe70abd8",
       "a702eeba45d3"
@@ -118,7 +118,7 @@
      "key": "s1.show.body",
      "label": "the retrieved representation has the identifier and the properties of the creation",
      "ok": true,
-     "detail": "{\n\t\"provisioningSessionId\":\t\"19e786b2-0248-41f2-bec8-c5e717d81c4d\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\"\n}",
+     "detail": "{\n\t\"provisioningSessionId\":\t\"069fd4ea-02a9-41f2-82eb-affb53fd837c\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\"\n}",
      "rows": [
       "7784d3e93a88"
      ]
@@ -127,7 +127,7 @@
      "key": "s1.show.validators",
      "label": "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
      "ok": true,
-     "detail": "ETag '\"53e1e3f4b4403ae1b1f789ea5bf7b6dbaf43e92fc5bb63558d67d9214ee50c47\"', Last-Modified 'Sun, 27 Dec 2026 22:51:49 GMT', Cache-Control 'max-age=60'",
+     "detail": "ETag '\"0e94a55a8a2668c3b8b7ef33f8c9c0b2692fe8b1895246a3f86f87a13a25f0db\"', Last-Modified 'Mon, 28 Dec 2026 10:25:38 GMT', Cache-Control 'max-age=60'",
      "rows": [
       "7db45751296a",
       "77e88153d0c7",
@@ -157,7 +157,7 @@
      "key": "s1.list",
      "label": "the enumeration contains the identifier of the new Provisioning Session",
      "ok": true,
-     "detail": "19e786b2-0248-41f2-bec8-c5e717d81c4d",
+     "detail": "069fd4ea-02a9-41f2-82eb-affb53fd837c",
      "rows": [
       "c7f57dbabb0a"
      ]
@@ -178,7 +178,7 @@
    "clauses": "5.2.4.1, 5.2.4.3 to 5.2.4.5, 8.4.3 of TS 26.510; 4.5.2.1 to 4.5.2.3 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 2.9,
+   "seconds": 0.9,
    "rows": [
     "174191020230",
     "94bc64318c73",
@@ -234,7 +234,7 @@
      "key": "s2.reserve.query",
      "label": "the reservation is a POST to the Server Certificates collection with the csr query parameter",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates?csr=true -> 201",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates?csr=true -> 201",
      "rows": [
       "6e169605e0e9"
      ]
@@ -243,7 +243,7 @@
      "key": "s2.reserve.location",
      "label": "the URL of the reserved Server Certificate, including its resource identifier, is returned in the Location header",
      "ok": true,
-     "detail": "{'date': 'Sun, 27 Dec 2026 22:51:51 GMT', 'etag': '\"10e817da7fc9a1b58f69d6240545553bceb470522a441d476e9a06d1f04958a9\"', 'last-modified': 'Sun, 27 Dec 2026 22:51:51 GMT', 'cache-control': 'max-age=70', 'server': '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ServerCertificates; info.version=1.0.1) rt-media-application-function/1.4.7', 'location': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d', 'content-type': 'application/x-pem-file', 'content-length': '1082'}",
+     "detail": "{'date': 'Mon, 28 Dec 2026 10:25:39 GMT', 'server': '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ServerCertificates; info.version=1.0.1) rt-media-application-function/1.4.7', 'location': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c', 'content-type': 'application/x-pem-file', 'etag': '\"568b00fdd2ed150651255ef7f2e26dd97af8a25be418dcc2b133e0d47d89d9f8\"', 'last-modified': 'Mon, 28 Dec 2026 10:25:39 GMT', 'cache-control': 'max-age=70', 'content-length': '1082'}",
      "rows": [
       "33f5647d21c5"
      ]
@@ -304,7 +304,7 @@
      "key": "s2.upload.request",
      "label": "the upload is a PUT to the Server Certificate resource with the content type application/x-pem-file",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d -> 204 application/x-pem-file",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 204 application/x-pem-file",
      "rows": []
     },
     {
@@ -339,7 +339,7 @@
      "key": "s2.retrieve.public",
      "label": "the Server Certificate resource is the PEM-formatted X.509 certificate that was uploaded and includes only its public part",
      "ok": true,
-     "detail": "-----BEGIN CERTIFICATE-----\nMIICfDCCAiOgAwIBAgIUfDhm73x6I16ilO5mevRIIk/BnVcwCgYI",
+     "detail": "-----BEGIN CERTIFICATE-----\nMIICfDCCAiOgAwIBAgIUCYz+H45e1JehS+6ofyGIDS9U6t0wCgYI",
      "rows": [
       "4173ed66ebaf",
       "75dae4f10949"
@@ -349,7 +349,7 @@
      "key": "s2.session-lists",
      "label": "the Provisioning Session lists the Server Certificate identifier among its serverCertificateIds",
      "ok": true,
-     "detail": "{\n\t\"provisioningSessionId\":\t\"19e786b2-0248-41f2-bec8-c5e717d81c4d\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\",\n\t\"serverCertif",
+     "detail": "{\n\t\"provisioningSessionId\":\t\"069fd4ea-02a9-41f2-82eb-affb53fd837c\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\",\n\t\"serverCertif",
      "rows": [
       "c5e778ec196e"
      ]
@@ -358,7 +358,7 @@
      "key": "s2.as.enumerate",
      "label": "the Media AS returns a JSON array of Server Certificate resource identifiers that holds the one the Media AF created",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d\"]",
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c\"]",
      "rows": [
       "e1c204147a9c",
       "486d183a553a",
@@ -369,14 +369,14 @@
      "key": "s2.as.order",
      "label": "the Media AF determines the state of the Server Certificates collection of the Media AS before it creates a Server Certificate there",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 201), ('GET', '/content-preparation-templates', 200)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 201), ('GET', '/content-preparation-templates', 200)]",
      "rows": []
     },
     {
      "key": "s2.as.create",
      "label": "the Media AF creates the Server Certificate at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created)",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 201), ('GET', '/content-preparation-templates', 200)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 201), ('GET', '/content-preparation-templates', 200)]",
      "rows": [
       "3c571f517da8",
       "ef18fc3d2750",
@@ -388,7 +388,7 @@
      "key": "s2.as.holds",
      "label": "the Server Certificate resource of the Media AS is the uploaded X.509 certificate together with its private key (a PEM bundle)",
      "ok": true,
-     "detail": "files ['19e786b2-0248-41f2-bec8-c5e717d81c4d%3A1add626c-0248-41f2-bec8-c5e717d81c4d']",
+     "detail": "files ['069fd4ea-02a9-41f2-82eb-affb53fd837c%3A06e3bc0a-02a9-41f2-82eb-affb53fd837c']",
      "rows": [
       "3a831882dc0c",
       "db557a4c4462",
@@ -411,7 +411,7 @@
    "clauses": "5.2.8.2, 5.2.8.3, 8.8.3.1 of TS 26.510; 4.5.4.1 to 4.5.4.4, 4.5.4.7, 4.5.4.8, 6.0.2.2, 8.2 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 0.8,
+   "seconds": 0.6,
    "rows": [
     "63e62c9dbae0",
     "ee8f74214a4a",
@@ -457,7 +457,7 @@
      "key": "s3.create.request",
      "label": "the creation is a POST to the content-hosting-configuration sub-resource of the Provisioning Session with a JSON body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 201",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 201",
      "rows": [
       "ee8f74214a4a",
       "3d9e7e44a5c9"
@@ -467,7 +467,7 @@
      "key": "s3.create.request-readonly",
      "label": "the creation request omits canonicalDomainName and baseURL of the distribution configurations, which the Media AF assigns",
      "ok": true,
-     "detail": "[{'distributionId': 'dist.main', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}]}, {'distributionId': 'dist.secure', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}], 'certificateId': '1add626c-0248-41f2-bec8-c5e717d81c4d'}]",
+     "detail": "[{'distributionId': 'dist.main', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}]}, {'distributionId': 'dist.secure', 'entryPoint': {'relativePath': 'manifest.mpd', 'contentType': 'application/dash+xml'}, 'cachingConfigurations': [{'urlPatternFilter': '.*', 'cachingDirectives': {'noCache': False, 'maxAge': 600}}], 'certificateId': '06e3bc0a-02a9-41f2-82eb-affb53fd837c'}]",
      "rows": [
       "0f4842a170e7",
       "12eef9d4cf89"
@@ -487,7 +487,7 @@
      "key": "s3.create.location",
      "label": "the request URL is returned as the value of the Location header",
      "ok": true,
-     "detail": "expected 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration', got 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration'",
+     "detail": "expected 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration', got 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration'",
      "rows": [
       "2189d3f29078",
       "ddfe5dacbb54"
@@ -535,7 +535,7 @@
      "key": "s3.baseurl.main",
      "label": "the Media AF assigns the service location base URL of the distribution dist.main on its canonical domain name",
      "ok": true,
-     "detail": "http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/",
+     "detail": "http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/",
      "rows": []
     },
     {
@@ -552,7 +552,7 @@
      "key": "s3.baseurl.secure",
      "label": "the Media AF assigns the service location base URL of the distribution dist.secure on its canonical domain name",
      "ok": true,
-     "detail": "https://dist-secure.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/",
+     "detail": "https://dist-secure.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/",
      "rows": []
     },
     {
@@ -568,14 +568,14 @@
      "key": "s3.show.body",
      "label": "the retrieved representation holds the canonical domain names and the base URLs that the Media AF assigned",
      "ok": true,
-     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/\",\n\t\t\t\"cachingConfiguratio",
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/\",\n\t\t\t\"cachingConfiguratio",
      "rows": []
     },
     {
      "key": "s3.show.validators",
      "label": "retrieve: the response carries a strong ETag, a Last-Modified and a Cache-Control max-age",
      "ok": true,
-     "detail": "ETag '\"7ab5ca989d2d97787001f3d09754c53249a36ff10927ded01c2944f6936306fb\"', Last-Modified 'Sun, 27 Dec 2026 22:51:54 GMT', Cache-Control 'max-age=60'",
+     "detail": "ETag '\"92ccaa35f9558df78b7aebaa31458abeed9b94742f9f0279762efb06738f5cdc\"', Last-Modified 'Mon, 28 Dec 2026 10:25:39 GMT', Cache-Control 'max-age=60'",
      "rows": [
       "7db45751296a",
       "77e88153d0c7",
@@ -587,7 +587,7 @@
      "key": "s3.as.create",
      "label": "the Media AF creates the Content Hosting Configuration at the Media AS with POST at a resource identifier that it nominated, answered 201 (Created) with an empty body",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 204), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 201), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active', 204)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 204), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 201), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active', 204)]",
      "rows": [
       "b95337933f86",
       "25e0d484a091",
@@ -605,7 +605,7 @@
      "key": "s3.as.order",
      "label": "the Media AF configures the Server Certificate that the Content Hosting Configuration refers to before the configuration itself",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 204), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 201), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active', 204)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 204), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 201), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active', 204)]",
      "rows": [
       "6be94820dd8a",
       "1750bbbba742"
@@ -615,7 +615,7 @@
      "key": "s3.as.enumerate",
      "label": "the Media AF determines the state of the Content Hosting Configurations collection of the Media AS before it creates a configuration there",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 204), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 201), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active', 204)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 204), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 201), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active', 204)]",
      "rows": [
       "3ca7e75a3a77"
      ]
@@ -633,7 +633,7 @@
      "key": "s3.as.distributions",
      "label": "the Media AF populates the canonicalDomainName and baseURL of each distribution configuration with the values it has chosen",
      "ok": true,
-     "detail": "{'dist.main': {'baseURL': 'http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 600, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': 'dist.main', 'entr",
+     "detail": "{'dist.main': {'baseURL': 'http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 600, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': 'dist.main', 'entr",
      "rows": [
       "56739a907d0d"
      ]
@@ -651,7 +651,7 @@
      "key": "s3.as.cert-reference",
      "label": "the distribution configuration refers to a Server Certificate that exists at the Media AS",
      "ok": true,
-     "detail": "19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d in ['19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d']",
+     "detail": "069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c in ['069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c']",
      "rows": []
     },
     {
@@ -667,14 +667,14 @@
      "key": "s3.as.enumerate-holds",
      "label": "the Media AS returns a JSON array of Content Hosting Configuration resource identifiers that holds the one created",
      "ok": true,
-     "detail": "[\"19e786b2-0248-41f2-bec8-c5e717d81c4d\"]",
+     "detail": "[\"069fd4ea-02a9-41f2-82eb-affb53fd837c\"]",
      "rows": []
     },
     {
      "key": "s3.as.state",
      "label": "the state of a known Content Hosting Configuration is returned with 200 (OK) as the JSON boolean true for active",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active -> 200 true",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active -> 200 true",
      "rows": [
       "37ff5ba81fc4"
      ]
@@ -810,7 +810,7 @@
      "key": "s4.tls.certificate",
      "label": "the referenced X.509 certificate is presented by the Media AS in the TLS handshake at M4",
      "ok": true,
-     "detail": "rotocol: TLSv1.3\nServer public key is 2048 bit\nThis TLS version forbids renegotiation.\nCompression: NONE\nExpansion: NONE\nNo ALPN negotiated\nEarly data was not sent\nVerify return code: 0 (ok)\n---\nDONE\n",
+     "detail": "7 aa 78 4e 81 23 f6   .+...s...g.xN.#.\n\n    Start Time: 1798453542\n    Timeout   : 7200 (sec)\n    Verify return code: 0 (ok)\n    Extended master secret: no\n    Max Early Data: 0\n---\nread DONE\nR BLOCK\n",
      "rows": [
       "a8e53626bba9"
      ]
@@ -824,7 +824,7 @@
    "clauses": "5.2.8.4 of TS 26.510; 4.5.4.5 and 4.6.1 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 1.0,
+   "seconds": 0.8,
    "rows": [
     "b313f0d71ece",
     "a7b8344c9972",
@@ -854,7 +854,7 @@
      "key": "r.update.request",
      "label": "the replacement is an HTTP PUT to the well-known sub-resource of the Provisioning Session with the replacement representation as the request body",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 200",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 200",
      "rows": [
       "798744bd4f28"
      ]
@@ -872,7 +872,7 @@
      "key": "r.update.body",
      "label": "the response carries the current state of the Content Hosting Configuration: the replacement values, with the canonicalDomainName and baseURL that the Media AF assigned unchanged",
      "ok": true,
-     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/\",\n\t\t\t\"cachingConfigurations\":\t[{\n\t\t\t\t\t\"cachingDirectives\":\t{\n\t\t\t\t\t\t\"maxAge\":\t300,\n\t\t\t\t\t\t\"noCache\":\tfalse\n\t\t\t\t\t},\n\t\t\t\t\t\"urlPat",
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/\",\n\t\t\t\"cachingConfigurations\":\t[{\n\t\t\t\t\t\"cachingDirectives\":\t{\n\t\t\t\t\t\t\"maxAge\":\t300,\n\t\t\t\t\t\t\"noCache\":\tfalse\n\t\t\t\t\t},\n\t\t\t\t\t\"urlPat",
      "rows": [
       "8ae892ca3074"
      ]
@@ -881,14 +881,14 @@
      "key": "r.show",
      "label": "a retrieval after the update returns the replaced representation",
      "ok": true,
-     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/\",\n\t\t\t\"cachingConfiguratio",
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/\",\n\t\t\t\"cachingConfiguratio",
      "rows": []
     },
     {
      "key": "r.as.put",
      "label": "the Media AF replaces the resource at the Media AS with HTTP PUT at the request URL of the resource; the Media AS answers 200 (OK) with an empty response body",
      "ok": true,
-     "detail": "[('PUT', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 200), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active', 204)]",
+     "detail": "[('PUT', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 200), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active', 204)]",
      "rows": [
       "88c5900f13c0",
       "3bd0c8e930de"
@@ -898,21 +898,21 @@
      "key": "r.as.body",
      "label": "the replacement representation provided as the request body is the replaced configuration (new name and caching time, same canonical domain names)",
      "ok": true,
-     "detail": "{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 300, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': ",
+     "detail": "{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 300, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': ",
      "rows": []
     },
     {
      "key": "r.as.not-recreated",
      "label": "the Media AF replaced the resource and did not destroy and recreate it",
      "ok": true,
-     "detail": "[('PUT', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 200), ('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active', 204)]",
+     "detail": "[('PUT', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 200), ('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active', 204)]",
      "rows": []
     },
     {
      "key": "r.as.active",
      "label": "the Content Hosting Configuration is still known to the Media AS and active after the replacement",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active -> 200 true",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active -> 200 true",
      "rows": []
     },
     {
@@ -926,14 +926,14 @@
      "key": "r.noop.status",
      "label": "an acceptable update that results in no change to the resource representation is answered with 204 (No Content) and an empty body",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 204 ",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 204 ",
      "rows": []
     },
     {
      "key": "r.as.noop",
      "label": "a replacement identical to the current resource representation is answered by the Media AS with 204 (No Content) and an empty response body",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 204 ",
+     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 204 ",
      "rows": [
       "ed01de2bddfc"
      ]
@@ -942,14 +942,14 @@
      "key": "r.readonly-same",
      "label": "the representation as retrieved, with canonicalDomainName and baseURL as assigned, is accepted: that is no attempt to modify a read-only property",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 204 ",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 204 ",
      "rows": []
     },
     {
      "key": "r.m4.ttl",
      "label": "a media resource fetched after the replacement is served with the new caching time-to-live period (max-age=300)",
      "ok": true,
-     "detail": "object chunk-stream0-00002.m4s: GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/chunk-stream0-00002.m4s -> 200 max-age=300",
+     "detail": "object chunk-stream0-00002.m4s: GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/chunk-stream0-00002.m4s -> 200 max-age=300",
      "rows": [
       "f0477fed4e99",
       "be99b52614ba",
@@ -961,7 +961,7 @@
      "key": "r.m4.entry",
      "label": "the Media Entry Point is still served from the same service location after the replacement, with the bytes of the Origin",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 200",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 200",
      "rows": []
     },
     {
@@ -980,7 +980,7 @@
    "clauses": "5.2.8.6 of TS 26.510; 4.5.4.9 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 5.8,
+   "seconds": 5.6,
    "rows": [
     "c892fe8409da",
     "ab480f3788b2",
@@ -1000,7 +1000,7 @@
      "key": "p.cached",
      "label": "the Media AS serves the cached version of the Media Entry Point (the old bytes) and does not ask the Origin again before the purge",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 200 origin requests 7, was 7",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 200 origin requests 7, was 7",
      "rows": []
     },
     {
@@ -1016,7 +1016,7 @@
      "key": "p.request",
      "label": "the purge is an HTTP POST to the purge sub-resource of the Content Hosting Configuration, with the body encoded as application/x-www-form-urlencoded: the key pattern and the regular expression as the value",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 200 application/x-www-form-urlencoded b'pattern=.%2Amanifest%5C.mpd'",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 200 application/x-www-form-urlencoded b'pattern=.%2Amanifest%5C.mpd'",
      "rows": [
       "ab480f3788b2",
       "ad2d35cbde7d"
@@ -1026,7 +1026,7 @@
      "key": "p.status",
      "label": "some cache entries were purged: 200 (OK) with the total number of cache entries purged as the body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 200 body '1'",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 200 body '1'",
      "rows": [
       "a4c19fc323ce",
       "0a67b59789ff",
@@ -1037,7 +1037,7 @@
      "key": "p.as.request",
      "label": "the Media AF asks the Media AS to purge with HTTP POST at the Content Hosting Configuration, the body one key-value pair (pattern and the regular expression) encoded as application/x-www-form-urlencoded",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge', 200)]",
+     "detail": "[('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge', 200)]",
      "rows": [
       "34dc3b62e318",
       "1b0facc4fc5e",
@@ -1067,7 +1067,7 @@
      "key": "p.refetch",
      "label": "a request at M4 for a purged media resource triggers the fetching of the current version from the Origin at M2: the new bytes, and one request at the Origin",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 200, 1977 bytes (new 1977, old 1920), origin [('GET', '/chan/manifest.mpd', 200)]",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 200, 1977 bytes (new 1977, old 1920), origin [('GET', '/chan/manifest.mpd', 200)]",
      "rows": [
       "1fbd2469c4ba"
      ]
@@ -1090,7 +1090,7 @@
      "key": "p.none",
      "label": "no cache entries were purged because none matched the regular expression: 204 (No Content) with an empty body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 204 ",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 204 ",
      "rows": [
       "70faf6e52551"
      ]
@@ -1108,7 +1108,7 @@
      "key": "p.bad-regex",
      "label": "a regular expression that is syntactically malformed is answered with 400 (Bad Request) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning session [19e786b2-0248-41f2-bec8-c5e717d81c4d]: the r",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning session [069fd4ea-02a9-41f2-82eb-affb53fd837c]: the r",
      "rows": [
       "722346fa32fc"
      ]
@@ -1117,7 +1117,7 @@
      "key": "p.bad-body",
      "label": "a request message body that is malformed (no key pattern) is answered with 400 (Bad Request) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning session [19e786b2-0248-41f2-bec8-c5e717d81c4d]: the r",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning session [069fd4ea-02a9-41f2-82eb-affb53fd837c]: the r",
      "rows": [
       "722346fa32fc"
      ]
@@ -1138,7 +1138,7 @@
    "clauses": "5.2.2.3, 5.2.2.5, 5.2.4.4, 5.2.4.6, 5.2.4.7, 5.2.8.2, 5.2.8.4, 7.1.7 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 4.2,
+   "seconds": 2.4,
    "rows": [
     "602175b2ce84",
     "ec0e9e806e44",
@@ -1161,7 +1161,7 @@
      "key": "n1.unknown",
      "label": "a request that cites the identifier of a Provisioning Session that does not exist is answered with 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/5cebf1e8-dd43-4ea3-b3f5-701df0a06188 -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [5cebf1e8-dd43-4ea3-",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/a7008b76-90f4-4120-a874-533ca2def70e -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [a7008b76-90f4-4120-",
      "rows": [
       "602175b2ce84"
      ]
@@ -1188,7 +1188,7 @@
      "key": "n1.update-session.put",
      "label": "the update operation is not permitted for a Provisioning Session: an attempt with HTTP PUT is answered with 405 (Method Not Allowed) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PUT] is not allowed for this resource.\",\n\t\"instance",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PUT] is not allowed for this resource.\",\n\t\"instance",
      "rows": [
       "ec0e9e806e44",
       "fd95b691553c"
@@ -1198,7 +1198,7 @@
      "key": "n1.update-session.patch",
      "label": "the update operation is not permitted for a Provisioning Session: an attempt with HTTP PATCH is answered with 405 (Method Not Allowed) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PATCH] is not allowed for this resource.\",\n\t\"instan",
+     "detail": "PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PATCH] is not allowed for this resource.\",\n\t\"instan",
      "rows": [
       "ec0e9e806e44",
       "fd95b691553c"
@@ -1208,7 +1208,7 @@
      "key": "n1.duplicate",
      "label": "the external service identifier is associated with exactly one Provisioning Session: a second Provisioning Session with the same identifier is refused (4xx with ProblemDetails) and none is created",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Provisioning session failed.\",\n\t\"status\":\t400,\n\t\"deta; sessions ['19e786b2-0248-41f2-bec8-c5e717d81c4d']",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Provisioning session failed.\",\n\t\"status\":\t400,\n\t\"deta; sessions ['069fd4ea-02a9-41f2-82eb-affb53fd837c']",
      "rows": [
       "a702eeba45d3"
      ]
@@ -1217,14 +1217,14 @@
      "key": "n1.second-chc",
      "label": "there is at most one Content Hosting Configuration at a time for a Provisioning Session: a second creation is refused (4xx with ProblemDetails) and the first is unchanged",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Content Hosting Configuration already exists.\",\n\t\"status\":\t400,\n\t\"det",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Content Hosting Configuration already exists.\",\n\t\"status\":\t400,\n\t\"det",
      "rows": []
     },
     {
      "key": "n1.update-invalid-reference",
      "label": "a replacement that refers to a Server Certificate that does not exist fails with 400 (Bad Request) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuration.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning Session [19e78",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuration.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning Session [069fd",
      "rows": [
       "3cc3ef46e6eb"
      ]
@@ -1233,7 +1233,7 @@
      "key": "n1.update-read-only",
      "label": "an attempt to modify a read-only property (the canonical domain name of a distribution configuration) is rejected with 403 (Forbidden) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuration.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Provisioning Session [19e78",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuration.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Provisioning Session [069fd",
      "rows": [
       "0faf9692ba82"
      ]
@@ -1242,7 +1242,7 @@
      "key": "n1.update-unchanged",
      "label": "after a refused replacement the Content Hosting Configuration remains in the state immediately prior to the update operation",
      "ok": true,
-     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-19e786b2-0248-41f2-bec8",
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://dist-main.org-example-delivery.ms.as.3gppservices.org/m4d/provisioning-session-069fd4ea-02a9-41f2-82eb",
      "rows": [
       "e5a695be0de2"
      ]
@@ -1270,7 +1270,7 @@
      "key": "n1.cert-update",
      "label": "the update operation is not permitted for a Server Certificate: an attempt with HTTP PUT is answered with 405 (Method Not Allowed) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed: a server certificate was already uploaded.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"A server certifi",
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed: a server certificate was already uploaded.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"A server certifi",
      "rows": [
       "b04f5387176a",
       "7fdd342f4b92"
@@ -1280,7 +1280,7 @@
      "key": "n1.cert-referenced",
      "label": "an attempt to destroy a Server Certificate that is referenced by a Content Hosting Configuration is answered with 409 (Conflict) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d -> 409, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate is in use.\",\n\t\"status\":\t409,\n\t\"detail\":\t\"Certificate [1add626c-0248-41f2-bec8-c5e717d81c4d] is re",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 409, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate is in use.\",\n\t\"status\":\t409,\n\t\"detail\":\t\"Certificate [06e3bc0a-02a9-41f2-82eb-affb53fd837c] is re",
      "rows": [
       "879bb98ed1ff"
      ]
@@ -1289,14 +1289,14 @@
      "key": "n1.cert-kept",
      "label": "the Server Certificate that is referenced remains valid after the refused destruction",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d -> 200",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 200",
      "rows": []
     },
     {
      "key": "n1.cert-reserved",
      "label": "destroying a Server Certificate that has been reserved but never uploaded elicits 200 (OK) with an empty message body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/23415616-0248-41f2-bec8-c5e717d81c4d -> 200, 0 bytes",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/0d7c1ce2-02a9-41f2-82eb-affb53fd837c -> 200, 0 bytes",
      "rows": [
       "93fed196a517"
      ]
@@ -1305,7 +1305,7 @@
      "key": "n1.cert-gone",
      "label": "an operation that cites the identifier of a destroyed Server Certificate results in 410 (Gone) or else 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/23415616-0248-41f2-bec8-c5e717d81c4d -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Certificate [23415616-0248-41f2-bec8-c5e717d81c4d] not f",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/0d7c1ce2-02a9-41f2-82eb-affb53fd837c -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Certificate [0d7c1ce2-02a9-41f2-82eb-affb53fd837c] not f",
      "rows": [
       "8f6079fcf2a6"
      ]
@@ -1326,7 +1326,7 @@
    "clauses": "4.5.2.3 to 4.5.2.6, 4.5.4.2 to 4.5.4.9 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 0.3,
+   "seconds": 0.2,
    "rows": [
     "20b1fcf75809",
     "3f939130f487",
@@ -1351,7 +1351,7 @@
      "key": "n3.chc.unknown",
      "label": "a request that cites a Content Hosting Configuration that has never existed is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189/active -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a/active -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
      "rows": [
       "20b1fcf75809"
      ]
@@ -1360,14 +1360,14 @@
      "key": "n3.chc.retrieve",
      "label": "retrieval of an individual Content Hosting Configuration resource is not permitted at reference point M3: the request is refused (4xx)",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 405 {\"title\":\"Method Not Allowed\",\"detail\":\"Method Not Allowed\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":405,\"instance\":",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 405 {\"title\":\"Method Not Allowed\",\"detail\":\"Method Not Allowed\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":405,\"instance\":",
      "rows": []
     },
     {
      "key": "n3.chc.duplicate",
      "label": "if a Content Hosting Configuration resource already exists at the request URL the Media AS answers 409 (Conflict) with a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 409, application/problem+json, {\"title\":\"Content Hosting Configuration Already Exists\",\"detail\":\"Content Hosting Configuration Already Exists\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":409",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 409, application/problem+json, {\"title\":\"Content Hosting Configuration Already Exists\",\"detail\":\"Content Hosting Configuration Already Exists\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":409",
      "rows": [
       "3f939130f487"
      ]
@@ -1376,7 +1376,7 @@
      "key": "n3.chc.bad-reference",
      "label": "if a resource referenced by the supplied Content Hosting Configuration is invalid the create operation fails with 400 (Bad Request) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189 -> 400, application/problem+json, {\"title\":\"Invalid Content Hosting Configuration\",\"detail\":\"ValueError for distributionConfigurations.certificateId: Certificate ID 06bd79ab-3ae8-4f13-94fc-fa8f6",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a -> 400, application/problem+json, {\"title\":\"Invalid Content Hosting Configuration\",\"detail\":\"ValueError for distributionConfigurations.certificateId: Certificate ID 8fec71db-4177-4387-b131-4b2a5",
      "rows": [
       "671d7380031b"
      ]
@@ -1385,7 +1385,7 @@
      "key": "n3.chc.uncreated",
      "label": "after the failed creation the Content Hosting Configuration resource remains in an uncreated state: it is not known to the Media AS",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189/active -> 404",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a/active -> 404",
      "rows": [
       "3d63a0856c03"
      ]
@@ -1394,7 +1394,7 @@
      "key": "n3.chc.put-unknown",
      "label": "a replacement of a Content Hosting Configuration that does not exist is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189 -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
+     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
      "rows": [
       "20b1fcf75809"
      ]
@@ -1403,7 +1403,7 @@
      "key": "n3.chc.put-bad-reference",
      "label": "a replacement that refers to a resource that is invalid fails with 400 (Bad Request) and a ProblemDetails document",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 400, application/problem+json, {\"title\":\"Invalid Content Hosting Configuration\",\"detail\":\"ValueError for distributionConfigurations.certificateId: Certificate ID 06bd79ab-3ae8-4f13-94fc-fa8f6",
+     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 400, application/problem+json, {\"title\":\"Invalid Content Hosting Configuration\",\"detail\":\"ValueError for distributionConfigurations.certificateId: Certificate ID 8fec71db-4177-4387-b131-4b2a5",
      "rows": [
       "4809790fd2c6"
      ]
@@ -1412,7 +1412,7 @@
      "key": "n3.chc.put-unchanged",
      "label": "after the failed replacement the target resource remains in the state immediately prior to the update operation: still active",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active -> 200 true",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active -> 200 true",
      "rows": [
       "e33dd731b2c9"
      ]
@@ -1421,7 +1421,7 @@
      "key": "n3.chc.delete-unknown",
      "label": "the destruction of a Content Hosting Configuration that has never existed is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "DELETE /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189 -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
+     "detail": "DELETE /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
      "rows": [
       "20b1fcf75809"
      ]
@@ -1430,7 +1430,7 @@
      "key": "n3.chc.purge-unknown",
      "label": "a purge for a Content Hosting Configuration that does not exist is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189/purge -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a/purge -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
      "rows": [
       "20b1fcf75809"
      ]
@@ -1439,7 +1439,7 @@
      "key": "n3.chc.purge-regex",
      "label": "a purge request whose regular expression is syntactically malformed is answered with 400 (Bad Request) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge -> 400, application/problem+json, {\"title\":\"Bad Request\",\"detail\":\"Bad regex: missing ) at position 9\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/content-hosting-configuration",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge -> 400, application/problem+json, {\"title\":\"Bad Request\",\"detail\":\"Bad regex: missing ) at position 9\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/content-hosting-configuration",
      "rows": [
       "cf4f887343a5"
      ]
@@ -1448,7 +1448,7 @@
      "key": "n3.chc.purge-body",
      "label": "a purge request whose message body is malformed (no key pattern) is answered with 400 (Bad Request) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge -> 400, application/problem+json, {\"title\":\"Bad Request\",\"detail\":\"The key has to be the string pattern\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/content-hosting-configurati",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge -> 400, application/problem+json, {\"title\":\"Bad Request\",\"detail\":\"The key has to be the string pattern\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/content-hosting-configurati",
      "rows": [
       "cf4f887343a5"
      ]
@@ -1457,7 +1457,7 @@
      "key": "n3.chc.activate-unknown",
      "label": "the activation of a Content Hosting Configuration that does not exist is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/06bd79ab-3ae8-4f13-94fc-fa8f638e8189/active -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/8fec71db-4177-4387-b131-4b2a57d7d81a/active -> 404, application/problem+json, {\"title\":\"Content Hosting Configuration Not Found\",\"detail\":\"Content Hosting Configuration Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance",
      "rows": [
       "20b1fcf75809"
      ]
@@ -1466,7 +1466,7 @@
      "key": "n3.cert.retrieve",
      "label": "retrieval of an individual Server Certificate resource from the Media AS is not permitted at reference point M3: the request is refused (4xx) and no private key is returned",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d -> 405",
+     "detail": "GET /3gpp-mas-configuration/v1/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 405",
      "rows": [
       "3113fc69e20b"
      ]
@@ -1475,7 +1475,7 @@
      "key": "n3.cert.duplicate",
      "label": "if a Server Certificate resource already exists at the request URL the Media AS answers 409 (Conflict) with a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d -> 409, application/problem+json, {\"title\":\"Certificate Already Exists\",\"detail\":\"Certificate Already Exists\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":409,\"instance\":\"/certificates/19e786b2-",
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 409, application/problem+json, {\"title\":\"Certificate Already Exists\",\"detail\":\"Certificate Already Exists\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":409,\"instance\":\"/certificates/069fd4ea-",
      "rows": [
       "5828b404876c"
      ]
@@ -1484,7 +1484,7 @@
      "key": "n3.cert.put-unknown",
      "label": "a replacement of a Server Certificate that does not exist is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/certificates/06bd79ab-3ae8-4f13-94fc-fa8f638e8189 -> 404, application/problem+json, {\"title\":\"Server Certificate Not Found\",\"detail\":\"Server Certificate Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/certificates/06bd7",
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/8fec71db-4177-4387-b131-4b2a57d7d81a -> 404, application/problem+json, {\"title\":\"Server Certificate Not Found\",\"detail\":\"Server Certificate Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/certificates/8fec7",
      "rows": [
       "9c7855a6a69c"
      ]
@@ -1493,7 +1493,7 @@
      "key": "n3.cert.referenced",
      "label": "if the Server Certificate is still referenced by a Content Hosting Configuration the Media AS answers 409 (Conflict) with a ProblemDetails document",
      "ok": true,
-     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d -> 409, application/problem+json, {\"title\":\"Certificate still in use\",\"detail\":\"Certificate still in use by a ContentHostingConfiguration or a ContentPublishingConfiguration, refusing to delete\"",
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 409, application/problem+json, {\"title\":\"Certificate still in use\",\"detail\":\"Certificate still in use by a ContentHostingConfiguration or a ContentPublishingConfiguration, refusing to delete\"",
      "rows": [
       "775cf972a2cf"
      ]
@@ -1502,14 +1502,14 @@
      "key": "n3.cert.referenced-kept",
      "label": "the Server Certificate that is referenced remains in the collection after the refused destruction",
      "ok": true,
-     "detail": "[\"19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d\"]",
+     "detail": "[\"069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c\"]",
      "rows": []
     },
     {
      "key": "n3.cert.delete-unknown",
      "label": "if no Server Certificate resource has ever existed at the request URL the destruction is answered with 404 (Not Found) and a ProblemDetails document",
      "ok": true,
-     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/06bd79ab-3ae8-4f13-94fc-fa8f638e8189 -> 404, application/problem+json, {\"title\":\"Server Certificate Not Found\",\"detail\":\"Server Certificate Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/certificates/06bd7",
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/8fec71db-4177-4387-b131-4b2a57d7d81a -> 404, application/problem+json, {\"title\":\"Server Certificate Not Found\",\"detail\":\"Server Certificate Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/certificates/8fec7",
      "rows": [
       "d184f821df2e"
      ]
@@ -1518,14 +1518,14 @@
      "key": "n3.cert.scratch",
      "label": "a Server Certificate that nothing refers to is created with 201 (Created) and an empty body, and destroyed with 204 (No Content) and an empty body",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/certificates/9d0ccf50-17f3-44c6-8003-ba00f4bc5e18 -> 201",
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/d53c4ba0-01d1-454f-980d-4f22f4b257fc -> 201",
      "rows": []
     },
     {
      "key": "n3.cert.scratch-destroy",
      "label": "the destruction of a Server Certificate that nothing refers to returns 204 (No Content) with an empty response body",
      "ok": true,
-     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/9d0ccf50-17f3-44c6-8003-ba00f4bc5e18 -> 204",
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/d53c4ba0-01d1-454f-980d-4f22f4b257fc -> 204",
      "rows": [
       "3c1e3fb7a170",
       "2c0622428e4a"
@@ -1535,7 +1535,7 @@
      "key": "n3.cert.delete-gone",
      "label": "the destruction of a Server Certificate that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/9d0ccf50-17f3-44c6-8003-ba00f4bc5e18 -> 410, application/problem+json, {\"title\":\"Server Certificate Gone\",\"detail\":\"Server Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/9d0ccf50-17f3-4",
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/d53c4ba0-01d1-454f-980d-4f22f4b257fc -> 410, application/problem+json, {\"title\":\"Server Certificate Gone\",\"detail\":\"Server Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/d53c4ba0-01d1-4",
      "rows": [
       "60b66d992375"
      ]
@@ -1544,7 +1544,7 @@
      "key": "n3.cert.recreate-gone",
      "label": "an attempt to recreate a Server Certificate with the resource identifier of a destroyed one fails: 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/certificates/9d0ccf50-17f3-44c6-8003-ba00f4bc5e18 -> 410, application/problem+json, {\"title\":\"Certificate Gone\",\"detail\":\"Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/9d0ccf50-17f3-44c6-8003-ba00f",
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/d53c4ba0-01d1-454f-980d-4f22f4b257fc -> 410, application/problem+json, {\"title\":\"Certificate Gone\",\"detail\":\"Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/d53c4ba0-01d1-454f-980d-4f22f",
      "rows": [
       "8b1ff9aefee4",
       "53079a445621"
@@ -1554,7 +1554,7 @@
      "key": "n3.cert.put-gone",
      "label": "a replacement of a Server Certificate that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/certificates/9d0ccf50-17f3-44c6-8003-ba00f4bc5e18 -> 410, application/problem+json, {\"title\":\"Server Certificate Gone\",\"detail\":\"Server Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/9d0ccf50-17f3-4",
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/d53c4ba0-01d1-454f-980d-4f22f4b257fc -> 410, application/problem+json, {\"title\":\"Server Certificate Gone\",\"detail\":\"Server Certificate Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/certificates/d53c4ba0-01d1-4",
      "rows": [
       "8b1ff9aefee4"
      ]
@@ -1575,7 +1575,7 @@
    "clauses": "5.2.8.6 of TS 26.510; 4.5.4.9 of TS 26.512",
    "status": "fail",
    "note": "",
-   "seconds": 15.5,
+   "seconds": 10.3,
    "rows": [
     "70faf6e52551",
     "1fbd2469c4ba"
@@ -1585,14 +1585,14 @@
      "key": "i.closed",
      "label": "the Media AS closes the M3 connection of the Media AF when it has been idle (its keep-alive time-out): the situation of every operation of the Provider that follows a pause",
      "ok": true,
-     "detail": "the recorder saw: ['stream 1 begins (request)', 'the Media AS closes the connection', 'the Media AF closes the connection']",
+     "detail": "the recorder saw: ['stream 27 begins (request)', 'the Media AS closes the connection', 'the Media AF closes the connection']",
      "rows": []
     },
     {
      "key": "i.answer",
      "label": "a purge request that matches no cache entry is answered 204 (No Content) with an empty body, also when the Media AS had closed the idle M3 connection",
      "ok": false,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration/purge -> 500 after 5.2 s: { \t\"type\":\t\"/3gpp-maf-provisioning/v1\", \t\"title\":\t\"The cache purge is not complete.\", \t\"status\":\t500, \t\"detail\":\t\"The Application Servers did not answer in time\", \t\"instance\":\t\"/provisioning-sessions/",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration/purge -> 500 after 5.2 s: { \t\"type\":\t\"/3gpp-maf-provisioning/v1\", \t\"title\":\t\"The cache purge is not complete.\", \t\"status\":\t500, \t\"detail\":\t\"The Application Servers did not answer in time\", \t\"instance\":\t\"/provisioning-sessions/",
      "rows": [
       "70faf6e52551"
      ]
@@ -1601,7 +1601,7 @@
      "key": "i.prompt",
      "label": "the Media AF has the purge executed at once: the answer reaches the Provider within 3 s of its request and the Media AS has been asked (and answered 204)",
      "ok": false,
-     "detail": "answer after 5.2 s; M3 calls [('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge', 204)]",
+     "detail": "answer after 5.2 s; M3 calls [('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge', 204)]",
      "rows": [
       "1fbd2469c4ba"
      ]
@@ -1622,7 +1622,7 @@
    "clauses": "5.2.8.5 of TS 26.510; 4.5.4.3, 4.5.4.6 and 6.0.2.2 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 0.9,
+   "seconds": 0.8,
    "rows": [
     "b1aef3dcd63a",
     "b8864f9b8330",
@@ -1655,7 +1655,7 @@
      "key": "d.request",
      "label": "the destruction is an HTTP DELETE citing the well-known sub-resource of the Provisioning Session in the request URL",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 200",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 200",
      "rows": [
       "b8864f9b8330"
      ]
@@ -1664,7 +1664,7 @@
      "key": "d.status",
      "label": "on success the Media AF returns 200 (OK) with an empty message body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 200, 0 bytes",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 200, 0 bytes",
      "rows": [
       "f86a673dbd94"
      ]
@@ -1673,7 +1673,7 @@
      "key": "d.as.delete",
      "label": "the Media AF destroys the resource at the Media AS with HTTP DELETE at the request URL of the resource and an empty request body; the Media AS answers 204 (No Content) with an empty response body",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge', 200), ('DELETE', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 204)]",
+     "detail": "[('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge', 200), ('DELETE', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 204)]",
      "rows": [
       "0f292cb9a624",
       "ecf82be97f22"
@@ -1683,7 +1683,7 @@
      "key": "d.as.purge",
      "label": "the Media AF purges the cached content in the Media AS: the cache of the configuration is purged before the configuration is removed",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge', 200), ('DELETE', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 204)]",
+     "detail": "[('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge', 200), ('DELETE', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 204)]",
      "rows": [
       "1a620825a709"
      ]
@@ -1692,7 +1692,7 @@
      "key": "d.as.cert-kept",
      "label": "the Server Certificate stays at the Media AS: only the Content Hosting Configuration is removed",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge', 200), ('DELETE', '/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d', 204)]",
+     "detail": "[('POST', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge', 200), ('DELETE', '/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c', 204)]",
      "rows": []
     },
     {
@@ -1708,7 +1708,7 @@
      "key": "d.as.gone",
      "label": "a request for a Content Hosting Configuration that was destroyed is answered by the Media AS with 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/active -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/active -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
      "rows": [
       "a16fe545b891"
      ]
@@ -1717,7 +1717,7 @@
      "key": "d.as.recreate",
      "label": "an attempt to recreate a Content Hosting Configuration with the resource identifier of a destroyed one fails: 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
      "rows": [
       "62a1696807cd"
      ]
@@ -1726,7 +1726,7 @@
      "key": "d.as.put-gone",
      "label": "a replacement of a Content Hosting Configuration that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
+     "detail": "PUT /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
      "rows": [
       "45012676e585"
      ]
@@ -1735,7 +1735,7 @@
      "key": "d.as.purge-gone",
      "label": "a purge for a Content Hosting Configuration that was destroyed is answered with 410 (Gone) and a ProblemDetails document",
      "ok": true,
-     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/19e786b2-0248-41f2-bec8-c5e717d81c4d/purge -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
+     "detail": "POST /3gpp-mas-configuration/v1/content-hosting-configurations/069fd4ea-02a9-41f2-82eb-affb53fd837c/purge -> 410, application/problem+json, {\"title\":\"Content Hosting Configuration Gone\",\"detail\":\"Content Hosting Configuration Gone\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":410,\"instance\":\"/conten",
      "rows": [
       "45012676e585"
      ]
@@ -1744,7 +1744,7 @@
      "key": "d.m4",
      "label": "the Media AS does not serve the Media Entry Point of the destroyed Content Hosting Configuration any more (the content distribution is terminated)",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 404, 159 bytes",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 404, 159 bytes",
      "rows": [
       "1a620825a709"
      ]
@@ -1753,21 +1753,21 @@
      "key": "d.m4-secure",
      "label": "the distribution that was served over TLS is not served any more either",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 0",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 0",
      "rows": []
     },
     {
      "key": "d.m1.gone",
      "label": "a request for the destroyed Content Hosting Configuration is answered with an error and an error message body of type ProblemDetails (404 or 410)",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unable to retrieve the Content Hosting Configuration.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [19e",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unable to retrieve the Content Hosting Configuration.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [069",
      "rows": []
     },
     {
      "key": "d.m1.session",
      "label": "the Provisioning Session and its Server Certificate remain after the destruction of the Content Hosting Configuration",
      "ok": true,
-     "detail": "{\n\t\"provisioningSessionId\":\t\"19e786b2-0248-41f2-bec8-c5e717d81c4d\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\",\n\t\"serverCertif",
+     "detail": "{\n\t\"provisioningSessionId\":\t\"069fd4ea-02a9-41f2-82eb-affb53fd837c\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.delivery\",\n\t\"appId\":\t\"conformance.app\",\n\t\"serverCertif",
      "rows": []
     },
     {
@@ -1786,7 +1786,7 @@
    "clauses": "5.2.2.6, 5.2.4.7 of TS 26.510; 4.5.2.6 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 1.6,
+   "seconds": 1.1,
    "rows": [
     "60c53d62c59c",
     "c0a8843787a7",
@@ -1800,7 +1800,7 @@
      "key": "s.before",
      "label": "before the destruction the Provisioning Session is listed by the Media AF and its Server Certificate is held by the Media AS",
      "ok": true,
-     "detail": "sessions ['19e786b2-0248-41f2-bec8-c5e717d81c4d'], certificates at the AS [\"19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d\"], files 1",
+     "detail": "sessions ['069fd4ea-02a9-41f2-82eb-affb53fd837c'], certificates at the AS [\"069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c\"], files 1",
      "rows": []
     },
     {
@@ -1817,7 +1817,7 @@
      "key": "s.request",
      "label": "the destruction is an HTTP DELETE citing the resource identifier of the target Provisioning Session in the request URL",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 204",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 204",
      "rows": [
       "c0a8843787a7"
      ]
@@ -1826,7 +1826,7 @@
      "key": "s.status",
      "label": "if the target Provisioning Session exists the Media AF returns 204 (No Content) with an empty message body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 204, 0 bytes",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 204, 0 bytes",
      "rows": [
       "8ac69f578a25",
       "be5df237aba6"
@@ -1836,7 +1836,7 @@
      "key": "s.as.certificate",
      "label": "the Media AF releases the resources of the Provisioning Session in the Media AS: it destroys the Server Certificate there with HTTP DELETE; the Media AS answers 204 (No Content) with an empty body",
      "ok": true,
-     "detail": "[('DELETE', '/certificates/19e786b2-0248-41f2-bec8-c5e717d81c4d:1add626c-0248-41f2-bec8-c5e717d81c4d', 204)]",
+     "detail": "[('DELETE', '/certificates/069fd4ea-02a9-41f2-82eb-affb53fd837c:06e3bc0a-02a9-41f2-82eb-affb53fd837c', 204)]",
      "rows": [
       "be5df237aba6",
       "2c0622428e4a"
@@ -1871,14 +1871,14 @@
      "key": "s.m4",
      "label": "the Media AS serves nothing of the Provisioning Session at M4 any more",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-19e786b2-0248-41f2-bec8-c5e717d81c4d/manifest.mpd -> 0",
+     "detail": "GET /m4d/provisioning-session-069fd4ea-02a9-41f2-82eb-affb53fd837c/manifest.mpd -> 0",
      "rows": []
     },
     {
      "key": "s.gone.again",
      "label": "an operation that cites the identifier of a destroyed Provisioning Session (a second destruction) results in 410 (Gone) or else 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [19e786b2-0248-41f2-",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [069fd4ea-02a9-41f2-",
      "rows": [
       "8ce1c02d30a2"
      ]
@@ -1887,7 +1887,7 @@
      "key": "s.gone.session",
      "label": "an operation that cites the identifier of a destroyed Provisioning Session (the retrieval of the Provisioning Session) results in 410 (Gone) or else 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [19e786b2-0248-41f2-",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [069fd4ea-02a9-41f2-",
      "rows": [
       "8ce1c02d30a2"
      ]
@@ -1896,7 +1896,7 @@
      "key": "s.gone.hosting",
      "label": "an operation that cites the identifier of a destroyed Provisioning Session (the retrieval of its Content Hosting Configuration) results in 410 (Gone) or else 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/content-hosting-configuration -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning session [19e786b2-0248-41f2-",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/content-hosting-configuration -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning session [069fd4ea-02a9-41f2-",
      "rows": [
       "8ce1c02d30a2"
      ]
@@ -1905,7 +1905,7 @@
      "key": "s.gone.certificate",
      "label": "an operation that cites the identifier of a destroyed Provisioning Session (the retrieval of its Server Certificate) results in 410 (Gone) or else 404 (Not Found) and an error message body of type ProblemDetails",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/19e786b2-0248-41f2-bec8-c5e717d81c4d/certificates/1add626c-0248-41f2-bec8-c5e717d81c4d -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning session [19e786b2-0248-41f2-",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/069fd4ea-02a9-41f2-82eb-affb53fd837c/certificates/06e3bc0a-02a9-41f2-82eb-affb53fd837c -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Provisioning session does not exists.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning session [069fd4ea-02a9-41f2-",
      "rows": [
       "8ce1c02d30a2"
      ]
@@ -3270,7 +3270,7 @@
    "step": "m3-idle",
    "key": "i.answer",
    "clause": "5.2.8.6 of TS 26.510",
-   "evidence": "after the Media AS closed the idle M3 connection (recorder journal: ['stream 1 begins (request)', 'the Media AS closes the connection', 'the Media AF closes the connection']) the Media AF wrote to it, got a broken pipe, retried after its retry interval and answered the Provider 500 after 5.2 s"
+   "evidence": "after the Media AS closed the idle M3 connection (recorder journal: ['stream 27 begins (request)', 'the Media AS closes the connection', 'the Media AF closes the connection']) the Media AF wrote to it, got a broken pipe, retried after its retry interval and answered the Provider 500 after 5.2 s"
   }
  ]
 }

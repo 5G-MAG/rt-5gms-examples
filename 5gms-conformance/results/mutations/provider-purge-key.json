@@ -1,0 +1,95 @@
+{
+ "name": "provider-purge-key",
+ "component": "Media Application Provider",
+ "how": "the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)",
+ "steps": [
+  "purge"
+ ],
+ "expected checks": [
+  "p.request",
+  "p.status"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "purge",
+   "key": "p.exit",
+   "label": "the Provider purges the media resources that match a regular expression",
+   "detail": "expected 0, got 2"
+  },
+  {
+   "step": "purge",
+   "key": "p.request",
+   "label": "the purge is an HTTP POST to the purge sub-resource of the Content Hosting Configuration, with the body encoded as application/x-www-form-urlencoded: the key pattern and the regular expression as the value",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/a5a52baa-0248-41f2-97c5-a76d63868a60/content-hosting-configuration/purge -> 400 application/x-www-form-urlencoded b'regex=.%2Amanifest%5C.mpd'"
+  },
+  {
+   "step": "purge",
+   "key": "p.status",
+   "label": "some cache entries were purged: 200 (OK) with the total number of cache entries purged as the body",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/a5a52baa-0248-41f2-97c5-a76d63868a60/content-hosting-configuration/purge -> 400 body '{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n\\t\"title\":\\t\"Bad reque'"
+  },
+  {
+   "step": "purge",
+   "key": "p.as.request",
+   "label": "the Media AF asks the Media AS to purge with HTTP POST at the Content Hosting Configuration, the body one key-value pair (pattern and the regular expression) encoded as application/x-www-form-urlencoded",
+   "detail": "[]"
+  },
+  {
+   "step": "purge",
+   "key": "p.as.status",
+   "label": "the Media AS answers 200 (OK) with the total number of cache entries purged encoded as a positive JSON integer",
+   "detail": "[]"
+  },
+  {
+   "step": "purge",
+   "key": "p.count",
+   "label": "the number that the Media AF reports to the Provider is the number of cache entries that the Media AS purged",
+   "detail": "M1 {'type': '/3gpp-maf-provisioning/v1', 'title': 'Bad request.', 'status': 400, 'detail': 'Provisioning session [a5a52baa-0248-41f2-97c5-a76d63868a60]: the request body has to be a single key-value pair with a valid regular expression in the pattern key.', 'instance': '/provisioning-sessions/a5a52b"
+  },
+  {
+   "step": "purge",
+   "key": "p.refetch",
+   "label": "a request at M4 for a purged media resource triggers the fetching of the current version from the Origin at M2: the new bytes, and one request at the Origin",
+   "detail": "GET /m4d/provisioning-session-a5a52baa-0248-41f2-97c5-a76d63868a60/manifest.mpd -> 200, 1920 bytes (new 1977, old 1920), origin []"
+  },
+  {
+   "step": "purge",
+   "key": "p.recached",
+   "label": "the current version is cached again: the next request is answered with the same bytes without a request at the Origin",
+   "detail": "origin requests 7"
+  },
+  {
+   "step": "purge",
+   "key": "p.others-kept",
+   "label": "media resources that the regular expression does not match are not purged: an object fetched before is still served from the cache",
+   "detail": "origin requests 7"
+  },
+  {
+   "step": "purge",
+   "key": "p.none",
+   "label": "no cache entries were purged because none matched the regular expression: 204 (No Content) with an empty body",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/a5a52baa-0248-41f2-97c5-a76d63868a60/content-hosting-configuration/purge -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400"
+  },
+  {
+   "step": "purge",
+   "key": "p.as.none",
+   "label": "the Media AS answers 204 (No Content) with an empty response body when no cache entries matched",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "provisioning-session": "pass",
+  "server-certificate": "pass",
+  "content-hosting": "pass",
+  "m4-delivery": "pass",
+  "replace": "pass",
+  "purge": "fail",
+  "errors-m1": "pending",
+  "errors-m3": "pending",
+  "m3-idle": "pending",
+  "destroy-hosting": "pending",
+  "destroy-session": "pending"
+ },
+ "run": "2026-12-27 23:58:15 CET"
+}
