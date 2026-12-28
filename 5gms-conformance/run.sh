@@ -7,6 +7,7 @@
 # network namespace. One command:
 #
 #     5gms-conformance/run.sh [--only step,step] [--keep-work] [--feature features/01-delivery-chain]
+#     5gms-conformance/run.sh --all [--mutations]         every feature in turn (each in a namespace of its own); the status is 1 when one of them failed
 #     5gms-conformance/run.sh --mutations [name,name]     make a component wrong on purpose and show that a test fails (the mutations of the feature given by --feature)
 #     5gms-conformance/run.sh --selftest                  show that the checker for the OpenAPI files rejects wrong bodies
 #
@@ -20,18 +21,33 @@ keep=0
 mutate=""
 mutations=0
 selftest=0
+all=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) only="$2"; shift 2;;
         --keep-work) keep=1; shift;;
         --mutations) mutations=1; if [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; then mutate="$2"; shift; fi; shift;;
         --selftest) selftest=1; shift;;
+        --all) all=1; shift;;
         --feature) feature="$2"; shift 2;;
-        -h|--help) sed -n '2,14p' "$0"; exit 0;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0;;
         *) echo "unknown argument: $1" >&2; exit 2;;
     esac
 done
 [ -n "${E2E_ENV:-}" ] && . "$E2E_ENV"
+
+if [ "$all" = 1 ]; then
+    status=0
+    for dir in "$here"/features/*/; do
+        name=$(basename "$dir")
+        echo "== $name"
+        args=(--feature "features/$name")
+        [ "$mutations" = 1 ] && args+=(--mutations)
+        [ "$keep" = 1 ] && args+=(--keep-work)
+        E2E_WORK=${E2E_WORK:+$E2E_WORK/$name} "$0" "${args[@]}" || status=1
+    done
+    exit $status
+fi
 
 python=python3
 [ -n "${ASVENV:-}" ] && python="$ASVENV/bin/python"

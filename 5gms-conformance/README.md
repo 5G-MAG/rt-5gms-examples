@@ -1,35 +1,45 @@
 # 5gms-conformance
 
 Feature and standards tests that run **several real components together** and check them against the pinned 3GPP specifications, step by step.
-The first feature is the delivery chain: a Media Application Provider provisions a service at M1, the Media AF configures the Media AS over M3, the Media AS pulls the content from an Origin (M2) and serves it to a client (M4).
 
-Nothing in the chain is a stand-in. The tests start:
+| Feature | What it tests | Steps |
+|---|---|---|
+| `01-delivery-chain` | A Media Application Provider provisions a service at M1, the Media AF configures the Media AS over M3, the Media AS pulls the content from an Origin (M2) and serves it to a client (M4) | see its results file |
+| `02-dynamic-policy` | Dynamic Policy and Background Data Transfer: Policy Templates at M1, Dynamic Policy Instances at M5, through the **real Open5GS PCF** (and its 5G core) with a simulated gNB and UE holding a PDU session; the negative cases (bad requests at M1 and M5, a PCF that refuses, a PCF that is down) | 13 |
+| `03a-metrics-consumption` | Consumption Reporting and Metrics Reporting: the configurations at M1, the Service Access Information that carries them, the reports at M5 (accepted, kept, and refused when not provisioned, wrong media type or malformed) | 7 |
+| `03b-multiple-application-servers` | Two Media ASs in the `maf.yaml` of one Media AF: the service is hosted on both, both serve M4, the purge total is the sum over the Media ASs (TS 26.512 clause 7.6.4.3), and when one Media AS is down at creation the Media AF answers with the status of the clause and leaves nothing behind | 5 |
+
+Nothing in a chain is a stand-in. The tests start:
 
 | Role | Component | How it is started |
 |---|---|---|
 | Media Application Provider | `m1-client` of rt-5gms-application-provider (unchanged; a thin wrapper records its HTTP exchanges) | one command per operation |
 | Media AF | `open5gs-mafd` of rt-5gms-application-function (a built tree) | daemon, own configuration copy |
-| Media AS | `rt_5gms_as` of rt-5gms-application-server with OpenResty | daemon, own work directory |
+| Media AS (one, or two in feature 3b) | `rt_5gms_as` of rt-5gms-application-server with OpenResty | daemon, own work directory |
 | Origin | `rt-media-origin` (Node.js, media made by `ffmpeg` at run time) | daemon, VOD channel |
 | Client at M4 | `curl` (and `openssl s_client` for TLS) | per request |
+| Client at M5 | `curl` with requests built from the pinned OpenAPI files (features 2 and 3a) | per request |
+| 5G core (feature 2 only) | NRF, SCP, UDR, UDM, AUSF, NSSF, BSF, **PCF**, SMF, UPF, AMF of Open5GS (the built tree of the Media AF, which also holds the daemons), MongoDB, and the `hold` test program of Open5GS (a gNB and a UE with one PDU session) | daemons, own configuration copy; ready in about 6 seconds |
 
-Everything runs without Docker inside one private user and network namespace (`unshare -Urn`), so the loopback addresses and ports cannot clash with anything else on the machine and nothing is left behind.
+Everything runs without Docker inside one private user and network namespace (`unshare -Urn`), so the loopback addresses and ports cannot clash with anything else on the machine and nothing is left behind. Every process is started under `nice` and stopped by its pid at the end of the run.
 
 ## Run it
 
 ```
-5gms-conformance/run.sh                         # all steps of feature 1
-5gms-conformance/run.sh --only m4-delivery      # one step, after the steps that it requires
-5gms-conformance/run.sh --keep-work             # keep the scratch directory, with the logs of every component
-5gms-conformance/run.sh --mutations             # make a component wrong on purpose, one way after the other, and show that a test fails
-5gms-conformance/run.sh --mutations as-never-caches   # one of them
-5gms-conformance/run.sh --selftest              # the checker of the OpenAPI files rejects wrong bodies (no component is started)
+5gms-conformance/run.sh                                      # all steps of feature 1 (the default)
+5gms-conformance/run.sh --feature features/02-dynamic-policy # all steps of another feature
+5gms-conformance/run.sh --all                                # every feature in turn, each in a namespace of its own
+5gms-conformance/run.sh --only m4-delivery                   # one step, after the steps that it requires
+5gms-conformance/run.sh --keep-work                          # keep the scratch directory, with the logs of every component
+5gms-conformance/run.sh --mutations                          # make a component wrong on purpose, one way after the other, and show that a test fails (the mutations of the feature)
+5gms-conformance/run.sh --feature features/03b-multiple-application-servers --mutations multi-as-never-caches   # one of them
+5gms-conformance/run.sh --selftest                           # the checker of the OpenAPI files rejects wrong bodies (no component is started)
 ```
 
 Exit status: 0 when every step passed, 1 when a step failed, 2 when the environment is incomplete (the missing items are listed).
-The run takes under a minute on an idle machine. The time limit is `E2E_TIMEOUT` seconds (default 900).
+A feature takes under a minute on an idle machine (the duration of the last run is in the header of each results file); `--all` takes a few minutes. The time limit is `E2E_TIMEOUT` seconds (default 900).
 
-Results are written to `results/<feature>.md` (the table) and `results/<feature>.json`; the mutation checks to `results/mutations.md` and `results/mutations/`, the self-test to `results/selftest.md`; the logs of the components and the exchanges of the run are copied to `results/logs-<feature>/` (not committed).
+Results are written to `results/<feature>.md` (the table) and `results/<feature>.json`; the mutation checks of all features to `results/mutations.md` (one table, a column for the feature) and `results/mutations/`, the self-test to `results/selftest.md`; the logs of the components and the exchanges of the run are copied to `results/logs-<feature>/` (not committed).
 
 ## Where the other repositories and tools are
 
@@ -38,7 +48,9 @@ Every path comes from the environment. Defaults assume that the repositories sit
 | Variable | Default | What |
 |---|---|---|
 | `REPOS` | parent of the examples checkout | directory with the other repositories |
-| `AF_BUILD` | `$REPOS/rt-5gms-application-function/build` | built tree of the Media AF (`src/mediaaf/open5gs-mafd`, `tools/self-signed-certmgr`) |
+| `AF_BUILD` | `$REPOS/rt-5gms-application-function/build` | built tree of the Media AF (`src/mediaaf/open5gs-mafd`, `tools/self-signed-certmgr`); for feature 2 also the Open5GS daemons (`src/*/open5gs-*d`) and `tests/hold/hold` of the same build, and the `vonr.yaml` of the Open5GS tests |
+| `AF_COMMIT` | read from the git checkout above `AF_BUILD` | the commit of the Media AF, for the header of the results, when `AF_BUILD` is a copy of a build and not a git checkout |
+| `MONGOD` | `mongod` on the PATH | MongoDB for the core of feature 2 (a private data directory in the scratch directory) |
 | `AF_LD_LIBRARY_PATH` | empty | extra directories for the shared libraries of the Media AF (those under `AF_BUILD` are found by the tests) |
 | `AS_DIR` | `$REPOS/rt-5gms-application-server` | the Media AS sources |
 | `PROVIDER_DIR` | `$REPOS/rt-5gms-application-provider/python` | the Provider (`src/rt_m1_apps`) |
@@ -52,7 +64,7 @@ Every path comes from the environment. Defaults assume that the repositories sit
 | `E2E_WORK` | a new directory under `$TMPDIR` | scratch directory (removed after the run unless given or `--keep-work`) |
 | `E2E_NICE` | 5 | niceness of the whole run |
 
-Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`.
+Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`. Feature 2 needs the 5G core pieces above; `run.sh` lists what is missing and exits with 2.
 
 Diagnostic switch: `E2E_NO_TAP=1` lets the Media AF talk to the Media AS directly, without the recorder (the checks that read the M3 traffic then fail); it shows that a behaviour seen in a run is not caused by the recorder.
 
@@ -60,29 +72,84 @@ Diagnostic switch: `E2E_NO_TAP=1` lets the Media AF talk to the Media AS directl
 
 A step follows the clauses of the pinned specifications (`requirements/specifications.txt`) in order. Each **check** in a step is one observable outcome that a sentence of a clause demands. Every request and response that crosses M1 or M3 is validated against the OpenAPI files of the pinned versions (`lib/openapi_check.py`); the Provider is the unchanged command line, the Media AF to Media AS traffic is read from a passive recorder in front of the M3 port of the Media AS (`lib/m3tap.py`).
 
+Features 2 and 3a also validate the exchanges at M5 and at the management interface, and read the 5G core: the Policy Authorization and Background Data Transfer policies that the Media AF creates are read at the SBI of the real PCF (TS 29.514, TS 29.554), so that "the Media AF asked the PCF" is observed at the PCF and not assumed. Feature 3b reads the M3 traffic of each Media AS through its own recorder.
+
 `features/<feature>/rows.json` maps the key of each check to the identifiers of the audit rows that the check proves (the requirement packets of the audit are read only). **A row is proven only when every check that names it passed in this run.** The results table is written by the program from what ran; nothing in it is typed in.
 
 A failing step is never weakened to make it pass. A defect of a component is written down with the clause and the evidence and the step stays failing in the table. A difference between an OpenAPI file and the text of its own clause in the pinned versions is not held against the components; it is listed in the results under "Inconsistencies in the pinned specifications" (`KNOWN_SPEC_ISSUES` in `lib/observe.py`, each with a pattern, so that nothing else is let through).
 
+## Choices made where the specifications are silent
+
+These are decisions of the tests, not requirements. Each is also marked in the results of the feature that uses it.
+
+- **Where a Media AF keeps a report (feature 3a).** No clause names the storage of an accepted Consumption or Metrics Report. The Media AF of rt-5gms-application-function writes each accepted report as a file below `maf.dataCollectionDir/<provisioning session>/consumption_reports` or `metrics_reports`, and the test reads that directory. The tests use `dataCollectionDir` as given in the configuration copy; another Media AF would need another way to look (see `World` in `lib/observe.py`).
+- **Success status of a report at M5.** The clauses of TS 26.510 for the reporting operations let the Media AF answer 200 with an empty body; the OpenAPI files list 202 and 204. The tests follow the clauses and list the difference under the specification inconsistencies.
+- **Refused reports.** TS 26.510 clause 7.1.6 defers to TS 29.501 clause 4.8.1 and TS 29.500 clause 5.2.7.2. The tests expect 403 when the Provisioning Session has no such reporting provisioned, 415 for a wrong media type and 400 for a malformed body. 400 rests on "should" in TS 29.500 together with the 400 of the OpenAPI file, so a Media AF that answers another 4xx for a malformed body is reported, but the check names the basis.
+- **Metrics reports (feature 3a).** The positive case uses the JSON CMCD scheme. The XML scheme (3GPP QM10) is used only as a malformed body.
+- **Policy Template validation by the operator (feature 2).** The specification names the operator and the state machine of a Policy Template, not the interface. The tests run the Media AF with `policyTemplateValidation: operator` and drive the validation through the management interface `5gmag-rt-management` of this Media AF.
+- **Background Data Transfer window (feature 2).** The Open5GS PCF takes its transfer policies from its configuration (a daily window). The tests write one window that contains the one occurrence of the Policy Template (and no other time), so that a window outside it is a time for which the PCF has no acceptable policy. The Provisioning Session carries an `aspId`, because the Media AF needs it for the Background Data Transfer request.
+- **bdtPolData.** Three audit rows (a0cc3b2f0dcc, c674b2a37f5d, 2b77a73d086f, the properties of the bdtPolData object in the create request to the PCF) carry the audit verdict inconsistent, and the Media AF does not send bdtPolData in a create. They are not claimed. The check `b.pcf.offer` reads the transfer policy that the PCF offers, and does not name them.
+- **Two Media ASs (feature 3b).** The nginx of the Media AS listens on every address, so the second Media AS gets its own M4 ports (8081 and 8444); the M3 port is the same, as the Media ASs are bound per loopback address (127.0.0.50 and 127.0.0.53, with a recorder in front of each at 127.0.0.52 and 127.0.0.54). The service is checked on every Media AS, not on the first one only.
+- **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
+
+## Known differences between an OpenAPI file and its own clause
+
+The OpenAPI files validate every body. Where an OpenAPI file of the pinned version contradicts the text of its clause, the tests follow the clause and the difference is listed in the results under "Inconsistencies in the pinned specifications" (`KNOWN_SPEC_ISSUES` in `lib/observe.py`). Each entry has a pattern, so that nothing else is let through:
+
+| Key | File and clause |
+|---|---|
+| `chc-baseurl-required` | TS26510_Maf_Provisioning_ContentHosting.yaml requires `baseURL`; clause 5.2.8.2 says it is omitted in pull mode |
+| `m3-purge-200` | TS26512_Mas_Configuration_ContentHosting.yaml has no 200 for purge; clause 4.5.4.9 says 200 |
+| `cert-put-405` | TS26510_Maf_Provisioning_ServerCertificates.yaml has no 405 for PUT; clause 5.2.4.6 says 405 |
+| `bdt-windows-object` | TS26510_Maf_Provisioning_PolicyTemplates.yaml (BdtPolicySchedule) types `windows` as one object, and names other bit rate limits; clause 8.7.3.2 says an array |
+| `sai-urlfilters-required` | the Service Access Information file requires `urlFilters`; table 9.2.3.1-1 says 0..1 |
+| `endpoint-address-portnumber` | TS26510_CommonData.yaml (EndpointAddress) requires `portNumber`, which it does not define; table 7.3.3.11-1 has `portNumbers` |
+| `consumption-duration-minimum` | the Consumption Reporting file excludes 0 for `duration`; table 9.6.3.2-1 says not negative, and 0 for under one second |
+| `metrics-session-provisioing` | the Metrics Reporting file spells `provisioioningSessionId`; table 9.5.3.2-2 has `provisioningSessionId` |
+| `m5-report-status` | 200 with no body at M5; the files list 202 and 204 (registered by feature 3a when it is seen) |
+
+The audit verdict of one row of feature 3b (`e0b523a6cd77`, removal after a partial failure) says not applicable; it dates from before the multi Media AS code of the Media AF. The tests prove the row, and `.audit/` is not edited from here.
+
+## Mutation checks
+
+A test that cannot fail proves nothing. `run.sh --mutations` makes one component wrong on purpose, runs the feature, and requires that a check fails; the check that failed is written to `results/mutations.md`. A mutation never touches a repository: the Provider and the Media AS are changed in a copy in the scratch directory, the Media AF and the PCF by their configuration (`maf.yaml`, the Open5GS PCF configuration). The mutations are in `lib/mutations.py`:
+
+| Feature | Mutation | What is made wrong |
+|---|---|---|
+| 1 | `provider-purge-key`, `as-purge-keeps-entries`, `as-never-caches`, `as-destroyed-is-404`, `af-canonical-name-from-host` | see `lib/mutations.py` and `results/mutations.md` |
+| 2 | `af-validates-without-operator` | the Media AF validates a new Policy Template by itself (`policyTemplateValidation: automatic` in a copy of `maf.yaml`) |
+| 2 | `af-without-core-integration` | the Media AF does not talk to the core (`open5gsIntegration: false` in a copy of `maf.yaml`) |
+| 2 | `pcf-window-elsewhere` | the transfer window of the PCF is twelve hours away from the window of the template (the PCF configuration of the run) |
+| 2 | `provider-asp-key` | the Provider sends the ASP identifier under another property name (copy of the Provider) |
+| 3a | `af-cannot-keep-reports` | `dataCollectionDir` points to a directory that cannot be created (copy of `maf.yaml`) |
+| 3a | `provider-percentage-key` | the Provider sends the sample percentage under another property name (copy of the Provider) |
+| 3a | `provider-metrics-update-post` | the Provider updates a Metrics Reporting Configuration with POST instead of PUT (copy of the Provider) |
+| 3b | `multi-af-one-application-server` | the second Application Server entry is removed from a copy of `maf.yaml` |
+| 3b | `multi-as-purge-keeps-entries` | each Media AS counts the matching entries on purge and does not delete the cache files (copy of the Media AS) |
+| 3b | `multi-as-never-caches` | the caching time-to-live is 0 s in the OpenResty configuration of each Media AS (copy of the Media AS) |
+| 3b | `multi-provider-purge-key` | the purge command sends the key `regex` instead of `pattern` (copy of the Provider) |
+
 ## What the tests cannot prove here
 
-The list is in every results file under "What this test cannot prove here" (`NOT_PROVEN` in the feature). In short: media players and decoders, DRM, the Android Session Handler, device behaviour, RAN quality of service, the 5G core and its DNS, M5 and M7, and everything outside the feature (uplink, data collection, CMMF, RTC, eMBMS).
+The list is in every results file under "What this test cannot prove here" (`NOT_PROVEN` in the feature). In short: media players and decoders, DRM, the Android Session Handler, device behaviour, RAN quality of service, the 5G core as a product (the Open5GS core with a simulated gNB and UE is used, nothing about a real RAN), the notification channel (MQTT), M7, OAuth 2.0 access tokens, and everything outside the features (uplink, data collection, CMMF, RTC, eMBMS).
 
 ## Layout
 
 ```
 run.sh                      one command; makes the namespace
-lib/stack.py                starts and stops the components
+lib/stack.py                starts and stops the components (Media AF, one or two Media ASs, Origin, recorders)
+lib/core5g.py               starts and stops the Open5GS core and the held UE (feature 2)
+lib/run_chain.py            runs a feature in the namespace: the start hook of the feature, the steps, the report
 lib/m3tap.py                passive recorder of the M3 traffic (HTTP/2)
 lib/m1_cli.py               runs the unchanged m1-client and records its HTTP exchanges
-lib/observe.py              what the tests see: Provider commands, M3, Origin log, M4 requests
+lib/observe.py              what the tests see: Provider commands, M3, M5, the management interface, the PCF, Origin log, M4 requests
 lib/openapi_check.py        validation of requests and responses against the pinned OpenAPI files
 lib/selftest.py             the checker is tested with right and wrong bodies
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows
 lib/report.py               the results table
-features/01-delivery-chain/ the steps and the check-to-row map
+features/<feature>/         feature.py (the steps) and rows.json (the check-to-row map) of each feature
 requirements/               pinned specification versions and Python packages
 results/                    the table of the last run of each feature
 ```
