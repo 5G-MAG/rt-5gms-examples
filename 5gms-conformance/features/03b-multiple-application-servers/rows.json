@@ -1,0 +1,35 @@
+{
+ "h.as.create": [
+  "ed993b90cd70",
+  "beed5fc13240",
+  "b95337933f86"
+ ],
+ "p.as.request": [
+  "34dc3b62e318"
+ ],
+ "p.sum": [
+  "a4c19fc323ce",
+  "f533e98d758b"
+ ],
+ "p.only": [
+  "a4c19fc323ce"
+ ],
+ "p.none": [
+  "70faf6e52551"
+ ],
+ "d.as.delete": [
+  "0f292cb9a624"
+ ],
+ "o.status": [
+  "8cfd63772542"
+ ],
+ "o.uncreated": [
+  "0f7124e1e52a"
+ ],
+ "o.removed": [
+  "e0b523a6cd77"
+ ],
+ "o.delete": [
+  "e0b523a6cd77"
+ ]
+}

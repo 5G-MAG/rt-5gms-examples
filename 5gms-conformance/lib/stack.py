@@ -32,6 +32,8 @@ AF_M1 = '127.0.0.23'
 AS_HOST = '127.0.0.50'
 TAP_HOST = '127.0.0.52'
 AS2_HOST = '127.0.0.53'                 # the second Media AS of the features that need two (its own recorder is at TAP2_HOST)
+AS2_HTTP_PORT = 8081                    # nginx of the Media AS listens on every address, so the second one has its own ports at M4
+AS2_HTTPS_PORT = 8444
 TAP2_HOST = '127.0.0.54'
 ORIGIN_HOST = '127.0.0.51'
 AF_PORT = 17781
@@ -221,7 +223,7 @@ channels:
         raise RuntimeError('the Origin did not finish packaging the test media; see %s' % log)
 
     # -- the Media AS -------------------------------------------------------------------------------------------------------------------
-    def start_as(self, name: str = 'as', host: str = AS_HOST) -> None:
+    def start_as(self, name: str = 'as', host: str = AS_HOST, http_port: int = AS_HTTP_PORT, https_port: int = AS_HTTPS_PORT) -> None:
         """start a Media AS (the default one, or a further one at its own loopback address: its own directory, the same ports)"""
         root = self.as_root if name == 'as' else os.path.join(self.work, name)
         for sub in ('log', 'run', 'temp'):
@@ -244,7 +246,7 @@ https_port = {https}
 config_file = {d}/nginx.conf
 root_temp = {d}/temp
 resolvers = 127.0.0.1
-'''.format(d=root, host=host, m3=AS_M3_PORT, http=AS_HTTP_PORT, https=AS_HTTPS_PORT))
+'''.format(d=root, host=host, m3=AS_M3_PORT, http=http_port, https=https_port))
         env = dict(os.environ)
         env['PATH'] = os.path.dirname(self.config.nginx) + os.pathsep + os.path.join(self.config.openresty, 'bin') + os.pathsep + env.get('PATH', '')
         env['OPENRESTY_NGINX'] = self.config.nginx
@@ -254,7 +256,7 @@ resolvers = 127.0.0.1
         argv = ['unshare', '-U', '--map-user=%d' % self.config.real_uid, '--map-group=%d' % self.config.real_gid, 'nice', self.config.python, '-m',
                 'rt_5gms_as.app', '-c', configuration]
         process = self._start(name, argv, env, cwd=self.config.as_dir)
-        if not (wait_port(host, AS_M3_PORT, 60, process) and wait_port(host, AS_HTTP_PORT, 60, process)):
+        if not (wait_port(host, AS_M3_PORT, 60, process) and wait_port(host, http_port, 60, process)):
             raise RuntimeError('the Media AS did not listen; see %s' % os.path.join(self.logs, name + '.log'))
 
     # -- the Media AF -------------------------------------------------------------------------------------------------------------------

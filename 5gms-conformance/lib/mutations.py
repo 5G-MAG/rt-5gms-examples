@@ -114,6 +114,15 @@ def provider_metrics_update_post(config, work: str) -> None:
            "self.__do_request('POST', f'/provisioning-sessions/{provisioning_session_id}/metrics-reporting-configurations/{metrics_reporting_config_id}'")
 
 
+def multi_af_one_application_server(config, work: str) -> None:
+    def edit(text: str) -> str:
+        shortened = re.sub(r'\n\s+- canonicalHostname: 127\.0\.0\.54\n\s+urlPathPrefixFormat:[^\n]*\n\s+m3Port: \d+', '', text, count=1)
+        if shortened == text:
+            raise RuntimeError('the mutation does not apply any more: the second Application Server is not in maf.yaml')
+        return shortened
+    config.af_edit = edit
+
+
 MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
@@ -151,6 +160,18 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-metrics-update-post', 'Media Application Provider',
              'the command that updates a Metrics Reporting Configuration sends HTTP POST instead of PUT (copy of the Provider, one word changed)',
              ['metrics'], ['m.update.status', 'm.update.request'], provider_metrics_update_post, '03a-metrics-consumption'),
+    Mutation('multi-af-one-application-server', 'Media AF',
+             'the Media AF is configured with only the first of the two Application Servers (the second entry of applicationServers is removed from a copy of maf.yaml), so the second Media AS never hears of the configuration or the purge',
+             ['purge'], ['h.as.create', 'p.as.request', 'p.sum'], multi_af_one_application_server, '03b-multiple-application-servers'),
+    Mutation('multi-as-purge-keeps-entries', 'Media AS',
+             'each Media AS counts the matching cache entries and answers as before, but does not delete the cache files (copy of the Media AS, one statement replaced by pass)',
+             ['purge'], ['p.refetch'], as_purge_keeps_entries, '03b-multiple-application-servers'),
+    Mutation('multi-as-never-caches', 'Media AS',
+             'the caching time-to-live is written as 0 s in the OpenResty configuration of each Media AS, so neither keeps anything in its cache (copy of the Media AS)',
+             ['m4'], ['m.cached'], as_never_caches, '03b-multiple-application-servers'),
+    Mutation('multi-provider-purge-key', 'Media Application Provider',
+             'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
+             ['purge'], ['p.exit', 'p.sum'], provider_purge_key, '03b-multiple-application-servers'),
 ]}
 
 

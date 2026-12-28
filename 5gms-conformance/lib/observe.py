@@ -238,7 +238,8 @@ class World(object):
         """curl for a URL of the service location as the Media AF gave it: the name in the URL is connected to the address of the Media AS"""
         parts = urlsplit(url)
         port = parts.port or (443 if parts.scheme == 'https' else 80)
-        target_port = stack.AS_HTTPS_PORT if parts.scheme == 'https' else stack.AS_HTTP_PORT
+        second = as_host == stack.AS2_HOST
+        target_port = (stack.AS2_HTTPS_PORT if second else stack.AS_HTTPS_PORT) if parts.scheme == 'https' else (stack.AS2_HTTP_PORT if second else stack.AS_HTTP_PORT)
         head = os.path.join(self.work, 'm4.head')
         body = os.path.join(self.work, 'm4.body')
         command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '--connect-to', '%s:%d:%s:%d' % (parts.hostname, port, as_host or stack.AS_HOST, target_port),
