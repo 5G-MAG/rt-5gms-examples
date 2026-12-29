@@ -1,0 +1,56 @@
+{
+ "name": "m4d-as-last-caching-rule-applies",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the caching configurations of a distribution configuration are tried from the last to the first, so the last match applies instead of the first (copy of the Media AS, the loop runs over the reversed list)",
+ "steps": [
+  "caching"
+ ],
+ "expected checks": [
+  "c.first-match"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching",
+   "key": "c.first-match",
+   "label": "a URL that two patterns match gets the directives of the first one (noCache, listed before the one with maxAge 120): the Origin is asked for it twice",
+   "detail": "[('GET', '/chan/chunk-stream0-00001.m4s', 200)]"
+  },
+  {
+   "step": "caching",
+   "key": "c.nocache.signal",
+   "label": "a media resource with noCache true is served with a Cache-Control header that tells downstream clients not to cache it (no-cache, no-store or max-age=0)",
+   "detail": "'max-age=120' / 'max-age=120'"
+  },
+  {
+   "step": "caching",
+   "key": "c.status.nocache",
+   "label": "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time",
+   "detail": "(404, 404, 1)"
+  },
+  {
+   "step": "caching",
+   "key": "c.ttl.within",
+   "label": "a media resource with maxAge 3 is cached for at least that period: the Origin is asked once for two requests one second apart, and the time-to-live signalled is at most 3",
+   "detail": "[('GET', '/chan/chunk-stream1-00001.m4s', 200)] ttl 120.0"
+  },
+  {
+   "step": "caching",
+   "key": "c.ttl.stale",
+   "label": "after ingest time plus maxAge the resource is stale and is not served from the cache of the Media AS: the Origin is asked again (clause says \"should not\")",
+   "detail": "[('GET', '/chan/chunk-stream1-00001.m4s', 200)]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "fail",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:06:23 CET"
+}

@@ -1,0 +1,61 @@
+{
+ "name": "af-m1-not-enforced",
+ "feature": "05-af-transport-security",
+ "component": "Media AF",
+ "how": "the Media AF checks the access token at M5 and M3d only (enforce: [m5, m3d] in a copy of maf.yaml), so M1 answers a request without a token",
+ "steps": [
+  "token"
+ ],
+ "expected checks": [
+  "o.m1.none",
+  "o.m1.garbage"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "token",
+   "key": "o.m1.none",
+   "label": "a request at M1 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 "
+  },
+  {
+   "step": "token",
+   "key": "o.m1.garbage",
+   "label": "a request at M1 with a token that the Media AF did not issue is refused with 401 and the Bearer challenge with error invalid_token",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 "
+  },
+  {
+   "step": "token",
+   "key": "o.m1.scope",
+   "label": "a request at M1 with a valid token whose scope does not include the operation (provisioning-session_create) is refused with 403 and the Bearer challenge with error insufficient_scope",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 "
+  },
+  {
+   "step": "token",
+   "key": "o.m1.nothing",
+   "label": "the refused requests created nothing: the list of Provisioning Sessions is empty",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 [\"6447bca8-03a2-41f2-bea1-21d33ba5ecab\"]"
+  },
+  {
+   "step": "token",
+   "key": "o.m1.ok",
+   "label": "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Provisioning session failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Error parsing JSON: Field \\\"externalServiceId\\\" is already used by another"
+  },
+  {
+   "step": "token",
+   "key": "o.m1.method.delete",
+   "label": "the same token is not enough to destroy it: the authorization considers the HTTP method (403 insufficient_scope)",
+   "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ -> 405 "
+  }
+ ],
+ "step results": {
+  "tls": "pass",
+  "token": "fail",
+  "provider": "pending",
+  "m5": "pending",
+  "expiry": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:10:41 CET"
+}

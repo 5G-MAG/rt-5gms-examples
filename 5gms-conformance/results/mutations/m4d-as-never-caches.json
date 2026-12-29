@@ -1,0 +1,62 @@
+{
+ "name": "m4d-as-never-caches",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so nothing stays in the cache (copy of the Media AS)",
+ "steps": [
+  "caching"
+ ],
+ "expected checks": [
+  "c.maxage.cached"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching",
+   "key": "c.maxage.cached",
+   "label": "a media resource with noCache false and maxAge 120 is cached by the Media AS: the Origin is asked for it once",
+   "detail": "[('GET', '/chan/chunk-stream0-00002.m4s', 200), ('GET', '/chan/chunk-stream0-00002.m4s', 200)]"
+  },
+  {
+   "step": "caching",
+   "key": "c.overwrite",
+   "label": "the caching directives of the Provider may overwrite those of the origin: a manifest that the Origin marks no-cache is cached for the maxAge of the matching configuration (30 s)",
+   "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]"
+  },
+  {
+   "step": "caching",
+   "key": "c.status.listed",
+   "label": "directives with statusCodeFilters [404] apply to an origin response with status 404 (maxAge 60: cached, the Origin is asked once; the status reaches the client)",
+   "detail": "(404, 404, 2)"
+  },
+  {
+   "step": "caching",
+   "key": "c.status.all",
+   "label": "directives without statusCodeFilters apply to every origin response status code: the 404 of the Origin is cached for the maxAge too (asked once)",
+   "detail": "(404, 404, 2)"
+  },
+  {
+   "step": "caching",
+   "key": "c.ttl.within",
+   "label": "a media resource with maxAge 3 is cached for at least that period: the Origin is asked once for two requests one second apart, and the time-to-live signalled is at most 3",
+   "detail": "[('GET', '/chan/chunk-stream1-00001.m4s', 200), ('GET', '/chan/chunk-stream1-00001.m4s', 200)] ttl 3.0"
+  },
+  {
+   "step": "caching",
+   "key": "c.ttl.stale",
+   "label": "after ingest time plus maxAge the resource is stale and is not served from the cache of the Media AS: the Origin is asked again (clause says \"should not\")",
+   "detail": "[('GET', '/chan/chunk-stream1-00001.m4s', 200), ('GET', '/chan/chunk-stream1-00001.m4s', 200), ('GET', '/chan/chunk-stream1-00001.m4s', 200)]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "fail",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:04:15 CET"
+}

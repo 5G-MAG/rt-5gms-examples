@@ -1,0 +1,48 @@
+{
+ "name": "af-without-tls-at-m1",
+ "feature": "05-af-transport-security",
+ "component": "Media AF",
+ "how": "the Media AF has no tls section at its M1 address (removed from a copy of maf.yaml), so M1 does not answer a TLS handshake",
+ "steps": [
+  "tls"
+ ],
+ "expected checks": [
+  "t.m1.tls13"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "tls",
+   "key": "t.m1.tls13",
+   "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M1 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A7AADBC2710000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
+  },
+  {
+   "step": "tls",
+   "key": "t.m1.alpn",
+   "label": "the Media AF at M1 selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
+   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A7AADBC2710000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
+  },
+  {
+   "step": "tls",
+   "key": "t.m1.h1",
+   "label": "HTTP/1.1 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/1.1",
+   "detail": " POST /oauth2/token -> 0 curl exit 35: curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading"
+  },
+  {
+   "step": "tls",
+   "key": "t.m1.h2",
+   "label": "HTTP/2 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/2",
+   "detail": " POST /oauth2/token -> 0 curl exit 35: curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof while reading"
+  }
+ ],
+ "step results": {
+  "tls": "fail",
+  "token": "pending",
+  "provider": "pending",
+  "m5": "pending",
+  "expiry": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:12:29 CET"
+}

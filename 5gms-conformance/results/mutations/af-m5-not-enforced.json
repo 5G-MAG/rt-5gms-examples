@@ -1,0 +1,49 @@
+{
+ "name": "af-m5-not-enforced",
+ "feature": "05-af-transport-security",
+ "component": "Media AF",
+ "how": "the Media AF checks the access token at M1 only (enforce: [m1] instead of [m1, m5, m3d] in the authorization section of a copy of maf.yaml), so M5 and M3d answer a request without a token",
+ "steps": [
+  "m5"
+ ],
+ "expected checks": [
+  "m5.none",
+  "m3d.none"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "m5",
+   "key": "m5.none",
+   "label": "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  },
+  {
+   "step": "m5",
+   "key": "m5.scope",
+   "label": "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M5 with 403 and error insufficient_scope",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  },
+  {
+   "step": "m5",
+   "key": "m3d.none",
+   "label": "a request at M3D without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  },
+  {
+   "step": "m5",
+   "key": "m3d.scope",
+   "label": "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M3D with 403 and error insufficient_scope",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  }
+ ],
+ "step results": {
+  "tls": "pass",
+  "token": "pass",
+  "provider": "pass",
+  "m5": "fail",
+  "expiry": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:10:18 CET"
+}

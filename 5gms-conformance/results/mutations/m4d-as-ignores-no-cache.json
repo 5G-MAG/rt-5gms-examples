@@ -1,0 +1,45 @@
+{
+ "name": "m4d-as-ignores-no-cache",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the Media AS treats a caching configuration with noCache true as one without noCache: the resource is kept and no Cache-Control header marks it (copy of the Media AS, one condition replaced by False)",
+ "steps": [
+  "caching"
+ ],
+ "expected checks": [
+  "c.first-match",
+  "c.nocache.signal"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching",
+   "key": "c.first-match",
+   "label": "a URL that two patterns match gets the directives of the first one (noCache, listed before the one with maxAge 120): the Origin is asked for it twice",
+   "detail": "[('GET', '/chan/chunk-stream0-00001.m4s', 200)]"
+  },
+  {
+   "step": "caching",
+   "key": "c.nocache.signal",
+   "label": "a media resource with noCache true is served with a Cache-Control header that tells downstream clients not to cache it (no-cache, no-store or max-age=0)",
+   "detail": "None / None"
+  },
+  {
+   "step": "caching",
+   "key": "c.status.nocache",
+   "label": "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time",
+   "detail": "(404, 404, 1)"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "fail",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:05:12 CET"
+}

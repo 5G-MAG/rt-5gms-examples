@@ -1,0 +1,32 @@
+{
+ "name": "m4d-as-last-rewrite-rule-applies",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the path rewrite rules are applied from the last to the first, so the last match applies instead of the first (copy of the Media AS, the loop runs over the reversed list)",
+ "steps": [
+  "rewrite"
+ ],
+ "expected checks": [
+  "w.first"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "rewrite",
+   "key": "w.first",
+   "label": "when two rules match the path only the first one, in the order of the array, is applied: /both/ is mapped to / and not to /nowhere/",
+   "detail": "GET /m4d/provisioning-session-e4ab550e-03a1-41f2-b1cc-03bf3c47506d/both/chunk-stream1-00003.m4s -> 404 [('GET', '/chan/nowhere/chunk-stream1-00003.m4s', 404)]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "rewrite": "fail",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:07:24 CET"
+}

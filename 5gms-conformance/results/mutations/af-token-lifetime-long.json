@@ -1,0 +1,49 @@
+{
+ "name": "af-token-lifetime-long",
+ "feature": "05-af-transport-security",
+ "component": "Media AF",
+ "how": "the access tokens of the Media AF live 3600 s instead of 8 s (tokenLifetime in a copy of maf.yaml), so a token is still accepted after the lifetime that the test waits for",
+ "steps": [
+  "expiry"
+ ],
+ "expected checks": [
+  "e.lifetime",
+  "e.m1"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "expiry",
+   "key": "e.lifetime",
+   "label": "the lifetime that the Media AF reports for its access tokens (expires_in) is the one that it is configured with (8 s)",
+   "detail": "expires_in 3600"
+  },
+  {
+   "step": "expiry",
+   "key": "e.m1",
+   "label": "a token that was valid at M1 is refused after its lifetime (8 s) with 401 and the Bearer challenge with error invalid_token",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/745de81a-03a2-41f2-8712-cbf4d69638dd -> 200 "
+  },
+  {
+   "step": "expiry",
+   "key": "e.m5",
+   "label": "a token that was valid at M5 is refused after its lifetime with 401 and error invalid_token",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  },
+  {
+   "step": "expiry",
+   "key": "e.m3d",
+   "label": "a token that was valid at M3d is refused after its lifetime with 401 and error invalid_token",
+   "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 "
+  }
+ ],
+ "step results": {
+  "tls": "pass",
+  "token": "pass",
+  "provider": "pass",
+  "m5": "pass",
+  "expiry": "fail",
+  "destroy": "pending"
+ },
+ "run": "2026-12-29 17:11:30 CET"
+}

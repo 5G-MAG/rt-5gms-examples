@@ -1,0 +1,658 @@
+{
+ "title": "Feature 5: transport security and authorization of the Media AF (M1, M5 and M3d)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "tls",
+   "title": "TLS 1.3 is supported at M1, M5 and M3d, and the endpoints answer both HTTP/1.1 and HTTP/2",
+   "clauses": "7.1.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.7,
+   "rows": [
+    "ceda11fb4042"
+   ],
+   "checks": [
+    {
+     "key": "t.m1.tls13",
+     "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M1 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+     "ok": true,
+     "detail": "8     Timeout   : 7200 (sec)     Verify return code: 0 (ok)     Extended master secret: no     Max Early Data: 0 --- read R BLOCK Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m1.alpn",
+     "label": "the Media AF at M1 selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
+     "ok": true,
+     "detail": "8     Timeout   : 7200 (sec)     Verify return code: 0 (ok)     Extended master secret: no     Max Early Data: 0 --- read R BLOCK Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": []
+    },
+    {
+     "key": "t.m1.h1",
+     "label": "HTTP/1.1 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/1.1",
+     "ok": true,
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"9ffcc5672430fafcf2e5b4661895b749de7fa0697da3951e7eb1f27d91d0029e\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m1.h2",
+     "label": "HTTP/2 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/2",
+     "ok": true,
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"66eed11372bad5bbefa6451cfab888d6eabdad3ccfdc58b6e1cc6ef3e48cc7f0\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m5.tls13",
+     "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M5 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+     "ok": true,
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.24 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m5.alpn",
+     "label": "the Media AF at M5 selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
+     "ok": true,
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.24 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": []
+    },
+    {
+     "key": "t.m5.h1",
+     "label": "HTTP/1.1 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/1.1",
+     "ok": true,
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"98b2047ad9574ec83b5a7dac4cc7e078cc43073becc4ffe216b5f36b2b6551e6\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m5.h2",
+     "label": "HTTP/2 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/2",
+     "ok": true,
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"c38f8c92245b0d8dadd4534cd762d183f94d3cede4f74e0370e592baefcca0a8\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m3d.tls13",
+     "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M3D completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+     "ok": true,
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.26 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m3d.alpn",
+     "label": "the Media AF at M3D selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
+     "ok": true,
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.26 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "rows": []
+    },
+    {
+     "key": "t.m3d.h1",
+     "label": "HTTP/1.1 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/1.1",
+     "ok": true,
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"3b7c432892c0a8024c2ab6755a257d8e84f90fbaf1fee04e6ec1f9d7cf24c14d\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.m3d.h2",
+     "label": "HTTP/2 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/2",
+     "ok": true,
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"5a97b5c570ae25d478fb74895d01a6cfffc7c14241a694bac98faf7d551fc9ee\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "rows": [
+      "ceda11fb4042"
+     ]
+    },
+    {
+     "key": "t.untrusted",
+     "label": "a client that does not trust the authority that issued the certificate gets no HTTP answer (the TLS handshake fails)",
+     "ok": true,
+     "detail": "curl exit 60: curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy ",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "token",
+   "title": "OAuth 2.0 at M1: the Media AF issues an access token with the client credentials grant and checks it as resource server (no token 401, wrong scope or method 403)",
+   "clauses": "7.4.1 and 7.4.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.4,
+   "rows": [
+    "515df5363275",
+    "e94feb524cfa",
+    "2a2cc25fdcf1",
+    "5d0c8af7ef65",
+    "31a743cfbc02"
+   ],
+   "checks": [
+    {
+     "key": "o.token",
+     "label": "the Media Application Provider obtains an access token from the Media AF with the client credentials grant: 200, a Bearer access token and its lifetime in seconds",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"d1eed950069f33cbf67ae5e3e2b71433f0e2529e39af2017578047a022540b67\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"*\"\n}",
+     "rows": [
+      "515df5363275",
+      "e94feb524cfa",
+      "2a2cc25fdcf1"
+     ]
+    },
+    {
+     "key": "o.badsecret",
+     "label": "a token request with a wrong client secret is refused with 401 and error invalid_client",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 401 {\n\t\"error\":\t\"invalid_client\",\n\t\"error_description\":\t\"Client authentication failed\"\n}",
+     "rows": []
+    },
+    {
+     "key": "o.badgrant",
+     "label": "a grant type other than client credentials is refused with 400 and error unsupported_grant_type",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 400 {\n\t\"error\":\t\"unsupported_grant_type\",\n\t\"error_description\":\t\"Only client_credentials is supported\"\n}",
+     "rows": []
+    },
+    {
+     "key": "o.badscope",
+     "label": "a token request for a scope that the client does not have is refused with 400 and error invalid_scope",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 400 {\n\t\"error\":\t\"invalid_scope\",\n\t\"error_description\":\t\"A requested scope is not granted to the client\"\n}",
+     "rows": []
+    },
+    {
+     "key": "o.m1.none",
+     "label": "a request at M1 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 401 Bearer realm=\"Media AF\"",
+     "rows": [
+      "5d0c8af7ef65",
+      "e94feb524cfa"
+     ]
+    },
+    {
+     "key": "o.m1.garbage",
+     "label": "a request at M1 with a token that the Media AF did not issue is refused with 401 and the Bearer challenge with error invalid_token",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
+     "rows": [
+      "5d0c8af7ef65"
+     ]
+    },
+    {
+     "key": "o.m1.scope",
+     "label": "a request at M1 with a valid token whose scope does not include the operation (provisioning-session_create) is refused with 403 and the Bearer challenge with error insufficient_scope",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_create\"",
+     "rows": [
+      "5d0c8af7ef65",
+      "31a743cfbc02"
+     ]
+    },
+    {
+     "key": "o.m1.nothing",
+     "label": "the refused requests created nothing: the list of Provisioning Sessions is empty",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 []",
+     "rows": []
+    },
+    {
+     "key": "o.m1.ok",
+     "label": "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 {\n\t\"provisioningSessionId\":\t\"23496a6a-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.secure-raw\",\n\t\"appId\":\t\"conformance.secure\"\n}",
+     "rows": [
+      "5d0c8af7ef65",
+      "515df5363275",
+      "e94feb524cfa",
+      "2a2cc25fdcf1"
+     ]
+    },
+    {
+     "key": "o.m1.reuse",
+     "label": "the same access token is accepted again before it expires",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 200",
+     "rows": []
+    },
+    {
+     "key": "o.m1.method.get",
+     "label": "a token with the scope provisioning-session_retrieve is enough to read the Provisioning Session (200)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 200 ",
+     "rows": [
+      "31a743cfbc02"
+     ]
+    },
+    {
+     "key": "o.m1.method.delete",
+     "label": "the same token is not enough to destroy it: the authorization considers the HTTP method (403 insufficient_scope)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_destroy\"",
+     "rows": [
+      "31a743cfbc02"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "provider",
+   "title": "The Media Application Provider (m1-client) provisions over https with OAuth 2.0 client credentials: it asks for the token, presents it, and is refused with a wrong secret or too small a scope",
+   "clauses": "7.1.1, 7.4.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 8.2,
+   "rows": [
+    "515df5363275",
+    "2a2cc25fdcf1"
+   ],
+   "checks": [
+    {
+     "key": "p.create",
+     "label": "the Provider asks for a token (client credentials, 200) and presents it as a Bearer token over https: the Provisioning Session is created (201)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 provisioning_session_id=23bb054e-03a4-41f2-8593-17d1210ffaa1\n",
+     "rows": [
+      "515df5363275",
+      "2a2cc25fdcf1"
+     ]
+    },
+    {
+     "key": "p.hosting",
+     "label": "the operations that follow use the token as well: the Content Hosting Configuration is created (201) and the Media AF configures the Media AS over M3",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1/content-hosting-configuration -> 201 xample-secure.ms.as.3gppservices.org'}], 'ingestConfiguration': {'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}, 'name': 'Secure'}\n\n",
+     "rows": []
+    },
+    {
+     "key": "p.wrong-secret",
+     "label": "with a wrong client secret the token endpoint answers 401, the Provider stops (exit status not 0) and no Provisioning Session is created",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 401 Communication error: [401] The token endpoint refused the client credentials: 401 {\n\t\"error\":\t\"invalid_client\",\n\t\"error_description\":\t\"Client authentication failed\"\n}\n",
+     "rows": [
+      "2a2cc25fdcf1"
+     ]
+    },
+    {
+     "key": "p.scope",
+     "label": "a client that has only the retrieve scope gets its token, but the creation is refused with 403 and the Provider reports the failure (exit status not 0)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 403 Communication error: [403] Forbidden\nThe access token does not carry the scope of the operation\n",
+     "rows": []
+    },
+    {
+     "key": "p.untrusted",
+     "label": "a Provider that does not trust the authority of the certificate does not get an answer (exit status not 0, nothing sent after the handshake)",
+     "ok": true,
+     "detail": "ificate, the host name or the TLS version, 1.3 or later, was refused): ConnectError('[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)')\n",
+     "rows": []
+    },
+    {
+     "key": "p.none-else",
+     "label": "none of the refused commands created a Provisioning Session: the two sessions of this feature are all there is",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 23496a6a-03a4-41f2-8593-17d1210ffaa1\n23bb054e-03a4-41f2-8593-17d1210ffaa1\n",
+     "rows": []
+    },
+    {
+     "key": "p.openapi",
+     "label": "every accepted request and response at M1 conforms to the pinned OpenAPI files (4 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "m5",
+   "title": "OAuth 2.0 at M5 and M3d: the same rules for the Media Session Handler (and the Media AS): no token 401, a token of another scope 403, the right token 200",
+   "clauses": "7.4.3 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.8,
+   "rows": [
+    "b757ab73e58c",
+    "550fd179e000",
+    "0ff46647b87a",
+    "5d0c8af7ef65",
+    "31a743cfbc02",
+    "58b533c5e607"
+   ],
+   "checks": [
+    {
+     "key": "m5.token",
+     "label": "the Media AF issues a token at M5 with the client credentials grant: 200, a Bearer access token",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"23d44ec6e6f22b5e65e03da0c11e9ab6b28a6b94d44703c5772ae51d9386d0fb\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
+     "rows": [
+      "b757ab73e58c",
+      "550fd179e000",
+      "0ff46647b87a"
+     ]
+    },
+    {
+     "key": "m5.none",
+     "label": "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 401 Bearer realm=\"Media AF\"",
+     "rows": [
+      "5d0c8af7ef65",
+      "b757ab73e58c",
+      "550fd179e000",
+      "0ff46647b87a"
+     ]
+    },
+    {
+     "key": "m5.scope",
+     "label": "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M5 with 403 and error insufficient_scope",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"service-access-information_retrieve\"",
+     "rows": [
+      "5d0c8af7ef65",
+      "31a743cfbc02"
+     ]
+    },
+    {
+     "key": "m5.ok",
+     "label": "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M5 (200, a JSON object)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"23bb054e-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
+     "rows": [
+      "b757ab73e58c",
+      "550fd179e000",
+      "0ff46647b87a"
+     ]
+    },
+    {
+     "key": "m3d.token",
+     "label": "the Media AF issues a token at M3D with the client credentials grant: 200, a Bearer access token",
+     "ok": true,
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"a162a006c0d3b1a4587cabf2ab659638d7a95b28117a8e332e8a5c8219f9856e\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
+     "rows": [
+      "550fd179e000",
+      "58b533c5e607"
+     ]
+    },
+    {
+     "key": "m3d.none",
+     "label": "a request at M3D without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 401 Bearer realm=\"Media AF\"",
+     "rows": [
+      "550fd179e000",
+      "58b533c5e607"
+     ]
+    },
+    {
+     "key": "m3d.scope",
+     "label": "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M3D with 403 and error insufficient_scope",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"service-access-information_retrieve\"",
+     "rows": [
+      "31a743cfbc02"
+     ]
+    },
+    {
+     "key": "m3d.ok",
+     "label": "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M3D (200, a JSON object)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"23bb054e-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
+     "rows": [
+      "550fd179e000",
+      "58b533c5e607"
+     ]
+    },
+    {
+     "key": "m5.cross",
+     "label": "the token of the client of M5 does not open M1: the same token is refused at M1 with 403 (the targeted resource decides)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_retrieve\"",
+     "rows": [
+      "31a743cfbc02"
+     ]
+    },
+    {
+     "key": "m5.openapi",
+     "label": "the Service Access Information that the Media AF gives at M5 and M3d conforms to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "expiry",
+   "title": "An access token stops working when its lifetime has passed, at M1 and at M5, and a new token works",
+   "clauses": "7.4.2, 7.4.3 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 9.6,
+   "rows": [],
+   "checks": [
+    {
+     "key": "e.lifetime",
+     "label": "the lifetime that the Media AF reports for its access tokens (expires_in) is the one that it is configured with (8 s)",
+     "ok": true,
+     "detail": "expires_in 8",
+     "rows": []
+    },
+    {
+     "key": "e.m1",
+     "label": "a token that was valid at M1 is refused after its lifetime (8 s) with 401 and the Bearer challenge with error invalid_token",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
+     "rows": []
+    },
+    {
+     "key": "e.m5",
+     "label": "a token that was valid at M5 is refused after its lifetime with 401 and error invalid_token",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
+     "rows": []
+    },
+    {
+     "key": "e.m3d",
+     "label": "a token that was valid at M3d is refused after its lifetime with 401 and error invalid_token",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
+     "rows": []
+    },
+    {
+     "key": "e.renew",
+     "label": "a new token obtained after the expiry works again (200)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 200",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "destroy",
+   "title": "The Provider destroys the Provisioning Sessions over https with its token, and the Media AF has nothing of them left",
+   "clauses": "5.2.2.6 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 4.5,
+   "rows": [],
+   "checks": [
+    {
+     "key": "x.destroy",
+     "label": "the Provider destroys the Provisioning Session over https with a token (204)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 204 Provisioning session deleted\n",
+     "rows": []
+    },
+    {
+     "key": "x.other",
+     "label": "and the Provisioning Session that was made with curl (204)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 204 Provisioning session deleted\n",
+     "rows": []
+    },
+    {
+     "key": "x.gone",
+     "label": "nothing is left at M1: the list of Provisioning Sessions is empty",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 ",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "ceda11fb4042": {
+   "checks": [
+    "a TLS 1.3 handshake (openssl s_client -tls1_3) at M1 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+    "HTTP/1.1 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/1.1",
+    "HTTP/2 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/2",
+    "a TLS 1.3 handshake (openssl s_client -tls1_3) at M5 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+    "HTTP/1.1 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/1.1",
+    "HTTP/2 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/2",
+    "a TLS 1.3 handshake (openssl s_client -tls1_3) at M3D completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
+    "HTTP/1.1 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/1.1",
+    "HTTP/2 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/2"
+   ],
+   "ok": true,
+   "steps": [
+    "tls"
+   ]
+  },
+  "515df5363275": {
+   "checks": [
+    "the Media Application Provider obtains an access token from the Media AF with the client credentials grant: 200, a Bearer access token and its lifetime in seconds",
+    "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
+    "the Provider asks for a token (client credentials, 200) and presents it as a Bearer token over https: the Provisioning Session is created (201)"
+   ],
+   "ok": true,
+   "steps": [
+    "token",
+    "provider"
+   ]
+  },
+  "e94feb524cfa": {
+   "checks": [
+    "the Media Application Provider obtains an access token from the Media AF with the client credentials grant: 200, a Bearer access token and its lifetime in seconds",
+    "a request at M1 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)"
+   ],
+   "ok": true,
+   "steps": [
+    "token"
+   ]
+  },
+  "2a2cc25fdcf1": {
+   "checks": [
+    "the Media Application Provider obtains an access token from the Media AF with the client credentials grant: 200, a Bearer access token and its lifetime in seconds",
+    "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
+    "the Provider asks for a token (client credentials, 200) and presents it as a Bearer token over https: the Provisioning Session is created (201)",
+    "with a wrong client secret the token endpoint answers 401, the Provider stops (exit status not 0) and no Provisioning Session is created"
+   ],
+   "ok": true,
+   "steps": [
+    "token",
+    "provider"
+   ]
+  },
+  "5d0c8af7ef65": {
+   "checks": [
+    "a request at M1 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a request at M1 with a token that the Media AF did not issue is refused with 401 and the Bearer challenge with error invalid_token",
+    "a request at M1 with a valid token whose scope does not include the operation (provisioning-session_create) is refused with 403 and the Bearer challenge with error insufficient_scope",
+    "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
+    "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M5 with 403 and error insufficient_scope"
+   ],
+   "ok": true,
+   "steps": [
+    "token",
+    "m5"
+   ]
+  },
+  "31a743cfbc02": {
+   "checks": [
+    "a request at M1 with a valid token whose scope does not include the operation (provisioning-session_create) is refused with 403 and the Bearer challenge with error insufficient_scope",
+    "a token with the scope provisioning-session_retrieve is enough to read the Provisioning Session (200)",
+    "the same token is not enough to destroy it: the authorization considers the HTTP method (403 insufficient_scope)",
+    "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M5 with 403 and error insufficient_scope",
+    "a valid token whose scope does not include the operation (service-access-information_retrieve) is refused at M3D with 403 and error insufficient_scope",
+    "the token of the client of M5 does not open M1: the same token is refused at M1 with 403 (the targeted resource decides)"
+   ],
+   "ok": true,
+   "steps": [
+    "token",
+    "m5"
+   ]
+  },
+  "b757ab73e58c": {
+   "checks": [
+    "the Media AF issues a token at M5 with the client credentials grant: 200, a Bearer access token",
+    "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M5 (200, a JSON object)"
+   ],
+   "ok": true,
+   "steps": [
+    "m5"
+   ]
+  },
+  "550fd179e000": {
+   "checks": [
+    "the Media AF issues a token at M5 with the client credentials grant: 200, a Bearer access token",
+    "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M5 (200, a JSON object)",
+    "the Media AF issues a token at M3D with the client credentials grant: 200, a Bearer access token",
+    "a request at M3D without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M3D (200, a JSON object)"
+   ],
+   "ok": true,
+   "steps": [
+    "m5"
+   ]
+  },
+  "0ff46647b87a": {
+   "checks": [
+    "the Media AF issues a token at M5 with the client credentials grant: 200, a Bearer access token",
+    "a request at M5 without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M5 (200, a JSON object)"
+   ],
+   "ok": true,
+   "steps": [
+    "m5"
+   ]
+  },
+  "58b533c5e607": {
+   "checks": [
+    "the Media AF issues a token at M3D with the client credentials grant: 200, a Bearer access token",
+    "a request at M3D without an access token is refused with 401 and a WWW-Authenticate challenge of the Bearer scheme",
+    "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M3D (200, a JSON object)"
+   ],
+   "ok": true,
+   "steps": [
+    "m5"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "tls",
+   "key": "t.tls12",
+   "text": "a handshake restricted to TLS 1.2 at M1 is refused (clause 7.1.1 of TS 26.510 demands TLS 1.3 support and does not forbid an older version)"
+  }
+ ]
+}
