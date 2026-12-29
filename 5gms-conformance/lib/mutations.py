@@ -204,6 +204,23 @@ def _af_shim(name: str) -> Callable:
     return prepare
 
 
+def broker_allows_anonymous(config, work: str) -> None:
+    def edit(text: str) -> str:
+        if 'allow_anonymous false' not in text:
+            raise RuntimeError('the mutation does not apply any more: allow_anonymous false is not in the broker configuration')
+        return text.replace('allow_anonymous false', 'allow_anonymous true', 1)
+    config.broker_edit = edit
+
+
+def af_wrong_token(config, work: str) -> None:
+    def edit(text: str) -> str:
+        shifted = re.sub(r'(notificationChannel:(?:\n[ ]+[^\n]+)*?\n[ ]+password: )\S+', lambda m: m.group(1) + 'not-the-token', text, count=1)
+        if shifted == text:
+            raise RuntimeError('the mutation does not apply any more: the notification channel has no password in maf.yaml')
+        return shifted
+    config.af_edit = edit
+
+
 def af_without_tls_at_m1(config, work: str) -> None:
     def edit(text: str) -> str:
         shortened = re.sub(r'(\n      - addr: 127\.0\.0\.23\n        port: \d+\n)        tls:\n          key: [^\n]*\n          pem: [^\n]*\n', r'\1', text, count=1)
@@ -334,6 +351,18 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('quota-provider-asp-key', 'Media Application Provider',
              'the Provider sends the ASP identifier of a Provisioning Session under another property name (copy of the Provider, one word changed), so the Media AF has no ASP identifier for the Background Data Transfer policy',
              ['templates'], ['q.bdt-large.count', 'q.pcf.ues.bdt-large'], provider_asp_key, '07-bdt-volume-quota'),
+    Mutation('notify-no-payload-format', 'Media AF',
+             'the Media AF leaves the Payload Format Indicator out of the PUBLISH packet (a preloaded library replaces the libmosquitto function that adds the property; the daemon is not edited or rebuilt)',
+             ['publish'], ['n.pfi'], _af_shim('mqtt-no-payload-format'), '08-notification-channel'),
+    Mutation('notify-no-verify', 'Media AF',
+             'the Media AF does not verify the certificate of the broker (a preloaded library changes the libmosquitto call that asks for verification into one that does not), so it uses brokers that it cannot trust',
+             ['channel'], ['t.untrusted.b', 't.untrusted.c'], _af_shim('mqtt-no-verify'), '08-notification-channel'),
+    Mutation('notify-broker-allows-anonymous', 'MQTT broker (Mosquitto)',
+             'the broker accepts clients that present no user name and no token (allow_anonymous true in a copy of its configuration)',
+             ['broker'], ['a.anonymous'], broker_allows_anonymous, '08-notification-channel'),
+    Mutation('notify-af-wrong-token', 'Media AF',
+             'the Media AF presents another token than the one of its user (the password in the notificationChannel section of a copy of maf.yaml is changed), so the broker refuses it',
+             ['channel'], ['n.af-connected'], af_wrong_token, '08-notification-channel'),
 ]}
 
 

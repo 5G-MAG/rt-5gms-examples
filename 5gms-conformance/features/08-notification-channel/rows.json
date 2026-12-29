@@ -1,0 +1,88 @@
+{
+ "a.anonymous": [
+  "8dfe13fe3884"
+ ],
+ "a.wrong": [
+  "8dfe13fe3884"
+ ],
+ "a.handler": [
+  "8dfe13fe3884"
+ ],
+ "n.af-connected": [
+  "7e0138f13f12",
+  "8dfe13fe3884",
+  "4aa765098f33",
+  "2e2734f37af0"
+ ],
+ "t.plain-refused": [
+  "4aa765098f33"
+ ],
+ "t.untrusted.b": [
+  "2e2734f37af0"
+ ],
+ "t.untrusted.c": [
+  "2e2734f37af0"
+ ],
+ "t.untrusted.log": [
+  "2e2734f37af0"
+ ],
+ "s.url": [
+  "dc989126745c",
+  "2aa57dfeb16c",
+  "7e0138f13f12"
+ ],
+ "s.url.tls": [
+  "4aa765098f33"
+ ],
+ "m.publish": [
+  "eb53550b6e7c",
+  "8be71d0cbb7e",
+  "7e0138f13f12",
+  "8ae986de5f6c",
+  "cbd379fdb4f5"
+ ],
+ "m.topic": [
+  "cbd379fdb4f5",
+  "0c00758523ea",
+  "b967ae1c3bb9",
+  "8be71d0cbb7e"
+ ],
+ "m.subtopic": [
+  "b967ae1c3bb9"
+ ],
+ "m.utf8": [
+  "4e09f5eb2fdf",
+  "eb53550b6e7c",
+  "8ae986de5f6c"
+ ],
+ "n.pfi": [
+  "8ae986de5f6c",
+  "eb53550b6e7c",
+  "aa47b70b9ce9"
+ ],
+ "m.schema": [
+  "4e09f5eb2fdf",
+  "aa47b70b9ce9"
+ ],
+ "m.type": [
+  "360c3e3e01c1",
+  "2455ce864317"
+ ],
+ "m.reason": [
+  "0d61625750ee",
+  "a396eb4b49b5"
+ ],
+ "m.property": [
+  "9cb14aadd292",
+  "aa47b70b9ce9"
+ ],
+ "m.etag": [
+  "40d26a69c525"
+ ],
+ "m.modified": [
+  "0bdddc81a9f4"
+ ],
+ "m.resource": [
+  "9cb14aadd292"
+ ]
+}

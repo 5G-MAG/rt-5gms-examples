@@ -10,6 +10,20 @@ import os
 import subprocess
 
 SHIMS = {
+    # the Media AF leaves out the Payload Format Indicator property of the PUBLISH packet: the property that the notification code adds is not added
+    'mqtt-no-payload-format': r'''
+int mosquitto_property_add_byte(void **proplist, int identifier, unsigned char value) { (void)proplist; (void)identifier; (void)value; return 0; }
+''',
+    # the Media AF stops verifying the certificate of the broker (the second argument of mosquitto_tls_opts_set is cert_reqs: 1 verifies, 0 does not)
+    'mqtt-no-verify': r'''
+#include <dlfcn.h>
+int mosquitto_tls_opts_set(void *mosq, int cert_reqs, const char *tls_version, const char *ciphers)
+{
+    int (*real)(void *, int, const char *, const char *) = dlsym(RTLD_NEXT, "mosquitto_tls_opts_set");
+    (void)cert_reqs;
+    return real(mosq, 0, tls_version, ciphers);
+}
+''',
     # the Media AF sends no ETag header: a header with this name is not put into a response (ogs_sbi_header_set expands to ogs_hash_set, which expands to ogs_hash_set_debug)
     'no-etag': r'''
 #include <dlfcn.h>

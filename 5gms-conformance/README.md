@@ -12,6 +12,7 @@ Feature and standards tests that run **several real components together** and ch
 | `05-af-transport-security` | The Media AF with TLS 1.3 and its own OAuth 2.0 authorization server switched on: the handshake, HTTP/1.1 and HTTP/2 at M1, M5 and M3d, the token endpoint (client credentials), a request without a token (401), with a token of too small a scope or the wrong method (403), a token that has expired, and the Provider (`m1-client`) provisioning over https with its client credentials | 6 |
 | `06-af-http-conventions` | The Media AF as a client sees it at M1, M5 and M3d in HTTP/1.1 and in HTTP/2 (prior knowledge): the same resource and the same validators in both versions, a strong ETag, a Last-Modified date and a max-age on every answer that carries a resource, the standard headers of TS 29.500, the conditional requests (If-None-Match and If-Modified-Since on GET, If-Match on POST, PUT, PATCH and DELETE); the HTTP version that the Media AF uses at M3; the configuration of the Media AS over M3d (Server Certificate, caching rule, URL signature, and a configuration that the Media AS refuses) | 8 |
 | `07-bdt-volume-quota` | The quota of a Background Data Transfer window: two Policy Templates with different numbers of UEs and volumes per UE, the numbers read at the SBI of the **real Open5GS PCF**, and Dynamic Policy Instances at M5 admitted until the quota is used and forbidden (403) after that | 3 |
+| `08-notification-channel` | The MQTT notification channel with a **real Mosquitto broker** (TLS 1.3, a token as the password): the Media AF connects over TLS with its token, refuses a plain `mqtt://` URL and a broker whose certificate it cannot trust, nominates the broker in the Service Access Information and publishes a change of it as a NotificationMessage with the Payload Format Indicator UTF-8, read by an MQTT 5 client | 4 |
 
 Nothing in a chain is a stand-in. The tests start:
 
@@ -24,6 +25,8 @@ Nothing in a chain is a stand-in. The tests start:
 | Client at M4 | `curl` (and `openssl s_client` for TLS) | per request |
 | Client at M5 | `curl` with requests built from the pinned OpenAPI files (features 2 and 3a) | per request |
 | 5G core (feature 2 only) | NRF, SCP, UDR, UDM, AUSF, NSSF, BSF, **PCF**, SMF, UPF, AMF of Open5GS (the built tree of the Media AF, which also holds the daemons), MongoDB, and the `hold` test program of Open5GS (a gNB and a UE with one PDU session) | daemons, own configuration copy; ready in about 6 seconds |
+| MQTT broker (feature 8 only) | Eclipse Mosquitto 2.0 (a package that was unpacked without root rights, `MOSQUITTO_ROOT`), started by the test with a TLS 1.3 listener and a password file; three of them, a trusted one and two whose certificate the Media AF cannot trust | daemons, own configuration copy |
+| Client of the notification channel (feature 8 only) | paho-mqtt (MQTT 5, `MQTT_PYDEPS`), in the role of the Media Session Handler: it is a test tool and not a component under test; it reads each PUBLISH with its properties | in the process of the test |
 
 Everything runs without Docker inside one private user and network namespace (`unshare -Urn`), so the loopback addresses and ports cannot clash with anything else on the machine and nothing is left behind. Every process is started under `nice` and stopped by its pid at the end of the run.
 
@@ -65,10 +68,14 @@ Every path comes from the environment. Defaults assume that the repositories sit
 | `E2E_PYDEPS` | installed into the scratch directory when `jsonschema`, `referencing` or `yaml` are missing | directory with those packages |
 | `SPEC_DIR` | `~/.local/share/standards/3gpp/Rel-19` | cache of the specifications (`3gpp-fetch`); the versions are pinned in `requirements/specifications.txt` |
 | `AUDIT_DIR` | `~/Standards2Deployments/baseline/5gmag/.audit` | requirement packets and verdicts, read only, for the row table; without it the rows are listed by id only |
+| `MOSQUITTO_ROOT` | empty (`mosquitto` and `mosquitto_passwd` on the PATH) | directory with an unpacked mosquitto package (`usr/sbin/mosquitto`, `usr/bin/mosquitto_passwd`, `usr/lib/x86_64-linux-gnu`); only feature 8 uses it. `apt-get download mosquitto libmosquitto1 libwebsockets19 libdlt2` and `dpkg -x` unpack the packages without root rights |
+| `MQTT_PYDEPS` | `paho` importable | directory made with `pip install --target <dir> paho-mqtt` (feature 8) |
 | `E2E_WORK` | a new directory under `$TMPDIR` | scratch directory (removed after the run unless given or `--keep-work`) |
 | `E2E_NICE` | 5 | niceness of the whole run |
 | `E2E_WAIT_FACTOR` | 1 | factor on every wait for a component (Origin, Media AS, Media AF, MongoDB, 5G core) to listen; set 4 on a machine under a heavy load, where a startup that is slow would otherwise end a run (or a mutation check) with a step error |
 | `E2E_M1_TIMEOUT` | not set | timeout in seconds of the HTTP client of the Provider command line (httpx applies 5 s when nothing is set); on a machine at a load average of 40 or more the Media AF needs longer than that to reserve a Server Certificate and the command ends with exit status 2 before the first check. Nothing else in a request or a response changes |
+
+The Media AF of feature 8 has to be built with the meson option `mqtt` (libmosquitto): a Media AF without it exits at start when `maf.notificationChannel` is configured. The tests of this repository ran with a copy of the daemons in which `open5gs-mafd` was relinked with `-lmosquitto` and `mqtt-notify.c` compiled with `-DMEDIAAF_HAVE_MQTT` (the only file that depends on the option); the daemon was not otherwise changed.
 
 Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`. Feature 2 needs the 5G core pieces above; `run.sh` lists what is missing and exits with 2.
 
@@ -114,6 +121,9 @@ These are decisions of the tests, not requirements. Each is also marked in the r
 - **The FQDN in the Server header (feature 6).** The product string of the Media AF is `5GMSAF-{FQDN}/{complianceInformation}`; the tests address the Media AF by IP address (no DNS name exists in the namespace), so the form is checked and the FQDN is not. The row that names the FQDN (5dfa330b897d) is not claimed.
 - **HTTP version at M3 (feature 6).** The recorder in front of the M3 port reads the first bytes of each connection of the Media AF: the connection preface of RFC 9113 clause 3.4 is HTTP/2 with prior knowledge, a request line is HTTP/1.1. The Media AS answers curl in both versions (an observation, the clause says nothing on what the Media AS exposes).
 - **The quota of a window (feature 7).** The Service Level Agreement names a quota for the maximum aggregate volume of a Background Data Transfer window. The Policy Template carries numberOfUes and estimatedDataVolumePerUe, whose product the clause calls an estimate of the maximum volume of a window. The tests read the two numbers at the real PCF and show that the Media AF admits instances up to numberOfUes and then answers 403 (clause 5.3.3.2: "the quota for Background Data Transfers has been exceeded"). The Media AF does not compare the volume that a client estimates with estimatedDataVolumePerUe; the observation records what it did. What the user plane counts is not in the chain.
+- **The tokens of the broker (feature 8).** The broker of this install has no JWT plugin: each client has a user name and its token as the password (the token is a JSON Web Token in form, HS256, and the broker does not verify it as one). A client without a token and a client with a wrong token are refused (CONNACK 135), which shows token-based authentication, not that the broker checks a JWT signature or expiry.
+- **Trusted broker (feature 8).** The Media AF is given the certificate of one authority (`caFile`). A Media AF that is configured with a broker whose certificate is from another authority, or is for another name, must not start a session. The test reads the broker's own log: the TCP connection of the Media AF is seen and no MQTT client is accepted.
+- **lastModified of a notification (feature 8).** The property is a DateTime (RFC 3339) and the Last-Modified header an HTTP-date; "the same value" is read as the same instant.
 - **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
 
 ## Known differences between an OpenAPI file and its own clause
@@ -176,12 +186,16 @@ A test that cannot fail proves nothing. `run.sh --mutations` makes one component
 | 7 | `quota-af-without-core-integration` | the Media AF does not talk to the core (`open5gsIntegration: false` in a copy of `maf.yaml`), so the numbers of the window never reach the PCF |
 | 7 | `quota-pcf-window-elsewhere` | the transfer window of the PCF is twelve hours away from the windows of the templates |
 | 7 | `quota-provider-asp-key` | the Provider sends the ASP identifier under another property name (copy of the Provider) |
+| 8 | `notify-no-payload-format` | the Media AF leaves the Payload Format Indicator out of the PUBLISH (a preloaded libmosquitto function) |
+| 8 | `notify-no-verify` | the Media AF does not verify the certificate of the broker (a preloaded libmosquitto function) |
+| 8 | `notify-broker-allows-anonymous` | the broker accepts clients without a user name and a token (`allow_anonymous true` in a copy of its configuration) |
+| 8 | `notify-af-wrong-token` | the Media AF presents another token than the one of its user (a copy of `maf.yaml`) |
 
-The mutations of the compiled Media AF (feature 6) are made without a rebuild: a small shared library is compiled in the scratch directory and put into `LD_PRELOAD` of the daemon, so that one library function does something else. The daemon is not edited. The mutations of feature 7 all make the numbers of the quota fail to reach the PCF; no mutation of the compiled Media AF changes its admission, so the checks `q.admit.*` and `q.exceeded.*` are not shown to fail by a mutation.
+The mutations of the compiled Media AF (features 6 and 8) are made without a rebuild: a small shared library is compiled in the scratch directory and put into `LD_PRELOAD` of the daemon, so that one library function does something else. The daemon is not edited. The mutations of feature 7 all make the numbers of the quota fail to reach the PCF; no mutation of the compiled Media AF changes its admission, so the checks `q.admit.*` and `q.exceeded.*` are not shown to fail by a mutation.
 
 ## What the tests cannot prove here
 
-The list is in every results file under "What this test cannot prove here" (`NOT_PROVEN` in the feature). In short: media players and decoders, DRM, the Android Session Handler, device behaviour, RAN quality of service, the 5G core as a product (the Open5GS core with a simulated gNB and UE is used, nothing about a real RAN), the notification channel (MQTT), M7, OAuth 2.0 access tokens, and everything outside the features (uplink, data collection, CMMF, RTC, eMBMS).
+The list is in every results file under "What this test cannot prove here" (`NOT_PROVEN` in the feature). In short: media players and decoders, DRM, the Android Session Handler, device behaviour, RAN quality of service, the 5G core as a product (the Open5GS core with a simulated gNB and UE is used, nothing about a real RAN), the notification of Dynamic Policy Instances and Network Assistance Sessions on the MQTT sub-topics (only the Service Access Information on the common topic is run, feature 8), JWT verification by a broker, M7, OAuth 2.0 access tokens, and everything outside the features (uplink, data collection, CMMF, RTC, eMBMS).
 
 ## Layout
 
@@ -197,7 +211,8 @@ lib/openapi_check.py        validation of requests and responses against the pin
 lib/selftest.py             the checker is tested with right and wrong bodies
 lib/tls_fixture.py          a test certificate authority and the certificates it signs (features 4 and 5)
 lib/provider_signer.py      the URL signer of the Provider, loaded from the Provider of the run (feature 4)
-lib/shim.py                 shared libraries that are preloaded into the Media AF for a mutation without a rebuild (feature 6)
+lib/broker.py               a real Mosquitto broker (TLS listener, password file) and the MQTT 5 client that reads what it delivers (feature 8)
+lib/shim.py                 shared libraries that are preloaded into the Media AF for a mutation without a rebuild (features 6 and 8)
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows

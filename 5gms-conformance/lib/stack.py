@@ -73,8 +73,11 @@ class Config(object):
         self.real_gid = int(env.get('E2E_REAL_GID', os.getgid()))
         self.pydeps = env.get('E2E_PYDEPS', '')
         self.mongod = env.get('MONGOD') or shutil.which('mongod') or ''        # only the features that need a 5G core use it
-        self.af_env = {}             # a mutation check may add environment variables to the Media AF (for example LD_PRELOAD, see mutations.py)
         self.af_edit = None          # a mutation check may change the configuration text of the Media AF (see mutations.py)
+        self.af_env = {}             # a mutation check may add environment variables to the Media AF (for example LD_PRELOAD, see mutations.py)
+        self.mosquitto_root = env.get('MOSQUITTO_ROOT', '')      # an unpacked mosquitto package (usr/sbin/mosquitto, usr/bin/mosquitto_passwd), only the features that need a broker use it
+        self.mqtt_pydeps = env.get('MQTT_PYDEPS', '')            # a directory with paho-mqtt (the MQTT 5 client that reads what a broker delivers)
+        self.broker_edit = None      # a mutation check may change the configuration text of a broker (see broker.py and mutations.py)
         self.pcf_edit = None         # a mutation check may change the Background Data Transfer configuration text of the PCF (see mutations.py)
 
     @property
@@ -262,10 +265,25 @@ resolvers = 127.0.0.1
             raise RuntimeError('the Media AS did not listen; see %s' % os.path.join(self.logs, name + '.log'))
 
     # -- the Media AF -------------------------------------------------------------------------------------------------------------------
-    def start_af(self, servers: Optional[List[tuple]] = None, integration: bool = False, extra: str = '', settings: Optional[Dict[str, str]] = None) -> None:
+    def stop_process(self, name: str) -> None:
+        """stop one process that this object started (by its pid): SIGTERM, ten seconds, then SIGKILL"""
+        process = self.processes.pop(name, None)
+        if process is None:
+            return
+        if process.poll() is None:
+            process.terminate()
+        try:
+            process.wait(10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+    def start_af(self, servers: Optional[List[tuple]] = None, integration: bool = False, extra: str = '', settings: Optional[Dict[str, str]] = None,
+                 name: str = 'af', wait: bool = True) -> None:
         """start the Media AF from a copy of its maf.yaml. servers: the Media ASs as (host, M3 port); the default is the Media AS of this stack, reached through
         the recorder. integration: the Open5GS integration (the Media AF finds the PCF and the BSF through the NRF at 127.0.0.10). extra: text added to the
-        maf section (for example `policyTemplateValidation: operator`). settings: keys that maf.yaml has already, with the value to give them (for example dataCollectionDir)."""
+        maf section (for example `policyTemplateValidation: operator`). settings: keys that maf.yaml has already, with the value to give them (for example dataCollectionDir).
+        name: the name of the process and of its log (a feature that runs a short-lived second Media AF gives it another one), wait: whether to wait for the M1 port."""
         build = self.config.af_build
         store = os.path.join(self.work, 'af-store')
         certmgr = os.path.join(self.work, 'self-signed-certmgr')
@@ -300,16 +318,16 @@ resolvers = 127.0.0.1
             text = text.replace('\nmaf:\n', '\nmaf:\n' + ''.join('    %s\n' % line for line in extra.strip().splitlines()), 1)
         if self.config.af_edit is not None:
             text = self.config.af_edit(text)
-        configuration = os.path.join(self.work, 'maf.yaml')
+        configuration = os.path.join(self.work, 'maf.yaml' if name == 'af' else 'maf-%s.yaml' % name)
         with open(configuration, 'w') as handle:
             handle.write(text)
         libraries = [os.path.dirname(p) for p in subprocess.run(['find', build, '-name', '*.so*'], capture_output=True, text=True, timeout=60).stdout.split()]
         env = dict(os.environ)
         env['LD_LIBRARY_PATH'] = ':'.join(sorted(set(libraries)) + ([self.config.af_ld_library_path] if self.config.af_ld_library_path else []))
         env.update(self.config.af_env)
-        process = self._start('af', ['nice', os.path.join(build, 'src', 'mediaaf', 'open5gs-mafd'), '-c', configuration], env, cwd=build)
-        if not wait_port(AF_M1, AF_PORT, 60, process):
-            raise RuntimeError('the Media AF did not listen at M1; see %s' % os.path.join(self.logs, 'af.log'))
+        process = self._start(name, ['nice', os.path.join(build, 'src', 'mediaaf', 'open5gs-mafd'), '-c', configuration], env, cwd=build)
+        if wait and not wait_port(AF_M1, AF_PORT, 60, process):
+            raise RuntimeError('the Media AF did not listen at M1; see %s' % os.path.join(self.logs, name + '.log'))
 
     def start(self) -> None:
         self.network()
