@@ -112,7 +112,8 @@ def git_head(path: str) -> str:
 
 
 def wait_port(host: str, port: int, timeout: float, process: Optional[subprocess.Popen] = None) -> bool:
-    deadline = time.time() + timeout
+    # E2E_WAIT_FACTOR stretches every wait for a component to listen (default 1): a machine under a heavy load starts a Media AS or an Origin slowly
+    deadline = time.time() + timeout * float(os.environ.get('E2E_WAIT_FACTOR', '1'))
     while time.time() < deadline:
         if process is not None and process.poll() is not None:
             return False

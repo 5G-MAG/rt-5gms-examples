@@ -65,6 +65,7 @@ Every path comes from the environment. Defaults assume that the repositories sit
 | `AUDIT_DIR` | `~/Standards2Deployments/baseline/5gmag/.audit` | requirement packets and verdicts, read only, for the row table; without it the rows are listed by id only |
 | `E2E_WORK` | a new directory under `$TMPDIR` | scratch directory (removed after the run unless given or `--keep-work`) |
 | `E2E_NICE` | 5 | niceness of the whole run |
+| `E2E_WAIT_FACTOR` | 1 | factor on every wait for a component (Origin, Media AS, Media AF, MongoDB, 5G core) to listen; set 4 on a machine under a heavy load, where a startup that is slow would otherwise end a run (or a mutation check) with a step error |
 
 Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`. Feature 2 needs the 5G core pieces above; `run.sh` lists what is missing and exits with 2.
 
