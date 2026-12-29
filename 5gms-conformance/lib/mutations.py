@@ -152,6 +152,12 @@ def as_signature_leaves_out_address(config, work: str) -> None:
     _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "    if sig.useIPAddress then\n        signed = signed", "    if false then\n        signed = signed")
 
 
+def provider_signature_without_passphrase_name(config, work: str) -> None:
+    config.provider_dir = _copy(config.provider_dir, work, 'provider')
+    _patch(os.path.join(config.provider_dir, 'lib', 'rt_media_configuration', 'media_url_signature.py'), "        parts.append(f'{self.__passphrase_name}={self.__passphrase}')\n",
+           "        parts.append(f'{self.__passphrase}')\n")
+
+
 def _af_text(old: str, new: str, label: str) -> Callable:
     """a mutation of the configuration copy of the Media AF: the first occurrence of `old` is replaced by `new`"""
     def prepare(config, work: str) -> None:
@@ -239,6 +245,9 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('m4d-as-signature-leaves-out-address', 'Media AS',
              'the Media AS leaves the client address out of the token calculation although useIPAddress is true (copy of the Media AS, one condition replaced by false)',
              ['signing'], ['u.ip.valid', 'u.ip.missing'], as_signature_leaves_out_address, '04-m4d-delivery-features'),
+    Mutation('m4d-provider-signature-without-passphrase-name', 'Media Application Provider',
+             'the signer of the Provider puts the passphrase into the token without its parameter name (copy of the Provider, one expression changed), so the URLs that it signs are not the ones that the clause describes',
+             ['signing'], ['u.signer.formula', 'u.valid'], provider_signature_without_passphrase_name, '04-m4d-delivery-features'),
     Mutation('af-m5-not-enforced', 'Media AF',
              'the Media AF checks the access token at M1 only (enforce: [m1] instead of [m1, m5, m3d] in the authorization section of a copy of maf.yaml), so M5 and M3d answer a request without a token',
              ['m5'], ['m5.none', 'm3d.none'], _af_text('enforce: [m1, m5, m3d]', 'enforce: [m1]', 'the enforce list'), '05-af-transport-security'),

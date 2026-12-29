@@ -64,7 +64,8 @@ def base64url(data: bytes) -> str:
 
 
 def token_of(url: str, expiry, passphrase: str, names: Dict[str, str], address: Optional[str] = None) -> str:
-    """the authentication token of clause 7.6.4.5 of TS 26.512: SHA512(url&tokenExpiryName=expiry[&ipAddressName=address]&passphraseName=passphrase), base64url encoded"""
+    """the authentication token of clause 7.6.4.5 of TS 26.512, calculated here independently of the Provider: SHA512(url&tokenExpiryName=expiry[&ipAddressName=address]&passphraseName=passphrase),
+    base64url encoded. It is used to check the token that the Provider's signer makes (u.signer.formula) and to write a URL that the Provider's signer refuses to make (an expiry that is not a number)"""
     text = '%s&%s=%s' % (url, names['tokenExpiryName'], expiry)
     if address is not None:
         text += '&%s=%s' % (names['ipAddressName'], address)
@@ -162,14 +163,26 @@ def build(run, world):
             ],
         }
 
+    def provider_signature(passphrase: str = SECRET, use_ip: bool = False, signature_names: Optional[Dict[str, str]] = None):
+        """the URL signer of the Provider (MediaURLSignature of the Provider that this run uses) for the urlSignature that the Provider sent at M1"""
+        import provider_signer
+        given = signature_names or names
+        return provider_signer.signature(world.config.provider_dir, '.*', given['tokenName'], given['passphraseName'], passphrase, given['tokenExpiryName'], use_ip,
+                                         given.get('ipAddressName') if use_ip else None)
+
     def signed_url(distribution: str, path: str, expiry=None, address: Optional[str] = None, passphrase: str = SECRET, signed_for: Optional[str] = None, base: Optional[str] = None,
                    signature_names: Optional[Dict[str, str]] = None) -> str:
-        """the URL that the Provider's application gives to the player: the query is exp=<seconds since 1970>&tok=<base64url token>"""
+        """the URL that the Provider's application gives to the player: the query is exp=<seconds since 1970>&tok=<base64url token>, made by the signer of the Provider; an address
+        makes the token depend on it (useIPAddress true), a passphrase or a path other than the one requested makes a token that the Media AS has to refuse"""
         base = base or state['bases'][distribution]
-        signature_names = signature_names or names
+        given = signature_names or names
         expiry = int(time.time()) + 600 if expiry is None else expiry
-        token = token_of(base + (signed_for if signed_for is not None else path), expiry, passphrase, signature_names, address)
-        return '%s%s?%s=%s&%s=%s' % (base, path, signature_names['tokenExpiryName'], expiry, signature_names['tokenName'], token)
+        target = base + (signed_for if signed_for is not None else path)
+        if not isinstance(expiry, int):
+            # the signer of the Provider makes no token for an expiry that is not a number of seconds: the URL of that refusal case is written by hand
+            return '%s%s?%s=%s&%s=%s' % (base, path, given['tokenExpiryName'], expiry, given['tokenName'], token_of(target, expiry, passphrase, given, address))
+        signer = provider_signature(passphrase, use_ip=address is not None, signature_names=given)
+        return '%s%s?%s' % (base, path, signer.query(target, expiry, address))
 
     def request(url: str, source: str = CLIENT_A):
         return world.m4(url, extra=['--interface', source])
@@ -373,6 +386,13 @@ def build(run, world):
               'and with useIPAddress the token is bound to the address of the client', '7.6.4.5 of TS 26.512; 8.8.3.1 of TS 26.510', requires=['provision'])
     def step_signing(run):
         target = 'init-stream1.m4s'
+        # every URL below that is meant to be valid is made by the signer of the Provider (MediaURLSignature); the token is also calculated here from the clause, so that a Provider and a
+        # Media AS that agree with each other and not with the clause cannot pass
+        stamp = int(time.time()) + 600
+        run.check('u.signer.formula', 'the token that the signer of the Provider makes is the one that the clause describes (SHA-512 over the URL, the expiry, the address when the address is used and the passphrase, '
+                  'each with its parameter name, base64url), calculated again here without the Provider, with and without the address',
+                  provider_signature().token(url_of('sign', target), stamp) == token_of(url_of('sign', target), stamp, SECRET, names)
+                  and provider_signature(use_ip=True).token(url_of('sign', target), stamp, CLIENT_A) == token_of(url_of('sign', target), stamp, SECRET, names, CLIENT_A), 'URL %s' % url_of('sign', target))
         m = mark()
         refused = {}
         refused['absent'] = request(url_of('sign', target))
@@ -590,10 +610,5 @@ def build(run, world):
         gone = {}
         for distribution, path in (('plain', ENTRY), ('cache', 'chunk-stream0-00002.m4s'), ('rewrite', 'video/chunk-stream1-00002.m4s')):
             gone[distribution] = get(distribution, path).status
-        gone['sign'] = world.m4(signed_after(state, names, 'init-stream1.m4s'), extra=['--interface', CLIENT_A]).status
+        gone['sign'] = request(signed_url('sign', 'init-stream1.m4s')).status
         run.check('x.gone', 'the Media AS serves nothing of the destroyed Provisioning Session at M4d: no distribution answers 200 (not even the one with a valid signed URL)', all(s != 200 for s in gone.values()), str(gone))
-
-    def signed_after(st, nm, path: str) -> str:
-        url = url_of('sign', path)
-        expiry = int(time.time()) + 600
-        return '%s%s?%s=%s&%s=%s' % (st['bases']['sign'], path, nm['tokenExpiryName'], expiry, nm['tokenName'], token_of(url, expiry, SECRET, nm))
