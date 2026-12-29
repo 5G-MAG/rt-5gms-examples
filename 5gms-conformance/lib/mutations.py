@@ -325,6 +325,15 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('conventions-as-never-caches', 'Media AS',
              'the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so the Media AS does not keep what the Provider told it to cache (copy of the Media AS)',
              ['m3d'], ['d.cached'], as_never_caches, '06-af-http-conventions'),
+    Mutation('quota-af-without-core-integration', 'Media AF',
+             'the Media AF does not talk to the 5G core (open5gsIntegration set to false, in a copy of maf.yaml), so the numbers of the window never reach the PCF',
+             ['templates'], ['q.bdt-large.count', 'q.pcf.ues.bdt-large'], af_without_core_integration, '07-bdt-volume-quota'),
+    Mutation('quota-pcf-window-elsewhere', 'PCF (Open5GS)',
+             'the transfer policies of the PCF are open twelve hours away from the windows of the Policy Templates, so the PCF has no acceptable transfer policy for them and refuses the Background Data Transfer policies (the PCF configuration of the run is changed)',
+             ['templates'], ['q.bdt-large.count', 'q.pcf.ues.bdt-large'], pcf_window_elsewhere, '07-bdt-volume-quota'),
+    Mutation('quota-provider-asp-key', 'Media Application Provider',
+             'the Provider sends the ASP identifier of a Provisioning Session under another property name (copy of the Provider, one word changed), so the Media AF has no ASP identifier for the Background Data Transfer policy',
+             ['templates'], ['q.bdt-large.count', 'q.pcf.ues.bdt-large'], provider_asp_key, '07-bdt-volume-quota'),
 ]}
 
 
