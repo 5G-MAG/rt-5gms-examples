@@ -505,6 +505,9 @@ def build(run, world):
         with open(manifest_path, 'rb') as handle:
             old = handle.read()
         warm = world.m4(entry_url)
+        # a second media resource, fetched now so that it is cached under the caching rules that the replacement of step 5 put in force: a replacement that changes the caching
+        # rules makes the Media AS ask the Origin again for what it cached under the old rules, so an object of step 4 is not the object that the purge must leave alone
+        world.m4(base + 'init-stream0.m4s')
         origin_before = len(world.origin_requests())
         # the Origin publishes a new version of the Media Entry Point; the Media AS keeps serving the cached one until it is purged
         new = old.rstrip() + b'\n<!-- a new version published after the first request -->\n'
