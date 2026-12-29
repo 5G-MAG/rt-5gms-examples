@@ -66,6 +66,7 @@ Every path comes from the environment. Defaults assume that the repositories sit
 | `E2E_WORK` | a new directory under `$TMPDIR` | scratch directory (removed after the run unless given or `--keep-work`) |
 | `E2E_NICE` | 5 | niceness of the whole run |
 | `E2E_WAIT_FACTOR` | 1 | factor on every wait for a component (Origin, Media AS, Media AF, MongoDB, 5G core) to listen; set 4 on a machine under a heavy load, where a startup that is slow would otherwise end a run (or a mutation check) with a step error |
+| `E2E_M1_TIMEOUT` | not set | timeout in seconds of the HTTP client of the Provider command line (httpx applies 5 s when nothing is set); on a machine at a load average of 40 or more the Media AF needs longer than that to reserve a Server Certificate and the command ends with exit status 2 before the first check. Nothing else in a request or a response changes |
 
 Also on the PATH: `ffmpeg`, `node`, `npm` (only to install the Origin dependencies), `curl`, `openssl`, `unshare`. Feature 2 needs the 5G core pieces above; `run.sh` lists what is missing and exits with 2.
 
