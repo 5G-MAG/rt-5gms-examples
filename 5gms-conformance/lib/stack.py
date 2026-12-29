@@ -73,6 +73,7 @@ class Config(object):
         self.real_gid = int(env.get('E2E_REAL_GID', os.getgid()))
         self.pydeps = env.get('E2E_PYDEPS', '')
         self.mongod = env.get('MONGOD') or shutil.which('mongod') or ''        # only the features that need a 5G core use it
+        self.af_env = {}             # a mutation check may add environment variables to the Media AF (for example LD_PRELOAD, see mutations.py)
         self.af_edit = None          # a mutation check may change the configuration text of the Media AF (see mutations.py)
         self.pcf_edit = None         # a mutation check may change the Background Data Transfer configuration text of the PCF (see mutations.py)
 
@@ -305,6 +306,7 @@ resolvers = 127.0.0.1
         libraries = [os.path.dirname(p) for p in subprocess.run(['find', build, '-name', '*.so*'], capture_output=True, text=True, timeout=60).stdout.split()]
         env = dict(os.environ)
         env['LD_LIBRARY_PATH'] = ':'.join(sorted(set(libraries)) + ([self.config.af_ld_library_path] if self.config.af_ld_library_path else []))
+        env.update(self.config.af_env)
         process = self._start('af', ['nice', os.path.join(build, 'src', 'mediaaf', 'open5gs-mafd'), '-c', configuration], env, cwd=build)
         if not wait_port(AF_M1, AF_PORT, 60, process):
             raise RuntimeError('the Media AF did not listen at M1; see %s' % os.path.join(self.logs, 'af.log'))

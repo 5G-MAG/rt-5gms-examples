@@ -10,6 +10,7 @@ in which they happened, and can be checked against the OpenAPI files of M3. The 
 the exchange.
 """
 import itertools
+import re
 import socket
 import struct
 import threading
@@ -44,9 +45,18 @@ class _Direction(object):
         self.decoder = Decoder()
         self.partial: Dict[int, bytearray] = {}
         self.partial_end: Dict[int, bool] = {}
+        self.version = ''          # the HTTP version that the Media AF starts the connection with (requests direction only), see feed()
 
     def feed(self, data: bytes) -> None:
         self.buffer += data
+        if self.requests and not self.version and len(self.buffer) >= 16:
+            # RFC 9113 clause 3.3: an HTTP/2 connection without TLS starts with the connection preface of clause 3.4; HTTP/1.1 starts with a request line
+            if self.buffer.startswith(PREFACE[:16]):
+                self.version = 'HTTP/2 (prior knowledge)'
+            elif re.match(rb'[A-Z]+ \S+ HTTP/1\.[01]\r\n', self.buffer):
+                self.version = 'HTTP/1.1'
+            else:
+                self.version = 'unknown'
         if self.preface_left:
             take = min(self.preface_left, len(self.buffer))
             self.buffer = self.buffer[take:]
@@ -136,6 +146,7 @@ class M3Tap(object):
         self.connections: List[Dict[int, Stream]] = []
         self.orders: List[List[int]] = []
         self.journal: List[tuple] = []          # (time, connection, what happened), for the diagnosis of a failed run
+        self.directions: List[_Direction] = []  # the request direction of each connection, in the order of the connections (it knows the HTTP version of the connection)
         self.sequence: List[tuple] = []          # (connection index, stream id) in the order of the first byte of the request
         self.counter = itertools.count(1)
         self.running = True
@@ -164,6 +175,7 @@ class M3Tap(object):
             self.journal.append((time.time(), index, 'the Media AF connects'))
             requests = _Direction(True, streams, self.lock, order, self.counter, self.journal, index)
             responses = _Direction(False, streams, self.lock, order, self.counter, self.journal, index)
+            self.directions.append(requests)
             threading.Thread(target=self._copy, args=(client, upstream, requests, 'the Media AF'), daemon=True).start()
             threading.Thread(target=self._copy, args=(upstream, client, responses, 'the Media AS'), daemon=True).start()
 
@@ -188,6 +200,10 @@ class M3Tap(object):
                     sock.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     pass
+
+    def versions(self) -> List[str]:
+        """the HTTP version with which the Media AF started each connection to the Media AS, in the order of the connections ('' until the first bytes came)"""
+        return [d.version for d in self.directions]
 
     def exchanges(self) -> List[Dict]:
         """the completed exchanges so far, in the order in which their requests began"""

@@ -10,6 +10,7 @@ Feature and standards tests that run **several real components together** and ch
 | `03b-multiple-application-servers` | Two Media ASs in the `maf.yaml` of one Media AF: the service is hosted on both, both serve M4, the purge total is the sum over the Media ASs (TS 26.512 clause 7.6.4.3), and when one Media AS is down at creation the Media AF answers with the status of the clause and leaves nothing behind | 5 |
 | `04-m4d-delivery-features` | The delivery features that the Provider configures at M1 and the Media AF gives the Media AS over M3, observed at M4d with `curl` and at the Origin: caching configurations (first match, noCache and its default, maxAge counted from the ingest, status code filters and the URLs outside them, a distribution whose caching configurations match nothing), request path rewrite, URL signing (token made by the signer of the Provider, expiry, client address), the transport on the default ports with a Server Certificate, and the refusal of configurations that the clauses forbid. Geo-fencing and CMCD are not tested (see the results) | 12 |
 | `05-af-transport-security` | The Media AF with TLS 1.3 and its own OAuth 2.0 authorization server switched on: the handshake, HTTP/1.1 and HTTP/2 at M1, M5 and M3d, the token endpoint (client credentials), a request without a token (401), with a token of too small a scope or the wrong method (403), a token that has expired, and the Provider (`m1-client`) provisioning over https with its client credentials | 6 |
+| `06-af-http-conventions` | The Media AF as a client sees it at M1, M5 and M3d in HTTP/1.1 and in HTTP/2 (prior knowledge): the same resource and the same validators in both versions, a strong ETag, a Last-Modified date and a max-age on every answer that carries a resource, the standard headers of TS 29.500, the conditional requests (If-None-Match and If-Modified-Since on GET, If-Match on POST, PUT, PATCH and DELETE); the HTTP version that the Media AF uses at M3; the configuration of the Media AS over M3d (Server Certificate, caching rule, URL signature, and a configuration that the Media AS refuses) | 8 |
 
 Nothing in a chain is a stand-in. The tests start:
 
@@ -106,6 +107,11 @@ These are decisions of the tests, not requirements. Each is also marked in the r
 - **Token endpoint and bearer token (feature 5).** Clauses 7.4.2 and 7.4.3 of TS 26.510 name RFC 6749 and the client credentials grant; the OpenAPI files give the token URL only as a placeholder. The path `/oauth2/token` below the scheme and authority of the endpoint, the HTTP Basic client authentication, the Bearer scheme for the access token (RFC 6750), and the answers 401 with a `WWW-Authenticate` challenge, 403 with `error="insufficient_scope"` and 400 with the error codes of RFC 6749 clause 5.2 are what the Media AF and the Provider share; the clauses name none of them, so the checks name RFC 6749 and RFC 6750 as their basis.
 - **Scope names (feature 5).** The scope of an operation is the one that the OpenAPI definitions of the Media AF name (for example `provisioning-session_create`). The clause demands that the Media AF decides "in terms of at least the targeted resource and HTTP method"; the scope names are not in the clause.
 - **The clients of M5 and M3d (feature 5).** curl asks for the token and presents it in the role of the Media Session Handler (M5) and of the Media AS (M3d). The Media AS of this build can obtain a token at the Media AF, but the chain does not configure it to, so the tests show that the Media AF plays the authorization server and the resource server at those addresses, not that the Media AS obtains a token.
+- **HTTP/2 at M1, M5 and M3d (feature 6).** Clause 7.1.1 of TS 26.510 demands HTTP/1.1 and HTTP/2 and the starting mechanisms of RFC 9113 clause 3. The tests run the Media AF with cleartext HTTP, where the mechanism is the prior knowledge of clause 3.3 (`curl --http2-prior-knowledge`); the starting mechanism for https (ALPN, clause 3.2) is run in feature 5. The Upgrade of RFC 7540 is not part of RFC 9113 and is not tested; `curl --http2` against a cleartext port is answered with HTTP/1.1.
+- **Which resources feature 6 asks (conditional requests).** "All API endpoints that expose GET" is a statement about every endpoint; the tests ask the resources that the Provider has provisioned: five at M1 (Provisioning Session and the collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration), the Service Access Information at M5 and at M3d, in both versions. If-Match is tried on PUT and PATCH of the Consumption Reporting Configuration, on POST at the collection of Provisioning Sessions and on DELETE of the Consumption Reporting Configuration. The rows are claimed for those endpoints.
+- **Validators of an error answer (feature 6).** Clause 7.1.1 says "all responses that carry a message body", clause 7.1.4.2 says "a resource message body". The tests demand a strong ETag and a Last-Modified date on a 404 and a 405 ProblemDetails answer (the weaker sentence) and the max-age on the answers that carry a resource; the Cache-Control of an error answer is written as an observation.
+- **The FQDN in the Server header (feature 6).** The product string of the Media AF is `5GMSAF-{FQDN}/{complianceInformation}`; the tests address the Media AF by IP address (no DNS name exists in the namespace), so the form is checked and the FQDN is not. The row that names the FQDN (5dfa330b897d) is not claimed.
+- **HTTP version at M3 (feature 6).** The recorder in front of the M3 port reads the first bytes of each connection of the Media AF: the connection preface of RFC 9113 clause 3.4 is HTTP/2 with prior knowledge, a request line is HTTP/1.1. The Media AS answers curl in both versions (an observation, the clause says nothing on what the Media AS exposes).
 - **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
 
 ## Known differences between an OpenAPI file and its own clause
@@ -161,6 +167,12 @@ A test that cannot fail proves nothing. `run.sh --mutations` makes one component
 | 5 | `af-token-lifetime-long` | the access tokens live 3600 s instead of 8 s (`tokenLifetime` in a copy of `maf.yaml`) |
 | 5 | `af-reader-all-scopes` | the client that has only the retrieve scope is given every scope (a copy of `maf.yaml`) |
 | 5 | `af-without-tls-at-m1` | the `tls` section of the M1 address is removed from a copy of `maf.yaml` |
+| 6 | `http-no-etag` | the Media AF puts no ETag header into any response (a preloaded library replaces `ogs_hash_set_debug`, which stores a header; `lib/shim.py`) |
+| 6 | `http-no-cache-control` | the Media AF puts no Cache-Control header into any response (the same library) |
+| 6 | `http-ignore-conditionals` | the lookup of a request header by name never finds If-None-Match, If-Modified-Since or If-Match (a preloaded `strcasecmp`) |
+| 6 | `conventions-as-never-caches` | the caching time-to-live is 0 s in the OpenResty configuration (copy of the Media AS) |
+
+The mutations of the compiled Media AF (feature 6) are made without a rebuild: a small shared library is compiled in the scratch directory and put into `LD_PRELOAD` of the daemon, so that one library function does something else. The daemon is not edited.
 
 ## What the tests cannot prove here
 
@@ -180,6 +192,7 @@ lib/openapi_check.py        validation of requests and responses against the pin
 lib/selftest.py             the checker is tested with right and wrong bodies
 lib/tls_fixture.py          a test certificate authority and the certificates it signs (features 4 and 5)
 lib/provider_signer.py      the URL signer of the Provider, loaded from the Provider of the run (feature 4)
+lib/shim.py                 shared libraries that are preloaded into the Media AF for a mutation without a rebuild (feature 6)
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows

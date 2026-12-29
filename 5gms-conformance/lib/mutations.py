@@ -196,6 +196,14 @@ def _af_text(old: str, new: str, label: str) -> Callable:
     return prepare
 
 
+def _af_shim(name: str) -> Callable:
+    """a mutation of the compiled Media AF without a rebuild: the shared library `name` of shim.py is preloaded into the process (it is made in the scratch directory)"""
+    def prepare(config, work: str) -> None:
+        import shim
+        config.af_env['LD_PRELOAD'] = shim.build(name, os.path.join(work, 'shim'))
+    return prepare
+
+
 def af_without_tls_at_m1(config, work: str) -> None:
     def edit(text: str) -> str:
         shortened = re.sub(r'(\n      - addr: 127\.0\.0\.23\n        port: \d+\n)        tls:\n          key: [^\n]*\n          pem: [^\n]*\n', r'\1', text, count=1)
@@ -305,6 +313,18 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('af-without-tls-at-m1', 'Media AF',
              'the Media AF has no tls section at its M1 address (removed from a copy of maf.yaml), so M1 does not answer a TLS handshake',
              ['tls'], ['t.m1.tls13'], af_without_tls_at_m1, '05-af-transport-security'),
+    Mutation('http-no-etag', 'Media AF',
+             'the Media AF puts no ETag header into any response (a preloaded library replaces the function that stores a header in the response, and drops the header named ETag; the daemon is not edited or rebuilt)',
+             ['headers'], ['h.m1', 'h.m5', 'h.m3d', 'h.created'], _af_shim('no-etag'), '06-af-http-conventions'),
+    Mutation('http-no-cache-control', 'Media AF',
+             'the Media AF puts no Cache-Control header into any response, so no max-age is signalled (a preloaded library drops the header named Cache-Control from the response)',
+             ['headers'], ['h.m1', 'h.m5', 'h.m3d'], _af_shim('no-cache-control'), '06-af-http-conventions'),
+    Mutation('http-ignore-conditionals', 'Media AF',
+             'the Media AF never sees a conditional request header (a preloaded library makes the lookup of a request header by name fail for If-None-Match, If-Modified-Since and If-Match), so every conditional request is treated as an unconditional one',
+             ['conditional'], ['c.inm', 'c.ims', 'c.match-refused', 'c.post-refused', 'c.delete'], _af_shim('ignore-conditionals'), '06-af-http-conventions'),
+    Mutation('conventions-as-never-caches', 'Media AS',
+             'the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so the Media AS does not keep what the Provider told it to cache (copy of the Media AS)',
+             ['m3d'], ['d.cached'], as_never_caches, '06-af-http-conventions'),
 ]}
 
 
