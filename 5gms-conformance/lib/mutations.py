@@ -366,6 +366,10 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
 ]}
 
 
+import mutations_msh  # noqa: E402  (the mutations of the Media Session Handler, feature 9, are in their own file)
+mutations_msh.register(MUTATIONS, Mutation)
+
+
 def names(feature: str) -> List[str]:
     """the mutations that belong to a feature (its directory name)"""
     return [m.name for m in MUTATIONS.values() if m.feature == feature]
