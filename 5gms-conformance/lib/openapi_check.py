@@ -153,9 +153,15 @@ class Checker(object):
 
     @staticmethod
     def _media(content: dict, media_type: str) -> Optional[str]:
-        for candidate in (media_type, media_type.split(';')[0].strip()):
+        bare = media_type.split(';')[0].strip()
+        for candidate in (media_type, bare):
             if candidate in content:
                 return candidate
+        # a media range of the OpenAPI file ('*/*', 'application/*') covers every type that it contains
+        if '/' in bare:
+            for candidate in (bare.split('/')[0] + '/*', '*/*'):
+                if candidate in content:
+                    return candidate
         return None
 
     def check_request(self, method: str, path: str, content_type: Optional[str], body: bytes) -> List[str]:

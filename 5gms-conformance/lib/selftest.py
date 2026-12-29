@@ -73,6 +73,9 @@ def build(checker):
             ('an entry point without its content type', request('POST', hosting, JSON, body(no_entry_type)))]),
         ('create a Content Hosting Configuration at M3', 'request', request('POST', chc_m3, JSON, body(CHC_M3)), [
             ('the external service identifier missing', request('POST', chc_m3, JSON, body(no_external)))]),
+        ('create a Content Preparation Template at M1 (the OpenAPI file lists the media range of any type)', 'request',
+         request('POST', one + '/content-preparation-templates', 'application/vnd.example.template+json', body({'replacements': []})), [
+            ('a method that the path does not have', request('DELETE', one + '/content-preparation-templates', None, b''))]),
         ('purge response at M1', 'response', response('POST', hosting + '/purge', 200, {'Content-Type': JSON}, b'3'), [
             ('a count below the minimum (0)', response('POST', hosting + '/purge', 200, {'Content-Type': JSON}, b'0')),
             ('a count that is not an integer', response('POST', hosting + '/purge', 200, {'Content-Type': JSON}, b'"many"'))]),
