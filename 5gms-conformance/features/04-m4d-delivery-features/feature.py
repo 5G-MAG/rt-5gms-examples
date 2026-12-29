@@ -41,6 +41,7 @@ SECRET = 'conformance-secret'
 CANONICAL = lambda distribution, service: '%s.%s.ms.as.3gppservices.org' % (distribution.replace('.', '-'), service.replace('.', '-'))
 CLIENT_A, CLIENT_B = '127.0.0.40', '127.0.0.41'          # addresses of the client at M4d, for the check of the IP address in a signed URL
 HTTP_PORT, HTTPS_PORT = 80, 443
+MAX_AGE = 8                                              # the maxAge in seconds of the distribution 'cttl': long enough for wide margins on a loaded machine, short enough to wait for
 
 
 def start(chain):
@@ -142,6 +143,14 @@ def build(run, world):
         {'urlPatternFilter': r'.*\.m4s$', 'cachingDirectives': {'noCache': False, 'maxAge': 120}},
         {'urlPatternFilter': r'.*\.mpd$', 'cachingDirectives': {'noCache': False, 'maxAge': 30}},
     ]
+    # distribution configurations of their own, so that each rule below is the only one that can apply to the URLs that its checks request
+    default_rules = [{'urlPatternFilter': r'.*\.mpd$', 'cachingDirectives': {'maxAge': 90}}]                                  # noCache is left out: its default is false
+    filter_rules = [
+        {'urlPatternFilter': r'.*\.m4s$', 'cachingDirectives': {'noCache': True, 'statusCodeFilters': [404]}},
+        {'urlPatternFilter': r'.*\.mpd$', 'cachingDirectives': {'noCache': False, 'maxAge': 60, 'statusCodeFilters': [404]}},
+    ]
+    ttl_rules = [{'urlPatternFilter': r'.*\.m4s$', 'cachingDirectives': {'noCache': False, 'maxAge': MAX_AGE}}]
+    nomatch_rules = [{'urlPatternFilter': r'.*stream1-.*\.m4s$', 'cachingDirectives': {'noCache': False, 'maxAge': 60}}]      # matches the segments of one stream only
     rewrite_rules = [
         {'requestPathPattern': '^/video/$', 'mappedPath': '/'},
         {'requestPathPattern': '^/both/$', 'mappedPath': '/'},
@@ -157,6 +166,10 @@ def build(run, world):
             'distributionConfigurations': [
                 {'distributionId': 'plain', 'entryPoint': entry},
                 {'distributionId': 'cache', 'entryPoint': entry, 'cachingConfigurations': caching_rules},
+                {'distributionId': 'cdefault', 'entryPoint': entry, 'cachingConfigurations': default_rules},
+                {'distributionId': 'cfilter', 'entryPoint': entry, 'cachingConfigurations': filter_rules},
+                {'distributionId': 'cttl', 'entryPoint': entry, 'cachingConfigurations': ttl_rules},
+                {'distributionId': 'cnomatch', 'entryPoint': entry, 'cachingConfigurations': nomatch_rules},
                 {'distributionId': 'rewrite', 'pathRewriteRules': rewrite_rules},
                 {'distributionId': 'sign', 'urlSignature': sign_dist(False)},
                 {'distributionId': 'secure', 'entryPoint': entry, 'certificateId': certificate_id},
@@ -348,6 +361,139 @@ def build(run, world):
         after = origin_gets(m)
         run.check('c.ttl.stale', 'after ingest time plus maxAge the resource is stale and is not served from the cache of the Media AS: the Origin is asked again (clause says "should not")',
                   d3.status == 200 and d3.resp_body == chunk('chunk-stream1-00001.m4s') and len(after) == 2, str(after))
+
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    def origin_cache_control(name: str) -> str:
+        """the Cache-Control header that the Origin itself gives for a file (a request to the Origin before the mark of the check that follows)"""
+        got = world.http('read the directives of the Origin for ' + name, 'GET', 'http://%s:%d/chan/%s' % (stack.ORIGIN_HOST, stack.ORIGIN_PORT, name), actor='client', record=False)
+        return {k.lower(): v for k, v in got.resp_headers.items()}.get('cache-control', '')
+
+    @run.step('caching-default', 'A caching configuration whose cachingDirectives leave out noCache: the default is false, so the Media AS keeps the resource for the maxAge and signals the time-to-live '
+              'instead of marking it not to be cached', '7.3.3.13 of TS 26.510; 8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512', requires=['provision'])
+    def step_caching_default(run):
+        manifest = chunk(ENTRY)
+        held = {d.get('distributionId'): d for d in state['m3_document'].get('distributionConfigurations', [])}
+        received = [c.get('cachingDirectives') for c in held.get('cdefault', {}).get('cachingConfigurations', [])]
+        run.note('cd.m3', 'the Media AS received the caching directives %s over M3 for the distribution whose rule leaves out noCache' % json.dumps(received))
+        m = mark()
+        first, second = get('cdefault', ENTRY), get('cdefault', ENTRY)
+        seen = origin_gets(m)
+        # the Origin marks the manifest no-cache: only a rule that does not mean noCache true can have it kept
+        run.check('cd.cached', 'a caching configuration with maxAge 90 and no noCache is applied as noCache false: a manifest that the Origin marks no-cache is kept by the Media AS, the Origin is asked for it once',
+                  first.status == 200 and second.status == 200 and first.resp_body == manifest and len(seen) == 1, str(seen))
+        ttl_first, ttl_second = signalled_ttl(first), signalled_ttl(second)
+        run.check('cd.signal', 'and the Media AS signals the time-to-live of the rule (at most 90 s, not much less) and does not mark the resource no-cache, no-store or max-age=0',
+                  ttl_first is not None and ttl_second is not None and 80 <= ttl_first <= 90 and 80 <= ttl_second <= 90 and not signals_no_cache(first) and not signals_no_cache(second),
+                  'first %r (%r), second %r (%r)' % (ttl_first, first.resp_headers.get('cache-control'), ttl_second, second.resp_headers.get('cache-control')))
+
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    @run.step('caching-filter', 'The statusCodeFilters of a caching configuration limit its cachingDirectives to those origin status codes: an origin answer with another status code is not given '
+              'the directives of the rule, the directives of the origin apply to it', '7.3.3.13 of TS 26.510; 8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512', requires=['provision'])
+    def step_caching_filter(run):
+        manifest, segment, missing_segment, missing_manifest = chunk(ENTRY), 'chunk-stream0-00002.m4s', 'chunk-stream0-00999.m4s', 'missing-manifest.mpd'
+        origin_segment, origin_manifest = origin_cache_control(segment), origin_cache_control(ENTRY)
+        run.check('cf.origin', 'the Origin marks the media segment cacheable for a long time and the manifest no-cache (the premise of the checks that follow)',
+                  'max-age=31536000' in origin_segment and 'no-cache' in origin_manifest, '%r, %r' % (origin_segment, origin_manifest))
+        # a rule with noCache true and statusCodeFilters [404]: the 200 of a segment under the same pattern is outside the filter
+        m = mark()
+        ok_first, ok_second = get('cfilter', segment), get('cfilter', segment)
+        seen = origin_gets(m)
+        run.check('cf.200.seg', 'a rule with noCache true and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the segment is not marked as not to be cached',
+                  ok_first.status == 200 and ok_second.status == 200 and ok_first.resp_body == chunk(segment) and not signals_no_cache(ok_first) and not signals_no_cache(ok_second),
+                  'Cache-Control %r and %r; Origin %r' % (ok_first.resp_headers.get('cache-control'), ok_second.resp_headers.get('cache-control'), origin_segment))
+        run.check('cf.200.seg.kept', 'and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the segment is kept by the Media AS: the Origin is asked for it once',
+                  len(seen) == 1, str(seen))
+        m = mark()
+        gone_first, gone_second = get('cfilter', missing_segment), get('cfilter', missing_segment)
+        seen = origin_gets(m)
+        run.check('cf.404.seg', 'the same rule does apply to an origin answer 404 under that pattern: it is not kept, the Origin is asked every time, and the Media AS marks it so',
+                  gone_first.status == 404 and gone_second.status == 404 and len(seen) == 2 and signals_no_cache(gone_first) and signals_no_cache(gone_second),
+                  '%s; %r' % (seen, gone_first.resp_headers.get('cache-control')))
+        # a rule with maxAge 60, noCache false and statusCodeFilters [404]: the 200 of the manifest, which the Origin marks no-cache, is outside the filter
+        m = mark()
+        manifest_first, manifest_second = get('cfilter', ENTRY), get('cfilter', ENTRY)
+        seen = origin_gets(m)
+        ttl_first, ttl_second = signalled_ttl(manifest_first), signalled_ttl(manifest_second)
+        run.check('cf.200.mpd', 'a rule with noCache false, maxAge 60 and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the time-to-live of the rule is not signalled for the manifest',
+                  manifest_first.status == 200 and manifest_second.status == 200 and manifest_first.resp_body == manifest and (ttl_first is None or ttl_first < 30) and (ttl_second is None or ttl_second < 30),
+                  'Cache-Control %r and %r' % (manifest_first.resp_headers.get('cache-control'), manifest_second.resp_headers.get('cache-control')))
+        run.check('cf.200.mpd.origin', 'and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the manifest that the Origin marks no-cache is not kept: the Origin is asked for it twice',
+                  len(seen) == 2, '%s; Origin %r' % (seen, origin_manifest))
+        m = mark()
+        absent_first, absent_second = get('cfilter', missing_manifest), get('cfilter', missing_manifest)
+        seen = origin_gets(m)
+        run.check('cf.404.mpd', 'the same rule does apply to an origin answer 404 under that pattern: the 404 is kept for the maxAge, the Origin is asked once',
+                  absent_first.status == 404 and absent_second.status == 404 and len(seen) == 1, str(seen))
+
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    @run.step('caching-nomatch', 'A distribution configuration that has caching configurations, none of which matches the requested URL: the caching directives that were received from the origin apply',
+              '7.6.4.2 of TS 26.512; 8.8.3.1 of TS 26.510', requires=['provision'])
+    def step_caching_nomatch(run):
+        manifest, segment, other_segment = chunk(ENTRY), 'init-stream0.m4s', 'chunk-stream1-00002.m4s'
+        origin_segment, origin_manifest = origin_cache_control(segment), origin_cache_control(ENTRY)
+        run.check('cn.origin', 'the Origin marks the manifest no-cache and the init segment cacheable for a long time (the premise of the checks that follow)', 'no-cache' in origin_manifest and 'max-age=31536000' in origin_segment,
+                  '%r, %r' % (origin_manifest, origin_segment))
+        # the one rule of the distribution matches the segments of stream 1: it is in force, which is what makes the other URLs a case of no match
+        m = mark()
+        rule_first, rule_second = get('cnomatch', other_segment), get('cnomatch', other_segment)
+        seen = origin_gets(m)
+        ttl_first, ttl_second = signalled_ttl(rule_first), signalled_ttl(rule_second)
+        run.check('cn.rule', 'the one caching configuration of the distribution (maxAge 60 for the segments of stream 1) is in force: such a segment is kept and its time-to-live is signalled (at most 60 s, not much less)',
+                  rule_first.status == 200 and rule_second.status == 200 and len(seen) == 1 and ttl_first is not None and ttl_second is not None and 40 <= ttl_first <= 60 and 40 <= ttl_second <= 60,
+                  '%s; %r %r' % (seen, ttl_first, ttl_second))
+        m = mark()
+        miss_first, miss_second = get('cnomatch', ENTRY), get('cnomatch', ENTRY)
+        seen = origin_gets(m)
+        ttl_miss = [signalled_ttl(miss_first), signalled_ttl(miss_second)]
+        run.check('cn.manifest', 'a manifest that no caching configuration of the distribution matches gets the directives of the Origin (no-cache): it is not kept by the Media AS, the Origin is asked for it twice, '
+                  'and the time-to-live of the other rule (60 s) is not signalled for it',
+                  miss_first.status == 200 and miss_second.status == 200 and miss_first.resp_body == manifest and len(seen) == 2 and all(t is None or t < 30 for t in ttl_miss),
+                  '%s; Cache-Control %r and %r; Origin %r' % (seen, miss_first.resp_headers.get('cache-control'), miss_second.resp_headers.get('cache-control'), origin_manifest))
+        m = mark()
+        init_first, init_second = get('cnomatch', segment), get('cnomatch', segment)
+        seen = origin_gets(m)
+        ttl_init = [signalled_ttl(init_first), signalled_ttl(init_second)]
+        run.check('cn.segment', 'a segment that no caching configuration matches gets the directives of the Origin (cacheable for a year): it is kept, the Origin is asked for it once, and the maxAge of the rule that matches other '
+                  'URLs (60 s) is not signalled for it',
+                  init_first.status == 200 and init_second.status == 200 and init_first.resp_body == chunk(segment) and len(seen) == 1 and all(t is None or t > 60 for t in ttl_init),
+                  '%s; Cache-Control %r and %r; Origin %r' % (seen, init_first.resp_headers.get('cache-control'), init_second.resp_headers.get('cache-control'), origin_segment))
+
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    @run.step('caching-ttl', 'The maxAge of a caching configuration counts from the time the Media AS ingested the resource, not from the last access: an access at 0.6 times the maxAge does not extend '
+              'the period, and the time-to-live that the Media AS signals goes down', '8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512', requires=['provision'])
+    def step_caching_ttl(run):
+        # probes at the ingest, at ingest + 0.6 x maxAge and at ingest + 1.2 x maxAge; a reading of "relative to the last access" would still serve the resource at the third probe (0.6 x maxAge after
+        # the second one). The margins are wide because the machine is loaded; a run whose second probe came late (more than 0.6 x maxAge + 1 s after the first answer) is repeated with another segment.
+        names_to_try = ['chunk-stream1-00002.m4s', 'chunk-stream1-00003.m4s', 'chunk-stream0-00002.m4s']
+        outcome = None
+        for attempt, name in enumerate(names_to_try, 1):
+            m = mark()
+            first = get('cttl', name)
+            began = time.time()
+            at_ingest = origin_gets(m)
+            time.sleep(max(0.0, began + 0.6 * MAX_AGE - time.time()))
+            gap_second = time.time() - began
+            second = get('cttl', name)
+            after_second = origin_gets(m)
+            time.sleep(max(0.0, began + 1.2 * MAX_AGE - time.time()))
+            gap_third = time.time() - began
+            third = get('cttl', name)
+            after_third = origin_gets(m)
+            outcome = (name, first, second, third, at_ingest, after_second, after_third, gap_second, gap_third)
+            if gap_second <= 0.6 * MAX_AGE + 1.0:
+                break
+        name, first, second, third, at_ingest, after_second, after_third, gap_second, gap_third = outcome
+        timing = 'maxAge %d s, probes %.1f s and %.1f s after the first answer, %d attempt(s)' % (MAX_AGE, gap_second, gap_third, attempt)
+        ttl_first, ttl_second, ttl_third = signalled_ttl(first), signalled_ttl(second), signalled_ttl(third)
+        run.check('ct.hit', 'a resource with maxAge %d is served from the cache of the Media AS at 0.6 times the maxAge after its ingest: the Origin has been asked for it once' % MAX_AGE,
+                  first.status == 200 and second.status == 200 and second.resp_body == chunk(name) and len(at_ingest) == 1 and len(after_second) == 1, '%s; %s' % (after_second, timing))
+        run.check('ct.signal.down', 'the time-to-live that the Media AS signals is relative to the ingest: it is the maxAge at the ingest and lower, by about the time that has passed, in the answer at 0.6 times the maxAge',
+                  ttl_first is not None and ttl_second is not None and MAX_AGE - 2 <= ttl_first <= MAX_AGE and 0 <= ttl_second <= ttl_first - max(1, int(gap_second) - 1),
+                  '%s; first %r (%r), second %r (%r)' % (timing, ttl_first, first.resp_headers.get('cache-control'), ttl_second, second.resp_headers.get('cache-control')))
+        run.check('ct.stale', 'at 1.2 times the maxAge after the ingest, which is 0.6 times the maxAge after the last access, the resource is stale and the Origin is asked again (the period was not extended by the access in between)',
+                  third.status == 200 and third.resp_body == chunk(name) and len(after_third) == 2, '%s; %s' % (after_third, timing))
+        run.check('ct.signal.restart', 'the new ingest starts a new period: the answer that the Origin was asked for signals a time-to-live near the maxAge again, higher than that of the answer before it',
+                  ttl_third is not None and ttl_second is not None and ttl_third > ttl_second and MAX_AGE - 3 <= ttl_third <= MAX_AGE, '%s; third %r (%r)' % (timing, ttl_third, third.resp_headers.get('cache-control')))
 
     # ------------------------------------------------------------------------------------------------------------------------------------
     @run.step('rewrite', 'Request path rewrite at M4d: the path rewrite rules are applied in order to the path after the distribution base URL, the first matching rule applies, '

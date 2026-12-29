@@ -152,6 +152,33 @@ def as_signature_leaves_out_address(config, work: str) -> None:
     _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "    if sig.useIPAddress then\n        signed = signed", "    if false then\n        signed = signed")
 
 
+def as_default_no_cache_true(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'), "'noCache': bool(no_cache), 'maxAge': max_age,", "'noCache': no_cache is None or bool(no_cache), 'maxAge': max_age,")
+
+
+def as_ignores_status_filter(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'), "'statusCodes': sorted(status_codes) if status_codes else None})", "'statusCodes': None})")
+
+
+def as_ttl_from_last_access(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "        ingested = dict and key and dict:get(key)\n",
+           "        ingested = now\n        if dict and key and max_age > 0 then\n            dict:set(key, now, max_age)\n        end\n")
+
+
+def as_cache_outlives_max_age(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'), 'proxy_cache_valid {codes} {int(rule["maxAge"])}s;', 'proxy_cache_valid {codes} {int(rule["maxAge"]) * 2}s;')
+
+
+def as_unmatched_url_gets_last_rule(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'), "        ret += self.__location_body(prefix, None)\n",
+           "        ret += self.__location_body(prefix, self.caching_rules[-1] if self.caching_rules else None)\n")
+
+
 def provider_signature_without_passphrase_name(config, work: str) -> None:
     config.provider_dir = _copy(config.provider_dir, work, 'provider')
     _patch(os.path.join(config.provider_dir, 'lib', 'rt_media_configuration', 'media_url_signature.py'), "        parts.append(f'{self.__passphrase_name}={self.__passphrase}')\n",
@@ -245,6 +272,21 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('m4d-as-signature-leaves-out-address', 'Media AS',
              'the Media AS leaves the client address out of the token calculation although useIPAddress is true (copy of the Media AS, one condition replaced by false)',
              ['signing'], ['u.ip.valid', 'u.ip.missing'], as_signature_leaves_out_address, '04-m4d-delivery-features'),
+    Mutation('m4d-as-default-no-cache-true', 'Media AS',
+             'a caching configuration whose cachingDirectives leave out noCache is read as noCache true instead of the default false (copy of the Media AS, one expression changed)',
+             ['caching-default'], ['cd.cached', 'cd.signal'], as_default_no_cache_true, '04-m4d-delivery-features'),
+    Mutation('m4d-as-ignores-status-filter', 'Media AS',
+             'the statusCodeFilters of a caching configuration are dropped when the rule is stored, so its directives apply to every origin status code (copy of the Media AS, one value replaced by None)',
+             ['caching-filter'], ['cf.200.seg', 'cf.200.mpd'], as_ignores_status_filter, '04-m4d-delivery-features'),
+    Mutation('m4d-as-ttl-from-last-access', 'Media AS',
+             'the time-to-live that the Media AS signals counts from the last access and not from the ingest: every answer from the cache restarts the period (copy of the Media AS, Lua file, the stored ingest time is renewed on each answer)',
+             ['caching-ttl'], ['ct.signal.down'], as_ttl_from_last_access, '04-m4d-delivery-features'),
+    Mutation('m4d-as-cache-outlives-max-age', 'Media AS',
+             'the cache keeps a resource for twice its maxAge, so a resource accessed at 0.6 times the maxAge is still served at 1.2 times the maxAge, as it would be if the period ran from the last access (copy of the Media AS, one factor added; nginx cannot restart the validity of an entry on a hit)',
+             ['caching-ttl'], ['ct.stale'], as_cache_outlives_max_age, '04-m4d-delivery-features'),
+    Mutation('m4d-as-unmatched-url-gets-last-rule', 'Media AS',
+             'a URL that no caching configuration of the distribution matches gets the directives of the last caching configuration instead of those of the Origin (copy of the Media AS, the directives of the location outside the pattern locations)',
+             ['caching-nomatch'], ['cn.manifest', 'cn.segment'], as_unmatched_url_gets_last_rule, '04-m4d-delivery-features'),
     Mutation('m4d-provider-signature-without-passphrase-name', 'Media Application Provider',
              'the signer of the Provider puts the passphrase into the token without its parameter name (copy of the Provider, one expression changed), so the URLs that it signs are not the ones that the clause describes',
              ['signing'], ['u.signer.formula', 'u.valid'], provider_signature_without_passphrase_name, '04-m4d-delivery-features'),
