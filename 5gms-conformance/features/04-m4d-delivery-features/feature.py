@@ -545,7 +545,10 @@ def build(run, world):
         run.note('t.tls.version', 'the TLS protocol of that handshake is %s (the reference [16] of clause 6.2.1.2 of TS 26.512 is void in the pinned version, so no TLS version is named for M4; clause 7.1.1 of TS 26.510 names TLS 1.3 for the Media AF)' % (protocol.group(1) if protocol else '?'))
         tls13 = subprocess.run(['openssl', 's_client', '-tls1_3', '-connect', '%s:%d' % (stack.AS_HOST, HTTPS_PORT), '-servername', host, '-CAfile', ca, '-verify_hostname', host, '-verify_return_error'],
                                input='', capture_output=True, text=True, timeout=60)
-        run.note('t.tls13', 'a handshake restricted to TLS 1.3 (openssl s_client -tls1_3) %s' % ('completes with the certificate verified' if 'Verification: OK' in tls13.stdout + tls13.stderr and 'TLSv1.3' in tls13.stdout + tls13.stderr else 'does not complete: ' + (tls13.stdout + tls13.stderr)[-200:]))
+        tls13_text = tls13.stdout + tls13.stderr
+        # a failed handshake still prints the protocol that was asked for and "Verification: OK": a negotiated cipher and a peer certificate are required
+        tls13_done = 'Verification: OK' in tls13_text and 'no peer certificate available' not in tls13_text and re.search(r'Cipher\s*(?:is|:)\s*TLS_', tls13_text) is not None and 'TLSv1.3' in tls13_text
+        run.note('t.tls13', 'a handshake restricted to TLS 1.3 (openssl s_client -tls1_3) %s' % ('completes with the certificate verified' if tls13_done else 'does not complete: ' + (tls13.stdout + tls13.stderr)[-200:]))
         status, info, data, error = curl('--http1.1', base + ENTRY, cacert=False)
         run.check('t.verify', 'a client that does not trust the certificate authority does not get the content (the handshake is refused: no HTTP answer)', status == 0 and not data, '%s %s' % (info, error))
         # cleartext HTTP/1.1 on port 80 for a distribution without a certificate
