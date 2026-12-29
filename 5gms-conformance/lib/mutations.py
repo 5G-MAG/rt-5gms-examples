@@ -123,6 +123,35 @@ def multi_af_one_application_server(config, work: str) -> None:
     config.af_edit = edit
 
 
+def as_ignores_no_cache(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'), "        if rule['noCache']:\n            if maps:", "        if False:\n            if maps:")
+
+
+def as_last_caching_rule_applies(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'),
+           "        for rule in self.caching_rules:\n            pattern = rule['pattern']\n            if pattern.startswith('^'):\n                pattern = '^' + regex.escape(self.path_prefix[:-1]) + pattern[1:]\n            ret += f'{prefix}  location ~",
+           "        for rule in reversed(self.caching_rules):\n            pattern = rule['pattern']\n            if pattern.startswith('^'):\n                pattern = '^' + regex.escape(self.path_prefix[:-1]) + pattern[1:]\n            ret += f'{prefix}  location ~")
+
+
+def as_last_rewrite_rule_applies(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'openresty.py'),
+           "        for (regex, replace) in self.rewrite_rules:\n            ret += f'{prefix}  rewrite",
+           "        for (regex, replace) in reversed(self.rewrite_rules):\n            ret += f'{prefix}  rewrite")
+
+
+def as_signature_ignores_expiry(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "or tonumber(expiry) < ngx.time() then", "or tonumber(expiry) < 0 then")
+
+
+def as_signature_leaves_out_address(config, work: str) -> None:
+    config.as_dir = _copy(config.as_dir, work, 'as')
+    _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "    if sig.useIPAddress then\n        signed = signed", "    if false then\n        signed = signed")
+
+
 MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
@@ -172,6 +201,24 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('multi-provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
              ['purge'], ['p.exit', 'p.sum'], provider_purge_key, '03b-multiple-application-servers'),
+    Mutation('m4d-as-never-caches', 'Media AS',
+             'the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so nothing stays in the cache (copy of the Media AS)',
+             ['caching'], ['c.maxage.cached'], as_never_caches, '04-m4d-delivery-features'),
+    Mutation('m4d-as-ignores-no-cache', 'Media AS',
+             'the Media AS treats a caching configuration with noCache true as one without noCache: the resource is kept and no Cache-Control header marks it (copy of the Media AS, one condition replaced by False)',
+             ['caching'], ['c.first-match', 'c.nocache.signal'], as_ignores_no_cache, '04-m4d-delivery-features'),
+    Mutation('m4d-as-last-caching-rule-applies', 'Media AS',
+             'the caching configurations of a distribution configuration are tried from the last to the first, so the last match applies instead of the first (copy of the Media AS, the loop runs over the reversed list)',
+             ['caching'], ['c.first-match'], as_last_caching_rule_applies, '04-m4d-delivery-features'),
+    Mutation('m4d-as-last-rewrite-rule-applies', 'Media AS',
+             'the path rewrite rules are applied from the last to the first, so the last match applies instead of the first (copy of the Media AS, the loop runs over the reversed list)',
+             ['rewrite'], ['w.first'], as_last_rewrite_rule_applies, '04-m4d-delivery-features'),
+    Mutation('m4d-as-signature-ignores-expiry', 'Media AS',
+             'the Media AS no longer refuses a signed URL whose expiry has passed (copy of the Media AS, the comparison with the current time replaced by a comparison with 0)',
+             ['signing'], ['u.refused.expired'], as_signature_ignores_expiry, '04-m4d-delivery-features'),
+    Mutation('m4d-as-signature-leaves-out-address', 'Media AS',
+             'the Media AS leaves the client address out of the token calculation although useIPAddress is true (copy of the Media AS, one condition replaced by false)',
+             ['signing'], ['u.ip.valid', 'u.ip.missing'], as_signature_leaves_out_address, '04-m4d-delivery-features'),
 ]}
 
 

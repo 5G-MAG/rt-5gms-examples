@@ -8,6 +8,7 @@ Feature and standards tests that run **several real components together** and ch
 | `02-dynamic-policy` | Dynamic Policy and Background Data Transfer: Policy Templates at M1, Dynamic Policy Instances at M5, through the **real Open5GS PCF** (and its 5G core) with a simulated gNB and UE holding a PDU session; the negative cases (bad requests at M1 and M5, a PCF that refuses, a PCF that is down) | 13 |
 | `03a-metrics-consumption` | Consumption Reporting and Metrics Reporting: the configurations at M1, the Service Access Information that carries them, the reports at M5 (accepted, kept, and refused when not provisioned, wrong media type or malformed) | 7 |
 | `03b-multiple-application-servers` | Two Media ASs in the `maf.yaml` of one Media AF: the service is hosted on both, both serve M4, the purge total is the sum over the Media ASs (TS 26.512 clause 7.6.4.3), and when one Media AS is down at creation the Media AF answers with the status of the clause and leaves nothing behind | 5 |
+| `04-m4d-delivery-features` | The delivery features that the Provider configures at M1 and the Media AF gives the Media AS over M3, observed at M4d with `curl` and at the Origin: caching configurations (first match, noCache, maxAge, status code filters), request path rewrite, URL signing (token, expiry, client address), the transport on the default ports with a Server Certificate, and the refusal of configurations that the clauses forbid. Geo-fencing and CMCD are not tested (see the results) | 8 |
 
 Nothing in a chain is a stand-in. The tests start:
 
@@ -90,6 +91,12 @@ These are decisions of the tests, not requirements. Each is also marked in the r
 - **Background Data Transfer window (feature 2).** The Open5GS PCF takes its transfer policies from its configuration (a daily window). The tests write one window that contains the one occurrence of the Policy Template (and no other time), so that a window outside it is a time for which the PCF has no acceptable policy. The Provisioning Session carries an `aspId`, because the Media AF needs it for the Background Data Transfer request.
 - **bdtPolData.** Three audit rows (a0cc3b2f0dcc, c674b2a37f5d, 2b77a73d086f, the properties of the bdtPolData object in the create request to the PCF) carry the audit verdict inconsistent, and the Media AF does not send bdtPolData in a create. They are not claimed. The check `b.pcf.offer` reads the transfer policy that the PCF offers, and does not name them.
 - **Two Media ASs (feature 3b).** The nginx of the Media AS listens on every address, so the second Media AS gets its own M4 ports (8081 and 8444); the M3 port is the same, as the Media ASs are bound per loopback address (127.0.0.50 and 127.0.0.53, with a recorder in front of each at 127.0.0.52 and 127.0.0.54). The service is checked on every Media AS, not on the first one only.
+- **Default ports (feature 4).** TS 26.512 clause 6.0.2.2 puts the M4 service locations on the default ports of HTTP and HTTPS. The tests run in a private namespace in which the privileged port limit is lowered (`/proc/sys/net/ipv4/ip_unprivileged_port_start` is set to 0 inside the namespace only), so that the Media AS binds 80 and 443 and the service location base URLs carry no port.
+- **What the Origin says about caching (feature 4).** A URL that no caching configuration matches gets "the caching directives that were received from the upstream ingest source". The checks `c.up.nocache` and `c.up.cached` therefore depend on what the Origin of rt-media-origin sends: a manifest with `no-cache` and a segment with `public, max-age=31536000, immutable`. A different Origin needs different expectations; the checks read the Cache-Control of the Origin before they judge.
+- **Time-to-live signalled by the Media AS (feature 4).** The clause lets the Media AS signal the maxAge with Expires, max-age or s-maxage ("may"). The tests accept any of the three and read the value; a cached answer may carry the time left, so the check allows the signalled value to be the maxAge or a little less, never more. The time-to-live is relative to the ingest time, so a value that counts down is the expected form.
+- **HTTP version and TLS at M4 (feature 4).** HTTP/1.1 is required; HTTP/2 and HTTP/3 are "may". The test offers HTTP/2 and records the version that the Media AS chose (an observation, not a check). HTTP/3 is not tested. The TLS reference of clause 6.2.1.2 of TS 26.512 is void in the pinned version, so no TLS version is demanded at M4; the version negotiated is recorded as an observation.
+- **Rows with a push branch (feature 4).** Rows whose text has a push-based half (requestPathPattern and mappedPath of table 8.8.3.1-1, certificateId, the HTTP/1.1 endpoints at M2, M4 and M10) are exercised in pull mode only, because the push ingest belongs to uplink content publishing, which is not part of this work. They are not named in `rows.json`, so the results do not claim them.
+- **Per-distribution URL signatures (feature 4).** Step 5 asks the Media AS for the rule of the clause, that each distribution configuration enforces its own signature. It fails against the Media AS of the run; see the defect written in the results.
 - **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
 
 ## Known differences between an OpenAPI file and its own clause
@@ -128,6 +135,12 @@ A test that cannot fail proves nothing. `run.sh --mutations` makes one component
 | 3b | `multi-as-purge-keeps-entries` | each Media AS counts the matching entries on purge and does not delete the cache files (copy of the Media AS) |
 | 3b | `multi-as-never-caches` | the caching time-to-live is 0 s in the OpenResty configuration of each Media AS (copy of the Media AS) |
 | 3b | `multi-provider-purge-key` | the purge command sends the key `regex` instead of `pattern` (copy of the Provider) |
+| 4 | `m4d-as-never-caches` | the time-to-live of the caching configuration is 0 s in the OpenResty configuration (copy of the Media AS) |
+| 4 | `m4d-as-ignores-no-cache` | a caching configuration with noCache true is treated as one without it (copy of the Media AS, one condition replaced by False) |
+| 4 | `m4d-as-last-caching-rule-applies` | the caching configurations are tried from the last to the first (copy of the Media AS) |
+| 4 | `m4d-as-last-rewrite-rule-applies` | the path rewrite rules are applied from the last to the first (copy of the Media AS) |
+| 4 | `m4d-as-signature-ignores-expiry` | a signed URL whose expiry has passed is no longer refused (copy of the Media AS, Lua file) |
+| 4 | `m4d-as-signature-leaves-out-address` | the client address is left out of the token calculation although useIPAddress is true (copy of the Media AS, Lua file) |
 
 ## What the tests cannot prove here
 
@@ -145,6 +158,7 @@ lib/m1_cli.py               runs the unchanged m1-client and records its HTTP ex
 lib/observe.py              what the tests see: Provider commands, M3, M5, the management interface, the PCF, Origin log, M4 requests
 lib/openapi_check.py        validation of requests and responses against the pinned OpenAPI files
 lib/selftest.py             the checker is tested with right and wrong bodies
+lib/tls_fixture.py          a test certificate authority and the certificates it signs (features 4 and 5)
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows

@@ -1,0 +1,180 @@
+{
+ "c.first-match": [
+  "d0fcf7b1c3e4",
+  "06f192697f91",
+  "c4fd57984cb5",
+  "791ad5a8a58e",
+  "16708585a31f",
+  "c8eb6452f7fa",
+  "6e046ce18c01"
+ ],
+ "c.maxage.cached": [
+  "06f192697f91",
+  "c4fd57984cb5",
+  "aec9a68a0318",
+  "791ad5a8a58e",
+  "e2f143bc4943",
+  "6e046ce18c01"
+ ],
+ "c.maxage.signal": [
+  "c4fd57984cb5",
+  "aec9a68a0318",
+  "d23f84246189",
+  "be99b52614ba"
+ ],
+ "c.nocache.signal": [
+  "c4fd57984cb5",
+  "16708585a31f",
+  "c8eb6452f7fa"
+ ],
+ "c.overwrite": [
+  "06f192697f91",
+  "791ad5a8a58e",
+  "7f055ca5df31",
+  "e2f143bc4943",
+  "6e046ce18c01"
+ ],
+ "c.overwrite.signal": [
+  "d23f84246189",
+  "7f055ca5df31"
+ ],
+ "c.status.all": [
+  "17deae79cfc3",
+  "30118d27cbee"
+ ],
+ "c.status.listed": [
+  "17deae79cfc3",
+  "30118d27cbee"
+ ],
+ "c.status.nocache": [
+  "17deae79cfc3",
+  "30118d27cbee",
+  "16708585a31f"
+ ],
+ "c.ttl.stale": [
+  "cd0ebe82c942",
+  "25ee675d996d"
+ ],
+ "c.ttl.within": [
+  "aec9a68a0318",
+  "25ee675d996d",
+  "be99b52614ba"
+ ],
+ "c.up.cached": [
+  "9e77dff0da07"
+ ],
+ "c.up.nocache": [
+  "9e77dff0da07"
+ ],
+ "n.pass-bounds": [
+  "f41c4f81a6a9"
+ ],
+ "n.pass-long": [
+  "f41c4f81a6a9"
+ ],
+ "n.pass-short": [
+  "f41c4f81a6a9"
+ ],
+ "n.pattern-bad": [
+  "791ad5a8a58e"
+ ],
+ "n.rewrite-empty": [
+  "b3f9ddd64eb9"
+ ],
+ "n.status-empty": [
+  "17deae79cfc3",
+  "30118d27cbee"
+ ],
+ "p.ports": [
+  "9a39d6a4a10d"
+ ],
+ "t.h1.plain": [
+  "9a39d6a4a10d"
+ ],
+ "t.h1.tls": [
+  "9a39d6a4a10d"
+ ],
+ "u.ip.missing": [
+  "108225e304f7",
+  "96c14ef9bb57",
+  "84364f927fb0"
+ ],
+ "u.ip.other": [
+  "108225e304f7",
+  "96c14ef9bb57"
+ ],
+ "u.ip.unused": [
+  "108225e304f7"
+ ],
+ "u.ip.valid": [
+  "24d14214b895",
+  "108225e304f7",
+  "84364f927fb0",
+  "96c14ef9bb57",
+  "c2ecef10fd81"
+ ],
+ "u.ip.wrong": [
+  "108225e304f7",
+  "96c14ef9bb57"
+ ],
+ "u.refused.absent": [
+  "77bee4c17daa",
+  "780f9dab71e5"
+ ],
+ "u.refused.expired": [
+  "780f9dab71e5",
+  "21940561b621"
+ ],
+ "u.refused.expiry-absent": [
+  "780f9dab71e5",
+  "583c0eaa7ecf"
+ ],
+ "u.refused.expiry-malformed": [
+  "780f9dab71e5",
+  "21940561b621"
+ ],
+ "u.refused.expiry-tampered": [
+  "108225e304f7"
+ ],
+ "u.refused.other-url": [
+  "108225e304f7"
+ ],
+ "u.refused.token-absent": [
+  "77bee4c17daa"
+ ],
+ "u.refused.token-malformed": [
+  "77bee4c17daa"
+ ],
+ "u.refused.wrong-secret": [
+  "108225e304f7"
+ ],
+ "u.reuse": [
+  "888a22d5b177"
+ ],
+ "u.terminate": [
+  "77bee4c17daa",
+  "780f9dab71e5",
+  "108225e304f7"
+ ],
+ "u.valid": [
+  "888a22d5b177",
+  "24d14214b895",
+  "21940561b621",
+  "583c0eaa7ecf",
+  "c2ecef10fd81",
+  "6ac64cc3e535"
+ ],
+ "u.valid.error": [
+  "888a22d5b177"
+ ],
+ "v.own": [
+  "3274d08114c6",
+  "d09408cf062e"
+ ],
+ "w.first": [
+  "b3f9ddd64eb9"
+ ],
+ "w.m3": [
+  "b3f9ddd64eb9"
+ ]
+}
