@@ -366,6 +366,10 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
 ]}
 
 
+import mutations_e7  # noqa: E402  (features 13 to 15)
+MUTATIONS.update(mutations_e7.build(Mutation, _copy, _patch))
+
+
 import mutations_msh  # noqa: E402  (the mutations of the Media Session Handler, feature 9, are in their own file)
 mutations_msh.register(MUTATIONS, Mutation)
 
