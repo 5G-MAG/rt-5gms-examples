@@ -14,6 +14,7 @@ Feature and standards tests that run **several real components together** and ch
 | `07-bdt-volume-quota` | The quota of a Background Data Transfer window: two Policy Templates with different numbers of UEs and volumes per UE, the numbers read at the SBI of the **real Open5GS PCF**, and Dynamic Policy Instances at M5 admitted until the quota is used and forbidden (403) after that | 3 |
 | `08-notification-channel` | The MQTT notification channel with a **real Mosquitto broker** (TLS 1.3, a token as the password): the Media AF connects over TLS with its token, refuses a plain `mqtt://` URL and a broker whose certificate it cannot trust, nominates the broker in the Service Access Information and publishes a change of it as a NotificationMessage with the Payload Format Indicator UTF-8, read by an MQTT 5 client | 4 |
 | `09-session-handler-m5` | The client side of M5: the **real Media Session Handler** (the Kotlin library of rt-5gms-media-session-handler, run on the JVM by its own unit test class) against the real Media AF that the Provider has provisioned: Service Access Information retrieval and its conditional re-checks, the media delivery session, consumption reports and QoE metrics reports at the intervals, offset and duration of the configurations, a change, a removal and a new creation of the configuration at M1 while the session runs, the end of the session. A recorder in front of M5 shows what the Media Session Handler sent | 8 |
+| `10-network-assistance` | AF-based Network Assistance at M5 through the **real Open5GS PCF**: the Service Access Information that offers it, a Network Assistance Session created, retrieved, updated (PUT and PATCH) and destroyed, the AF application session context that the PCF holds after each, the bit rate recommendation, the delivery boost that is raised and withdrawn, a flow described by a domain name, and the refusals (400, 403, 404, 405, 415, 500); the held UE of the gNB test program records the QoS flow modification | 12 |
 
 Nothing in a chain is a stand-in. The tests start:
 
@@ -26,7 +27,7 @@ Nothing in a chain is a stand-in. The tests start:
 | Client at M4 | `curl` (and `openssl s_client` for TLS) | per request |
 | Client at M5 | `curl` with requests built from the pinned OpenAPI files (features 2 and 3a) | per request |
 | Client at M5 (feature 9 only) | the **Media Session Handler** of rt-5gms-media-session-handler (its controllers and the incoming message handler, with their own OkHttp and Retrofit clients), run on the JVM by Gradle as the unit test class `AfM5ConformanceTest` (inert unless `FIVEGMAG_AF_M5_URL` is set); a passive recorder (`lib/httptap.py`) in front of the M5 address of the Media AF | one Gradle run per feature run, about 2 minutes of build and 1 minute of scenario on an idle machine |
-| 5G core (feature 2 only) | NRF, SCP, UDR, UDM, AUSF, NSSF, BSF, **PCF**, SMF, UPF, AMF of Open5GS (the built tree of the Media AF, which also holds the daemons), MongoDB, and the `hold` test program of Open5GS (a gNB and a UE with one PDU session) | daemons, own configuration copy; ready in about 6 seconds |
+| 5G core (features 2 and 10) | NRF, SCP, UDR, UDM, AUSF, NSSF, BSF, **PCF**, SMF, UPF, AMF of Open5GS (the built tree of the Media AF, which also holds the daemons), MongoDB, and the `hold` test program of Open5GS (a gNB and a UE with one PDU session) | daemons, own configuration copy; ready in about 6 seconds |
 | MQTT broker (feature 8 only) | Eclipse Mosquitto 2.0 (a package that was unpacked without root rights, `MOSQUITTO_ROOT`), started by the test with a TLS 1.3 listener and a password file; three of them, a trusted one and two whose certificate the Media AF cannot trust | daemons, own configuration copy |
 | Client of the notification channel (feature 8 only) | paho-mqtt (MQTT 5, `MQTT_PYDEPS`), in the role of the Media Session Handler: it is a test tool and not a component under test; it reads each PUBLISH with its properties | in the process of the test |
 
@@ -144,6 +145,11 @@ These are decisions of the tests, not requirements. Each is also marked in the r
 - **A report in flight when the configuration is destroyed (feature 9).** The test class announces the point `remove` when the player has handed over the third report after the update, while the Media Session Handler may still be sending it, and the Provider then destroys the configuration at M1. A report that reaches the Media AF in that moment, or later and before the Media Session Handler has found the removal (its next check of the Service Access Information, at most max-age 2 s), is a legal race, not a defect. The checks judge such a report apart (`c.post.flight`): 200 with an empty body if it came first, otherwise 403 with a problem details body and not kept, as clause 5.3.6.2 of TS 26.510 requires when consumption reporting is not provisioned. The race does not occur in every run, and the Media AF's 403 in the other case is then a result in itself.
 - **One run per checkout of the Media Session Handler (feature 9).** The test result file of Gradle and the check that no Gradle process is left behind (step `end`) are per checkout: the check finds every Gradle process whose command line names `MSH_DIR`. Two runs at the same time against one checkout therefore disturb each other (the second run's build is reported as a leftover of the first). The mutation checks of the Media Session Handler build a scratch copy and are not affected; the mutation of the Media AF uses the checkout.
 - **The JVM in the namespace.** `run.sh` makes a user and network namespace in which the user is root; Gradle there looks for `/root/.gradle`. The Gradle run is therefore started in a nested user namespace that maps back to the ordinary user (`unshare -U --map-user=<uid>`), still in the network namespace of the run.
+- **Network Assistance offered, and the boost (feature 10).** The Media AF is started with `offerNetworkAssistance: true` and the section `networkAssistance.deliveryBoost` (`minDlBitRate: 1 Mbps`, `boostPeriod: 20`). The clauses leave the duration and the network QoS of a delivery boost to the Media Delivery System (clause 11.4.1.2 of TS 26.510, NOTE); the test checks that the PCF is asked for a higher maximum bit rate than the session had and not more than the Policy Template authorises, that the recommendation follows, and that the boost ends after the period that this Media AF is configured with. The value of the period is the one of the configuration, not of a clause.
+- **The UE of a flow described by a domain name (feature 10).** No clause says where the UE of such a flow comes from. The Media AF takes it from the header that `maf.ueAddressHeader` names (a trusted proxy fills it); the test sends `X-Forwarded-For` and records, as an observation, what the Media AF answers without it.
+- **Policy Template state at M5 (feature 10).** Clause 5.3.4.2 names a forbidden template (the UE not permitted in the charging specification) but does not say that a template must be READY. The answer to a session that cites a PENDING template is an observation, not a check.
+- **Bit rate recommendation (feature 10).** No clause says how the Media AF derives the value of a recommendation. The test checks what the clause bounds: the properties that shall and shall not be there, minimum not above maximum, the maximum not above the requested maximum and the template limit, and the effect of a boost and of an update.
+- **Throughput of the 5G System (feature 10).** The Open5GS PCF and the simulated gNB do not report a QoS change in the run, so the recommendation that follows a report of the 5G System (clause 5.9.2 of TS 26.501) is not tested.
 - **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
 
 ## Known differences between an OpenAPI file and its own clause
@@ -161,6 +167,9 @@ The OpenAPI files validate every body. Where an OpenAPI file of the pinned versi
 | `consumption-duration-minimum` | the Consumption Reporting file excludes 0 for `duration`; table 9.6.3.2-1 says not negative, and 0 for under one second |
 | `metrics-session-provisioing` | the Metrics Reporting file spells `provisioioningSessionId`; table 9.5.3.2-2 has `provisioningSessionId` |
 | `m5-report-status` | 200 with no body at M5; the files list 202 and 204 (registered by feature 3a when it is seen) |
+| `na-bitrate-desired-required` | the common data file requires `minimumDesiredBitRate` in `UnidirectionalBitRateSpecification`; table 7.3.3.5-1 says 0..1, and clause 5.3.4.4 says it shall not be in a bit rate recommendation (registered by feature 10) |
+| `na-boost-path` | the Network Assistance file and table 9.1-1 name the sub-resource `boost`; table 9.4.2-1 names `boost-request` (feature 10 sends to `boost-request` and validates against the file with `boost`) |
+| `na-recommendation-maximumbitrate` | clause 5.3.4.4 names `maximumBitRate` in `downlinkBitRates`; the type has `maximumRequestedBitRate` (feature 10 reads `maximumRequestedBitRate`; the row that names `maximumBitRate` is not claimed) |
 
 The audit verdict of one row of feature 3b (`e0b523a6cd77`, removal after a partial failure) says not applicable; it dates from before the multi Media AS code of the Media AF. The tests prove the row, and `.audit/` is not edited from here.
 
@@ -217,6 +226,10 @@ A test that cannot fail proves nothing. `run.sh --mutations` makes one component
 | 9 | `sh-metrics-before-the-offset` | the metrics reporting window is open from the start whatever the `reportingStartOffset` (copy of the Media Session Handler) |
 | 9 | `sh-keeps-reporting-when-removed` | consumption reporting is not stopped when the configuration is removed from the Service Access Information (copy of the Media Session Handler) |
 | 9 | `af-cannot-keep-session-handler-reports` | `dataCollectionDir` points to a directory that cannot be created (copy of `maf.yaml`) |
+| 10 | `na-not-offered` | the Media AF does not offer Network Assistance (`offerNetworkAssistance: false` in a copy of `maf.yaml`) |
+| 10 | `na-boost-minimum-too-high` | the minimum bit rate of a delivery boost is 10 Mbps, above what the Policy Template authorises (`minDlBitRate` in a copy of `maf.yaml`) |
+| 10 | `na-boost-never-ends` | the boost lasts 600 s instead of 20 s (`boostPeriod` in a copy of `maf.yaml`) |
+| 10 | `na-ue-header-not-read` | the Media AF reads the UE address from another header than the proxy fills (`ueAddressHeader` in a copy of `maf.yaml`) |
 
 The mutations of the compiled Media AF (features 6 and 8) are made without a rebuild: a small shared library is compiled in the scratch directory and put into `LD_PRELOAD` of the daemon, so that one library function does something else. The daemon is not edited. The mutations of feature 7 all make the numbers of the quota fail to reach the PCF; no mutation of the compiled Media AF changes its admission, so the checks `q.admit.*` and `q.exceeded.*` are not shown to fail by a mutation.
 
@@ -229,7 +242,7 @@ The list is in every results file under "What this test cannot prove here" (`NOT
 ```
 run.sh                      one command; makes the namespace
 lib/stack.py                starts and stops the components (Media AF, one or two Media ASs, Origin, recorders)
-lib/core5g.py               starts and stops the Open5GS core and the held UE (feature 2)
+lib/core5g.py               starts and stops the Open5GS core and the held UE (features 2 and 10)
 lib/run_chain.py            runs a feature in the namespace: the start hook of the feature, the steps, the report
 lib/m3tap.py                passive recorder of the M3 traffic (HTTP/2)
 lib/httptap.py              passive recorder of HTTP/1.1 traffic, with an optional Host to present to the server (M5, feature 9)
@@ -244,6 +257,7 @@ lib/broker.py               a real Mosquitto broker (TLS listener, password file
 lib/shim.py                 shared libraries that are preloaded into the Media AF for a mutation without a rebuild (features 6 and 8)
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutations_msh.py        the mutations of feature 9 (the Media Session Handler in a scratch copy)
+lib/mutations_f10.py        the mutation checks of feature 10 (and mutations_f11.py, mutations_f12.py for features 11 and 12), registered by lib/mutations.py
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows
 lib/report.py               the results table
