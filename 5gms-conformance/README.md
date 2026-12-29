@@ -15,6 +15,7 @@ Feature and standards tests that run **several real components together** and ch
 | `08-notification-channel` | The MQTT notification channel with a **real Mosquitto broker** (TLS 1.3, a token as the password): the Media AF connects over TLS with its token, refuses a plain `mqtt://` URL and a broker whose certificate it cannot trust, nominates the broker in the Service Access Information and publishes a change of it as a NotificationMessage with the Payload Format Indicator UTF-8, read by an MQTT 5 client | 4 |
 | `09-session-handler-m5` | The client side of M5: the **real Media Session Handler** (the Kotlin library of rt-5gms-media-session-handler, run on the JVM by its own unit test class) against the real Media AF that the Provider has provisioned: Service Access Information retrieval and its conditional re-checks, the media delivery session, consumption reports and QoE metrics reports at the intervals, offset and duration of the configurations, a change, a removal and a new creation of the configuration at M1 while the session runs, the end of the session. A recorder in front of M5 shows what the Media Session Handler sent | 8 |
 | `10-network-assistance` | AF-based Network Assistance at M5 through the **real Open5GS PCF**: the Service Access Information that offers it, a Network Assistance Session created, retrieved, updated (PUT and PATCH) and destroyed, the AF application session context that the PCF holds after each, the bit rate recommendation, the delivery boost that is raised and withdrawn, a flow described by a domain name, and the refusals (400, 403, 404, 405, 415, 500); the held UE of the gNB test program records the QoS flow modification | 12 |
+| `11-dynamic-policy-update` | The update of Dynamic Policy Instances at M5 (PUT, PATCH; the AF application session context at the real Open5GS PCF follows; an update that is refused, or that the PCF refuses, leaves the instance and the context as they were) and of Policy Templates at M1 (back to PENDING, not instantiable until the operator validates again, read-only properties, any state destroyed, a Background Data Transfer window the PCF accepts or refuses), the application session contexts of a template, and what the Media AF puts in the AF application session context (PDU Set QoS, expedited transfer, L4S, media type, flows) | 18 |
 
 Nothing in a chain is a stand-in. The tests start:
 
@@ -151,6 +152,10 @@ These are decisions of the tests, not requirements. Each is also marked in the r
 - **Bit rate recommendation (feature 10).** No clause says how the Media AF derives the value of a recommendation. The test checks what the clause bounds: the properties that shall and shall not be there, minimum not above maximum, the maximum not above the requested maximum and the template limit, and the effect of a boost and of an update.
 - **Throughput of the 5G System (feature 10).** The Open5GS PCF and the simulated gNB do not report a QoS change in the run, so the recommendation that follows a report of the 5G System (clause 5.9.2 of TS 26.501) is not tested.
 - **Time to answer.** No clause names a time. A slow answer (for example 10 seconds after the PCF went away) is written in the results as an observation and does not fail a check.
+- **Update of a Dynamic Policy Instance that the PCF refuses (feature 11).** The Open5GS PCF refuses an AF application session context update that names a QoS reference it does not have, so the test moves the instance to a READY Policy Template whose `qosReference` is `no-such-qos-reference`; the clause says 500 and the prior state.
+- **Several instances in one Provisioning Session (feature 11).** The Media AF keeps the media components of the instances of one Provisioning Session for one UE in one AF application session context at the PCF (one context per Provisioning Session, UE address and sponsor); the test reads the media components of that context and does not name the context identifier of the PCF as a requirement.
+- **The patch media type of an instance (feature 11).** TS 26.510 clause 5.3.3.4 names the PATCH method and no media type. The tests use `application/merge-patch+json` and record the answer to a JSON Patch document as an observation.
+- **A Policy Template that is updated while its instances are in force (feature 11).** Clause 5.2.7.5 says that the update makes the template temporarily unusable by ongoing media delivery sessions and names no change of the context at the PCF; the test shows that the template cannot be instantiated or used for an update of an instance until it is READY again, and records what the PCF holds as an observation.
 
 ## Known differences between an OpenAPI file and its own clause
 
@@ -230,6 +235,10 @@ A test that cannot fail proves nothing. `run.sh --mutations` makes one component
 | 10 | `na-boost-minimum-too-high` | the minimum bit rate of a delivery boost is 10 Mbps, above what the Policy Template authorises (`minDlBitRate` in a copy of `maf.yaml`) |
 | 10 | `na-boost-never-ends` | the boost lasts 600 s instead of 20 s (`boostPeriod` in a copy of `maf.yaml`) |
 | 10 | `na-ue-header-not-read` | the Media AF reads the UE address from another header than the proxy fills (`ueAddressHeader` in a copy of `maf.yaml`) |
+| 11 | `provider-policy-update-post` | the update command of the Provider sends POST instead of PUT (copy of the Provider) |
+| 11 | `af-update-validates-automatically` | the Media AF validates a Policy Template by itself (`policyTemplateValidation: automatic` in a copy of `maf.yaml`), so an updated template is READY again at once |
+| 11 | `pcf-window-ends-early` | the transfer window of the PCF ends 90 minutes earlier, so the PCF refuses the window of the updated BDT template (the PCF configuration of the run) |
+| 11 | `af-without-l4s-support` | the Media AF is told that the Application Servers do not support L4S (`mediaAsSupportsL4s: false` in a copy of `maf.yaml`) |
 
 The mutations of the compiled Media AF (features 6 and 8) are made without a rebuild: a small shared library is compiled in the scratch directory and put into `LD_PRELOAD` of the daemon, so that one library function does something else. The daemon is not edited. The mutations of feature 7 all make the numbers of the quota fail to reach the PCF; no mutation of the compiled Media AF changes its admission, so the checks `q.admit.*` and `q.exceeded.*` are not shown to fail by a mutation.
 
@@ -258,6 +267,7 @@ lib/shim.py                 shared libraries that are preloaded into the Media A
 lib/mutations.py            the mutation checks: one component made wrong in a scratch copy, a test has to fail
 lib/mutations_msh.py        the mutations of feature 9 (the Media Session Handler in a scratch copy)
 lib/mutations_f10.py        the mutation checks of feature 10 (and mutations_f11.py, mutations_f12.py for features 11 and 12), registered by lib/mutations.py
+lib/f11_support.py          helpers of feature 11: the contexts that the PCF holds and small readers of them
 lib/mutation_report.py      results/mutations.md
 lib/conformance.py          steps, checks, rows
 lib/report.py               the results table
