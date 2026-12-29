@@ -370,6 +370,17 @@ import mutations_msh  # noqa: E402  (the mutations of the Media Session Handler,
 mutations_msh.register(MUTATIONS, Mutation)
 
 
+import importlib  # noqa: E402
+
+for _module_name in ('mutations_f10', 'mutations_f11', 'mutations_f12'):
+    # the mutations of features 10 to 12 are each in their own file (lib/mutations_f<NN>.py defines register(registry, Mutation)); a feature that is not there is skipped
+    try:
+        importlib.import_module(_module_name).register(MUTATIONS, Mutation)
+    except ModuleNotFoundError as _err:
+        if _err.name != _module_name:
+            raise
+
+
 def names(feature: str) -> List[str]:
     """the mutations that belong to a feature (its directory name)"""
     return [m.name for m in MUTATIONS.values() if m.feature == feature]
