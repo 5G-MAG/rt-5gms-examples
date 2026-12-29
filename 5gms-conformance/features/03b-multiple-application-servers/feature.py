@@ -310,7 +310,15 @@ def build(run, world):
         new_id = created_at_first[0].path.rsplit('/', 1)[-1] if created_at_first else ''
         trace = [(c.method, m3_path(c), c.status) for c in calls_of('as1', mark['as1'])]
         run.check('o.removed', 'the configuration that the first Media AS had taken is removed from it again: the Media AS holds no Content Hosting Configuration', bool(new_id) and listed is not None and listed.status == 200 and new_id not in listed.json(), '%s; %s' % (trace, listed.text if listed else ''))
-        removal = [c for c in calls_of('as1', mark['as1']) if c.method == 'DELETE' and m3_path(c) == '/content-hosting-configurations/' + new_id]
+        # the recorder writes an exchange down after the Media AS has answered it: the removal can be gone from the enumeration a moment before the DELETE is on record
+        removal = []
+        record_deadline = time.time() + 15
+        while time.time() < record_deadline:
+            removal = [c for c in calls_of('as1', mark['as1']) if c.method == 'DELETE' and m3_path(c) == '/content-hosting-configurations/' + new_id]
+            if removal:
+                break
+            time.sleep(0.25)
+        trace = [(c.method, m3_path(c), c.status) for c in calls_of('as1', mark['as1'])]
         run.check('o.delete', 'the Media AF removed it with HTTP DELETE, answered 204 (No Content)', len(removal) == 1 and removal[0].status == 204, str(trace))
         again = cli('the Media AF goes on answering', 'provisioning', 'show', world.m1_address, other)
         run.check('o.alive', 'the Provisioning Session is intact and the Media AF goes on answering M1 requests', again.last.status == 200, again.last.describe())
