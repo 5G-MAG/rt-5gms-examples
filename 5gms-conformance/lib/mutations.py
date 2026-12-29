@@ -152,6 +152,26 @@ def as_signature_leaves_out_address(config, work: str) -> None:
     _patch(os.path.join(config.as_dir, 'src', 'rt_5gms_as', 'proxies', 'm4daccess.lua'), "    if sig.useIPAddress then\n        signed = signed", "    if false then\n        signed = signed")
 
 
+def _af_text(old: str, new: str, label: str) -> Callable:
+    """a mutation of the configuration copy of the Media AF: the first occurrence of `old` is replaced by `new`"""
+    def prepare(config, work: str) -> None:
+        def edit(text: str) -> str:
+            if old not in text:
+                raise RuntimeError('the mutation does not apply any more: %s is not in maf.yaml' % label)
+            return text.replace(old, new, 1)
+        config.af_edit = edit
+    return prepare
+
+
+def af_without_tls_at_m1(config, work: str) -> None:
+    def edit(text: str) -> str:
+        shortened = re.sub(r'(\n      - addr: 127\.0\.0\.23\n        port: \d+\n)        tls:\n          key: [^\n]*\n          pem: [^\n]*\n', r'\1', text, count=1)
+        if shortened == text:
+            raise RuntimeError('the mutation does not apply any more: the tls section of m1 is not in maf.yaml')
+        return shortened
+    config.af_edit = edit
+
+
 MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('provider-purge-key', 'Media Application Provider',
              'the purge command sends the key regex instead of the key pattern in its application/x-www-form-urlencoded body (copy of the Provider, one word changed)',
@@ -219,6 +239,21 @@ MUTATIONS: Dict[str, Mutation] = {m.name: m for m in [
     Mutation('m4d-as-signature-leaves-out-address', 'Media AS',
              'the Media AS leaves the client address out of the token calculation although useIPAddress is true (copy of the Media AS, one condition replaced by false)',
              ['signing'], ['u.ip.valid', 'u.ip.missing'], as_signature_leaves_out_address, '04-m4d-delivery-features'),
+    Mutation('af-m5-not-enforced', 'Media AF',
+             'the Media AF checks the access token at M1 only (enforce: [m1] instead of [m1, m5, m3d] in the authorization section of a copy of maf.yaml), so M5 and M3d answer a request without a token',
+             ['m5'], ['m5.none', 'm3d.none'], _af_text('enforce: [m1, m5, m3d]', 'enforce: [m1]', 'the enforce list'), '05-af-transport-security'),
+    Mutation('af-m1-not-enforced', 'Media AF',
+             'the Media AF checks the access token at M5 and M3d only (enforce: [m5, m3d] in a copy of maf.yaml), so M1 answers a request without a token',
+             ['token'], ['o.m1.none', 'o.m1.garbage'], _af_text('enforce: [m1, m5, m3d]', 'enforce: [m5, m3d]', 'the enforce list'), '05-af-transport-security'),
+    Mutation('af-token-lifetime-long', 'Media AF',
+             'the access tokens of the Media AF live 3600 s instead of 8 s (tokenLifetime in a copy of maf.yaml), so a token is still accepted after the lifetime that the test waits for',
+             ['expiry'], ['e.lifetime', 'e.m1'], _af_text('tokenLifetime: 8', 'tokenLifetime: 3600', 'tokenLifetime'), '05-af-transport-security'),
+    Mutation('af-reader-all-scopes', 'Media AF',
+             'the client that has only the retrieve scope is given every scope (scopes: ["*"] in a copy of maf.yaml), so a token of that client opens operations that its scope does not cover',
+             ['token'], ['o.m1.scope', 'o.m1.method.delete'], _af_text('scopes: [provisioning-session_retrieve]', 'scopes: ["*"]', 'the scopes of the reader'), '05-af-transport-security'),
+    Mutation('af-without-tls-at-m1', 'Media AF',
+             'the Media AF has no tls section at its M1 address (removed from a copy of maf.yaml), so M1 does not answer a TLS handshake',
+             ['tls'], ['t.m1.tls13'], af_without_tls_at_m1, '05-af-transport-security'),
 ]}
 
 

@@ -114,6 +114,7 @@ class World(object):
         self.m1_base = 'http://%s:%d%s' % (stack.AF_M1, stack.AF_PORT, M1_ROOT)
         self.m1_address = '%s:%d' % (stack.AF_M1, stack.AF_PORT)
         self.spec_issues: Dict[str, str] = {}
+        self.curl_version = ''          # the protocol of the status line of the last answer that curl() got (HTTP/1.1, HTTP/2)
         self.warm_session = ''          # the Provisioning Session that warm_m3 purges (set by the feature)
 
     # -- the Provider ---------------------------------------------------------------------------------------------------------------------
@@ -130,9 +131,9 @@ class World(object):
         self.all_exchanges.extend(found)
         return found
 
-    def m1_cli(self, label: str, *arguments: str, timeout: int = 90) -> CliResult:
+    def m1_cli(self, label: str, *arguments: str, timeout: int = 90, env: Optional[Dict[str, str]] = None) -> CliResult:
         """run `m1-client <arguments>` of the Provider; the address of the Media AF is put in front of the arguments that take one"""
-        env = dict(os.environ)
+        env = dict(os.environ, **(env or {}))
         provider = self.config.provider_dir
         env['PYTHONPATH'] = os.pathsep.join([os.path.join(provider, 'src'), os.path.join(provider, 'lib')] + ([self.config.pydeps] if self.config.pydeps else []))
         env['E2E_EXCHANGES'] = self.exchange_log
@@ -275,12 +276,14 @@ class World(object):
         self.all_exchanges.append(exchange)
         return exchange
 
-    def curl(self, label: str, method: str, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None, actor: str = 'm5') -> Exchange:
-        """the client at M5 as plain curl: one request to the URL it is given (the Media Session Handler is not run, see the feature), recorded as an exchange"""
+    def curl(self, label: str, method: str, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None, actor: str = 'm5',
+             extra: Optional[List[str]] = None, protocol: str = '--http1.1') -> Exchange:
+        """the client at M5 as plain curl: one request to the URL it is given (the Media Session Handler is not run, see the feature), recorded as an exchange.
+        extra: further arguments of curl (for example --cacert), protocol: the HTTP version to ask for (--http1.1 or --http2); the version of the answer is in self.curl_version"""
         head = os.path.join(self.work, 'curl.head')
         data_file = os.path.join(self.work, 'curl.body')
         sent = os.path.join(self.work, 'curl.sent')
-        command = ['curl', '-sS', '--http1.1', '-m', '30', '-X', method, '-D', head, '-o', data_file]
+        command = ['curl', '-sS', protocol, '-m', '30', '-X', method, '-D', head, '-o', data_file] + list(extra or [])
         for key, value in (headers or {}).items():
             command += ['-H', '%s: %s' % (key, value)]
         if body is not None:
@@ -301,6 +304,7 @@ class World(object):
             self.all_exchanges.append(exchange)
             return exchange
         last = blocks[-1].split('\n')
+        self.curl_version = last[0].split()[0] if last[0].split() else ''
         fields = {}
         for line in last[1:]:
             if ':' in line:
