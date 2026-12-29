@@ -25,12 +25,12 @@ NOT_PROVEN = [
     'namespace has no client location. The Media AS of this build decides from a table of address ranges that the operator supplies, which is an implementation choice that no sentence demands.',
     'CMCD at M4d: no sentence of the pinned clauses makes the Media AS act on a CMCD key; clause 10.5.1 of TS 26.512 puts the requirements on the Media Player, and clause 4.5.9 lets the Media AS report CMCD information to the Media AF at M3d, '
     'which is a data collection function (R4/DCAF excluded) that this lane does not run; nothing at M4d is observable without it.',
-    'HTTP/3 at M4d (clause 6.2.1.2 of TS 26.512: "should expose HTTP/3 endpoints"): curl of this machine has no QUIC and the clause says "should"; the HTTP/1.1 endpoint (shall) and the negotiation of HTTP/2 (may) are exercised.',
-    'The maxAge compensation for clock skew between origin and Media AS ("shall compensate for any synchronization skew", clause 7.6.4.2 of TS 26.512) needs an origin whose clock is wrong; the Origin and the Media AS share the clock of this machine.',
+    'HTTP/3 at M4d is optional in clause 6.2.1.2 of TS 26.512 (implementations may additionally expose HTTP/2 or HTTP/3 endpoints); curl of this machine has no QUIC; the HTTP/1.1 endpoint (shall) and the negotiation of HTTP/2 (may) are exercised.',
+    'The compensation for clock skew between origin and Media AS (clause 7.6.4.2 of TS 26.512 says that the 5GMSd AS shall compensate for any synchronization skew between the origin and its own clock) needs an origin whose clock is wrong; the Origin and the Media AS share the clock of this machine.',
     'The heuristics of intermediate caches and downstream clients (what a Media Player does with the Cache-Control header that the Media AS signals) are not exercised: curl does not cache.',
     'Domain name aliases and CORS (domainNameAlias), Content Preparation Templates, edge resources, multiple service locations, push ingest and low-latency ingest are outside this feature.',
     'The canonical domain names are connected to the address of the Media AS by the client (curl --connect-to); the DNS service of the 5G System is not in the chain.',
-    'M1 and M3 run over plain HTTP; the requests that the Media AF sends to the Media AS over M3 are read from a passive recorder in front of the M3 port of the Media AS. Uplink, data collection, CMMF, RTC and eMBMS are outside this feature.',
+    'M1 runs over plain HTTP here (feature 5 runs M1, M5 and M3d with TLS); the requests that the Media AF sends to the Media AS over M3 are read from a passive recorder in front of the M3 port of the Media AS. Uplink, data collection, CMMF, RTC and eMBMS are outside this feature.',
 ]
 
 ORG = 'org.example.m4d'
@@ -445,9 +445,10 @@ def build(run, world):
         run.check('v.own', 'every request is validated against the URL signature of its own distribution configuration: the signature of the distribution is accepted and that of the sibling is refused with 403 (60 pairs of requests)',
                   not wrong, '%d of 60 pairs wrong, for example %s' % (len(wrong), wrong[:3]))
         if wrong:
-            run.defect('as-shared-access-rules', 'TS 26.510 V19.2.0 table 8.8.3.1-1 (urlSignature: "Defines the URL signing scheme to be enforced by the Media AS at the reference point M4 service location"; passphrase: "the shared secret ... for this DistributionConfiguration") '
-                       'and TS 26.512 V19.3.0 clause 7.6.4.5',
-                       'The Media AS decodes the access rules of a service location (URL signature, geofence, CORS aliases) once per worker process under the identifier "<provisioning session>:<path prefix>" (m4daccess.cfg in src/rt_5gms_as/proxies/m4daccess.lua). '
+            run.defect('as-shared-access-rules', 'TS 26.510 V19.2.0 table 8.8.3.1-1: "When present, only correctly signed and valid URLs are permitted to access the content resources within the scope of the enclosing distribution configuration."; '
+                       'TS 26.510 V19.2.0 table 8.8.3.1-1: "A string of between 6 and 50 characters to be used as the shared secret between the Media Application Provider and the Media AS for this DistributionConfiguration."; '
+                       'TS 26.512 V19.3.0 clause 7.6.4.5: "If the two values differ, the 5GMSd AS shall respond with a 403 (Forbidden) error response message and terminate further processing of the M4d request."',
+                       'The Media AS decodes the access rules of a service location (URL signature, geofence, CORS aliases) once per worker process under an identifier made of the provisioning session token and the path prefix (m4daccess.cfg in src/rt_5gms_as/proxies/m4daccess.lua). '
                        'The Media AF gives every distribution configuration of one Content Hosting Configuration the same path prefix, so the rules of the first location that a worker evaluates apply to its siblings in that worker: %d of 60 pairs of requests were answered '
                        'against the signature of the sibling distribution, for example %s.' % (len(wrong), wrong[:3]))
 
