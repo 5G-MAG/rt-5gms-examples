@@ -46,11 +46,11 @@ def register(table: Dict, mutation_class) -> None:
         table[name] = mutation_class(name, component, how, steps, expect, prepare, FEATURE)
 
     add('sh-consumption-interval-doubled', 'Media Session Handler',
-        'the interval timer of consumption reporting counts twice the reportingInterval of the configuration (copy of the Media Session Handler, `times(1000)` changed to `times(2000)` in ConsumptionReportingController)',
+        'the interval timer of consumption reporting counts twice the reportingInterval of the configuration (copy of the Media Session Handler, `* 1000L` changed to `* 2000L` in ConsumptionReportingController)',
         ['consumption'], ['c.interval', 'c.reset'],
         _source_edit('sh-consumption-interval-doubled', os.path.join('controller', 'ConsumptionReportingController.kt'),
-                     '(clientConsumptionReportingConfiguration.reportingInterval ?: return).times(1000).toLong()',
-                     '(clientConsumptionReportingConfiguration.reportingInterval ?: return).times(2000).toLong()'))
+                     '(clientConsumptionReportingConfiguration.reportingInterval ?: return).toLong() * 1000L',
+                     '(clientConsumptionReportingConfiguration.reportingInterval ?: return).toLong() * 2000L'))
     add('sh-reports-to-the-m5-address', 'Media Session Handler',
         'consumption reports go to the address of M5 that the application gave and not to the address in the serverAddresses of the Service Access Information (copy of the Media Session Handler, the base URL of the consumption reporting client replaced in ConsumptionReportingController)',
         ['consumption'], ['c.post.where'],
