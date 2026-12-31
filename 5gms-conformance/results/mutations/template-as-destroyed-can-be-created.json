@@ -1,0 +1,42 @@
+{
+ "name": "template-as-destroyed-can-be-created",
+ "feature": "15-content-preparation-templates",
+ "component": "Media AS",
+ "how": "the Media AS no longer remembers that a template was destroyed, so the identifier is created again (copy of the Media AS, the answer 410 of the creation removed)",
+ "steps": [
+  "destroy"
+ ],
+ "expected checks": [
+  "x.gone.post"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "destroy",
+   "key": "x.gone.post",
+   "label": "a Content Preparation Template resource previously existed at the request URL and was destroyed: the Media AS answers 410 (Gone) with a ProblemDetails body, and the identifier is not created again",
+   "detail": "POST /3gpp-mas-configuration/v1/content-preparation-templates/16a28754-04b9-41f2-af16-2b8c683a0926 -> 201 "
+  },
+  {
+   "step": "destroy",
+   "key": "x.gone.put",
+   "label": "the replacement of a template that was destroyed is answered 410 (Gone) with a ProblemDetails body",
+   "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/16a28754-04b9-41f2-af16-2b8c683a0926 -> 204 "
+  },
+  {
+   "step": "destroy",
+   "key": "x.gone.list",
+   "label": "the refused creation left nothing behind: the destroyed identifier is still not in the collection",
+   "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates -> 200 [\"16a28754-04b9-41f2-af16-2b8c683a0926\"]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "hosting": "pass",
+  "serve": "pass",
+  "update": "pass",
+  "references": "pass",
+  "destroy": "fail"
+ },
+ "run": "2026-12-31 02:25:45 CET"
+}

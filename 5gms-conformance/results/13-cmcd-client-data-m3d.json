@@ -1,0 +1,1334 @@
+{
+ "title": "Feature 13: CMCD client data of M4d requests reported to the Media AF over M3d (Provider, Media AF, Media AS, Origin, client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provision",
+   "title": "The Provider provisions a Content Hosting Configuration (pull ingest from the Origin) and Metrics Reporting Configurations of the CMCD schemes; the Media AF configures the Media AS over M3",
+   "clauses": "5.2.2, 5.2.8, 5.2.11 and 8.11.3.1 of TS 26.510; 4.5.4 and 7.8.1 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 4.7,
+   "rows": [],
+   "checks": [
+    {
+     "key": "p.session",
+     "label": "the Provider creates a Provisioning Session tagged with an external service identifier",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.chc",
+     "label": "the Provider creates the Content Hosting Configuration (201)",
+     "ok": true,
+     "detail": "expected (0, 201), got (0, 201)",
+     "rows": []
+    },
+    {
+     "key": "p.metrics",
+     "label": "the Provider creates one Metrics Reporting Configuration for each of the CMCD schemes of the table of schemes (session, object, request, status): 201 each (7)",
+     "ok": true,
+     "detail": "{'periodic': '1733a21c-04b3-41f2-9583-f91900fcac84', 'object-all': '1771d636-04b3-41f2-9583-f91900fcac84', 'object-window': '17b54772-04b3-41f2-9583-f91900fcac84', 'request-once': '17fcd826-04b3-41f2-9583-f91900fcac84', 'status-all': '18407194-04b3-41f2-9583-f91900fcac84', 'status-never': '18876f90-04b3-41f2-9583-f91900fcac84', 'segments': '18ca1016-04b3-41f2-9583-f91900fcac84'}",
+     "rows": []
+    },
+    {
+     "key": "p.qm10",
+     "label": "the Provider also provisions a Metrics Reporting Configuration of the 3GPP DASH scheme in the same Provisioning Session (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.openapi",
+     "label": "provisioning: every request and response body conforms to the pinned OpenAPI files (10 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "sai",
+   "title": "The Media AS reads the Service Access Information of the Media AF at M3d, finds the CMCD configurations in it and polls it again with a conditional request",
+   "clauses": "4.5.6 and 4.5.9 of TS 26.512; 5.3.2.3 and 5.3.5.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 7.0,
+   "rows": [
+    "886ac48292d4",
+    "f05be60186d3",
+    "f8787f1e7b57",
+    "fbbb35cc944f"
+   ],
+   "checks": [
+    {
+     "key": "s.get",
+     "label": "the Media AS asks the Media AF for the Service Access Information of the external service identifier of the Content Hosting Configuration with GET, and the Media AF answers 200 (OK)",
+     "ok": true,
+     "detail": "[('/3gpp-maf-session-handling/v1/service-access-information/org.example.cmcd', 200), ('/3gpp-maf-session-handling/v1/service-access-information/org.example.cmcd', 200)]",
+     "rows": [
+      "886ac48292d4"
+     ]
+    },
+    {
+     "key": "s.found",
+     "label": "the Service Access Information that the Media AS reads holds the client metrics reporting configurations that the Provider provisioned (all 7 of the CMCD schemes)",
+     "ok": true,
+     "detail": "waited for the identifiers ['1733a21c-04b3-41f2-9583-f91900fcac84', '1771d636-04b3-41f2-9583-f91900fcac84', '17b54772-04b3-41f2-9583-f91900fcac84', '17fcd826-04b3-41f2-9583-f91900fcac84', '18407194-04b3-41f2-9583-f91900fcac84', '18876f90-04b3-41f2-9583-f91900fcac84', '18ca1016-04b3-41f2-9583-f91900fcac84']",
+     "rows": [
+      "f05be60186d3",
+      "f8787f1e7b57"
+     ]
+    },
+    {
+     "key": "s.content",
+     "label": "the Service Access Information of M3d identifies the Provisioning Session and its type, has locationReporting false and the streaming access, and nothing of the other features",
+     "ok": true,
+     "detail": "['clientMetricsReportingConfigurations', 'locationReporting', 'provisioningSessionId', 'provisioningSessionType', 'streamingAccess']",
+     "rows": []
+    },
+    {
+     "key": "s.cmcd-only",
+     "label": "the client metrics reporting configurations of M3d are those of the CMCD schemes of the table of schemes only: the configuration of the 3GPP DASH scheme is not among them",
+     "ok": true,
+     "detail": "{'18876f90-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:status', '18407194-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:status', '1771d636-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:object', '17b54772-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:object', '1733a21c-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:session', '17fcd826-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:request', '18ca1016-04b3-41f2-9583-f91900fcac84': 'urn:3gpp:5gms:metrics:common-media-client-data:session'}",
+     "rows": []
+    },
+    {
+     "key": "s.configs",
+     "label": "each configuration reaches the Media AS as it was provisioned (scheme, sampling period, sample percentage, reporting interval, start offset, duration, metrics, URL filters) with the address of the Media AF to report to",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    },
+    {
+     "key": "s.cond",
+     "label": "the Media AS polls the Service Access Information again during its media delivery sessions with a conditional request (If-None-Match with the entity tag of the last answer) and the Media AF answers 304 (Not Modified) while nothing changed",
+     "ok": true,
+     "detail": "[(200, ''), (200, '\"380f92fce2b'), (304, '\"caa57ad2459')]",
+     "rows": [
+      "fbbb35cc944f"
+     ]
+    },
+    {
+     "key": "s.openapi",
+     "label": "Service Access Information at M3d: every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "report",
+   "title": "Clients request the manifest and segments at M4d with CMCD information; the Media AS reports it to the Media AF at M3d as the configurations ask (classes, keys, sampling, window, interval, end of the session)",
+   "clauses": "10.5.1, 11.4.3.3 of TS 26.512; 5.3.5.1, 5.3.5.2, 9.5.3.2 and 8.11.3.1 of TS 26.510; 4.5.9 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 30.5,
+   "rows": [
+    "304ea9b7c7f4",
+    "af43401e6909",
+    "67e99efbe569",
+    "ebe6a0e51051",
+    "e76225f3ade5",
+    "23392a79d2c9",
+    "ca741d3718a1",
+    "438ed1be1f2a",
+    "da2d3afd0b63",
+    "45399da036fc",
+    "99dbca7ae586",
+    "7f7fee61d1cf",
+    "a098d47d0549",
+    "e59eaa71dfa8",
+    "641dba06b978",
+    "49a6d841761b",
+    "280c20330665",
+    "fd26878667ea",
+    "2b4d5f130bc4",
+    "3eb237821376",
+    "57980e7f54f8",
+    "0b7e433337db",
+    "c688987c5b97",
+    "bf2aef95a827",
+    "e972a4923a53",
+    "0a48a0fba06b",
+    "886ac48292d4",
+    "12f0565ae1d5",
+    "2f56b58d1d6c",
+    "4c8ed66a3b0f",
+    "df3224c5aa64",
+    "5ba41dffc915",
+    "631b306746a5",
+    "ecb56c939a14",
+    "1c433cc86ef1",
+    "de81a43cfd63",
+    "f4a4dcd6b8a3",
+    "216fa7950f78",
+    "eec6fe2e1fb0",
+    "71bfc30fc293",
+    "dfa7f8188839",
+    "c44792a69333",
+    "174e0d4ac8a2",
+    "a94d0aed517a",
+    "da0f16456fbe",
+    "9326d2fd8912",
+    "94326185e0cf",
+    "31fe8b54a7f9",
+    "5bcb0d3f8fb6",
+    "8cdfe5539c69",
+    "930e33acbee3",
+    "0fe8b81a8b0e",
+    "09038f468274",
+    "724b0316a465",
+    "3188e844e076",
+    "cb2b2b3bd9b5",
+    "18f22eb2332a",
+    "14784eab4e7c",
+    "9cffa38b6cb6",
+    "26f0950f7dc0",
+    "c4010581f81c",
+    "e89485f51dbe"
+   ],
+   "checks": [
+    {
+     "key": "t.m4",
+     "label": "the Media AS delivers the requested media at M4d whatever CMCD information the request carries (query argument, request headers, none, no session identifier): 200 and the bytes of the Origin",
+     "ok": true,
+     "detail": "[('A1', 200), ('B1', 200), ('A2', 200), ('A3', 200), ('C1', 200), ('N1', 200), ('B2', 200), ('A4', 200)]",
+     "rows": [
+      "304ea9b7c7f4"
+     ]
+    },
+    {
+     "key": "t.pull",
+     "label": "the requested data that the Media AS does not have is requested from the Application Provider at M2d: the Origin saw the requests",
+     "ok": true,
+     "detail": "['/chan/manifest.mpd', '/chan/manifest.mpd', '/chan/chunk-stream0-00001.m4s', '/chan/manifest.mpd', '/chan/manifest.mpd', '/chan/manifest.mpd']",
+     "rows": [
+      "af43401e6909"
+     ]
+    },
+    {
+     "key": "t.origin-clean",
+     "label": "CMCD information conveyed to the Media AS at M4d is not included in the requests to the Application Provider at M2d: none of the requests that the Origin saw has the query argument or a request header of CMCD",
+     "ok": true,
+     "detail": "[]",
+     "rows": [
+      "67e99efbe569"
+     ]
+    },
+    {
+     "key": "r.sent",
+     "label": "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme",
+     "ok": true,
+     "detail": "reported ['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all'], expected ['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all']",
+     "rows": [
+      "ebe6a0e51051",
+      "e76225f3ade5",
+      "23392a79d2c9",
+      "ca741d3718a1",
+      "438ed1be1f2a",
+      "da2d3afd0b63",
+      "45399da036fc",
+      "99dbca7ae586"
+     ]
+    },
+    {
+     "key": "r.never",
+     "label": "a configuration whose sample percentage is 0 is never activated: no report for it, whatever the clients send",
+     "ok": true,
+     "detail": "['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all']",
+     "rows": []
+    },
+    {
+     "key": "r.session-split",
+     "label": "the sessions array of a report conveys one media delivery session each: each configuration is reported for the media delivery sessions that had samples for it and for no other",
+     "ok": true,
+     "detail": "[('object-all', '71863482'), ('object-all', '96fe91d4'), ('object-window', '71863482'), ('object-window', '96fe91d4'), ('periodic', '71863482'), ('periodic', '96fe91d4'), ('request-once', '71863482'), ('request-once', '96fe91d4'), ('segments', '71863482'), ('status-all', '71863482'), ('status-all', '96fe91d4')]",
+     "rows": []
+    },
+    {
+     "key": "r.type",
+     "label": "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST",
+     "ok": true,
+     "detail": "{'application/3gpp-media-delivery-metrics-report+json;version=Rel19'}",
+     "rows": [
+      "7f7fee61d1cf",
+      "a098d47d0549",
+      "e59eaa71dfa8",
+      "641dba06b978",
+      "49a6d841761b"
+     ]
+    },
+    {
+     "key": "r.url",
+     "label": "the report is addressed to a server address of the client metrics reporting configuration, below which it cites the Provisioning Session and the Metrics Reporting Configuration (provisioning-sessions/{id}/metrics-reporting/{id})",
+     "ok": true,
+     "detail": "['/3gpp-maf-session-handling/v1/provisioning-sessions/1684096a-04b3-41f2-9583-f91900fcac84/metrics-reporting/17fcd826-04b3-41f2-9583-f91900fcac84', '/3gpp-maf-session-handling/v1/provisioning-sessions/1684096a-04b3-41f2-9583-f91900fcac84/metrics-reporting/17fcd826-04b3-41f2-9583-f91900fcac84', '/3gpp-maf-session-handling/v1/provisioning-sessions/1684096a-04b3-41f2-9583-f91900fcac84/metrics-reporting/1733a21c-04b3-41f2-9583-f91900fcac84'] ['http://127.0.0.57:17784/3gpp-maf-session-handling/v1/']",
+     "rows": [
+      "280c20330665"
+     ]
+    },
+    {
+     "key": "r.answer",
+     "label": "the Media AF acknowledges each report with 200 (OK) and an empty body (or 202)",
+     "ok": true,
+     "detail": "[200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200]",
+     "rows": []
+    },
+    {
+     "key": "r.envelope",
+     "label": "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples",
+     "ok": true,
+     "detail": "[('request-once', ['reportTimestamp', 'sessions']), ('request-once', ['reportTimestamp', 'sessions']), ('periodic', ['reportTimestamp', 'sessions'])]",
+     "rows": [
+      "fd26878667ea",
+      "2b4d5f130bc4",
+      "3eb237821376",
+      "57980e7f54f8",
+      "0b7e433337db",
+      "c688987c5b97"
+     ]
+    },
+    {
+     "key": "r.content-id",
+     "label": "the content identifier of the session is the CMCD key cid of its requests (content-A and content-B), populated in contentId of the session object",
+     "ok": true,
+     "detail": "['content-A', 'content-B', 'content-A', 'content-B']",
+     "rows": [
+      "bf2aef95a827",
+      "e972a4923a53"
+     ]
+    },
+    {
+     "key": "r.no-empty",
+     "label": "no report is submitted without a sample: the array of samples of every session is not empty",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "0a48a0fba06b"
+     ]
+    },
+    {
+     "key": "r.samples",
+     "label": "a configuration is reported with the requests that it asks for, each once: all requests of a session for a configuration without window, filter and single report; those that the offset, the duration, the single report and the URL filter select for the others",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "886ac48292d4"
+     ]
+    },
+    {
+     "key": "r.sample-time",
+     "label": "the sampleTimestamp of a sample is the date-time at which the request was sampled: between the request of the client and the end of its answer",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "12f0565ae1d5"
+     ]
+    },
+    {
+     "key": "r.sample-url",
+     "label": "the mediaStreamingClientData of a sample has the absolute URL of the request at M4d, without the CMCD query argument",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "2f56b58d1d6c"
+     ]
+    },
+    {
+     "key": "r.sample-data",
+     "label": "every sample has mediaStreamingClientData with at least one of cmcdSessionInfo, cmcdObjectInfo, cmcdRequestInfo and cmcdStatusInfo",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "4c8ed66a3b0f",
+      "df3224c5aa64",
+      "2f56b58d1d6c"
+     ]
+    },
+    {
+     "key": "r.classes",
+     "label": "a report carries the class of CMCD information that its configuration names and no other: session, object, request and status information in their own reports",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "5ba41dffc915"
+     ]
+    },
+    {
+     "key": "r.class.session",
+     "label": "the CMCD session information is reported as cmcdSessionInfo",
+     "ok": true,
+     "detail": "samples: 7",
+     "rows": [
+      "631b306746a5"
+     ]
+    },
+    {
+     "key": "r.class.object",
+     "label": "the CMCD object information is reported as cmcdObjectInfo",
+     "ok": true,
+     "detail": "samples: 8",
+     "rows": [
+      "ecb56c939a14"
+     ]
+    },
+    {
+     "key": "r.class.request",
+     "label": "the CMCD request information is reported as cmcdRequestInfo",
+     "ok": true,
+     "detail": "samples: 2",
+     "rows": [
+      "1c433cc86ef1"
+     ]
+    },
+    {
+     "key": "r.class.status",
+     "label": "the CMCD status information is reported as cmcdStatusInfo",
+     "ok": true,
+     "detail": "samples: 6",
+     "rows": [
+      "de81a43cfd63"
+     ]
+    },
+    {
+     "key": "k.v",
+     "label": "the CMCD key v (class session, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "f4a4dcd6b8a3"
+     ]
+    },
+    {
+     "key": "k.sid",
+     "label": "the CMCD key sid (class session, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "216fa7950f78"
+     ]
+    },
+    {
+     "key": "k.cid",
+     "label": "the CMCD key cid (class session, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "eec6fe2e1fb0"
+     ]
+    },
+    {
+     "key": "k.st",
+     "label": "the CMCD key st (class session, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "71bfc30fc293"
+     ]
+    },
+    {
+     "key": "k.sf",
+     "label": "the CMCD key sf (class session, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "dfa7f8188839"
+     ]
+    },
+    {
+     "key": "k.pr",
+     "label": "the CMCD key pr (class session, type decimal) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "c44792a69333"
+     ]
+    },
+    {
+     "key": "k.ot",
+     "label": "the CMCD key ot (class object, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "174e0d4ac8a2"
+     ]
+    },
+    {
+     "key": "k.d",
+     "label": "the CMCD key d (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "a94d0aed517a"
+     ]
+    },
+    {
+     "key": "k.br",
+     "label": "the CMCD key br (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "da0f16456fbe"
+     ]
+    },
+    {
+     "key": "k.tb",
+     "label": "the CMCD key tb (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "9326d2fd8912"
+     ]
+    },
+    {
+     "key": "k.su",
+     "label": "the CMCD key su (class request, type boolean) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "94326185e0cf"
+     ]
+    },
+    {
+     "key": "k.mtp",
+     "label": "the CMCD key mtp (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "31fe8b54a7f9"
+     ]
+    },
+    {
+     "key": "k.dl",
+     "label": "the CMCD key dl (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "5bcb0d3f8fb6"
+     ]
+    },
+    {
+     "key": "k.bl",
+     "label": "the CMCD key bl (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "8cdfe5539c69"
+     ]
+    },
+    {
+     "key": "k.nor",
+     "label": "the CMCD key nor (class request, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "930e33acbee3"
+     ]
+    },
+    {
+     "key": "k.nrr",
+     "label": "the CMCD key nrr (class request, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "0fe8b81a8b0e"
+     ]
+    },
+    {
+     "key": "k.rtp",
+     "label": "the CMCD key rtp (class status, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "09038f468274"
+     ]
+    },
+    {
+     "key": "k.bs",
+     "label": "the CMCD key bs (class status, type boolean) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "724b0316a465"
+     ]
+    },
+    {
+     "key": "k.listed",
+     "label": "only the keys of the tables are reported: the key that the client sent in addition (a custom key) is left out of every report",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    },
+    {
+     "key": "k.metrics",
+     "label": "the keys that a configuration lists in its metrics property are the keys that are reported: the object information of the configuration that lists ot and br has these two keys and no other",
+     "ok": true,
+     "detail": "[{'br': 302, 'ot': 'a'}, {'br': 303, 'ot': 'm'}]",
+     "rows": [
+      "3188e844e076"
+     ]
+    },
+    {
+     "key": "k.sid",
+     "label": "a request with CMCD information but without the key sid is not reported (the session of a report is identified by the sid): the object information of the configuration without a window holds the six requests of the two clients and nothing for the request C1, and none for the request N1 that had no CMCD information",
+     "ok": true,
+     "detail": "object-all samples: 6",
+     "rows": [
+      "216fa7950f78"
+     ]
+    },
+    {
+     "key": "r.interval",
+     "label": "the reports of a configuration with a reporting interval are sent at that interval: the first one when the interval has passed since the start of the media delivery session, the next ones one interval after the previous report (the timer starts again at each report)",
+     "ok": true,
+     "detail": "[5.6, 10.7]",
+     "rows": [
+      "cb2b2b3bd9b5"
+     ]
+    },
+    {
+     "key": "r.interval-samples",
+     "label": "each report of the interval holds the samples taken since the previous report, none twice and none lost: the four requests of the session are in the periodic reports once each, a sample not after the time of its report",
+     "ok": true,
+     "detail": "['2026-12-31T00:42:53.969Z', '2026-12-31T00:42:55.457Z', '2026-12-31T00:42:57.954Z', '2026-12-31T00:43:02.451Z']",
+     "rows": []
+    },
+    {
+     "key": "r.final",
+     "label": "at the end of the media delivery session the samples still held are reported: a configuration without a reporting interval is reported once the session has been idle (no request for the idle time of the Media AS), not before",
+     "ok": true,
+     "detail": "[8.2, 8.2, 12.3, 12.3]",
+     "rows": [
+      "18f22eb2332a"
+     ]
+    },
+    {
+     "key": "r.window",
+     "label": "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)",
+     "ok": true,
+     "detail": "[4.0]",
+     "rows": [
+      "14784eab4e7c",
+      "9cffa38b6cb6",
+      "26f0950f7dc0",
+      "cb2b2b3bd9b5"
+     ]
+    },
+    {
+     "key": "r.single",
+     "label": "a reportingDuration of zero gives a single report at the reportingStartOffset: one report with the first sample after the offset, and no other for that session although later requests came",
+     "ok": true,
+     "detail": "[4.6]",
+     "rows": [
+      "26f0950f7dc0"
+     ]
+    },
+    {
+     "key": "r.filter",
+     "label": "the URL filters of a configuration restrict the requests that are reported: the configuration with the filter for segments is reported for the request of the segment and not for the requests of the manifest",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "c4010581f81c"
+     ]
+    },
+    {
+     "key": "r.after",
+     "label": "when the session has ended the timers are disabled: no report comes after the final one, and none is submitted for a session without samples",
+     "ok": true,
+     "detail": "late: []",
+     "rows": [
+      "e89485f51dbe"
+     ]
+    },
+    {
+     "key": "r.stored",
+     "label": "the Media AF keeps what the Media AS reported: one stored report for each report submitted, with the same content",
+     "ok": true,
+     "detail": "12 stored, 12 submitted",
+     "rows": []
+    },
+    {
+     "key": "r.openapi",
+     "label": "the metrics reports at M3d: every request and response body conforms to the pinned OpenAPI files (12 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "change",
+   "title": "While a media delivery session is open the Provider removes one Metrics Reporting Configuration and adds another: the Media AS notices it at its next read and stops reporting the one and starts reporting the other",
+   "clauses": "5.3.5.1 of TS 26.510; 4.5.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 21.7,
+   "rows": [
+    "99dbca7ae586",
+    "fbbb35cc944f"
+   ],
+   "checks": [
+    {
+     "key": "c.m1",
+     "label": "the Provider removes the Metrics Reporting Configuration of the status information (204 or 200) and adds one for the request information (201)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/1684096a-04b3-41f2-9583-f91900fcac84/metrics-reporting-configurations/18407194-04b3-41f2-9583-f91900fcac84 -> 204, POST /3gpp-maf-provisioning/v1/provisioning-sessions/1684096a-04b3-41f2-9583-f91900fcac84/metrics-reporting-configurations -> 201",
+     "rows": []
+    },
+    {
+     "key": "c.read",
+     "label": "the Media AS reads the Service Access Information again and gets the changed list of configurations: the new one is in it and the removed one is not",
+     "ok": true,
+     "detail": "[(200, '\"7f55405a3')]",
+     "rows": [
+      "99dbca7ae586",
+      "fbbb35cc944f"
+     ]
+    },
+    {
+     "key": "c.added",
+     "label": "the configuration that was added while the session was open is activated for it: the request that the client sent after the Media AS had read it is reported for it",
+     "ok": true,
+     "detail": "{'periodic': 2, 'request-once': 1, 'object-all': 2, 'object-window': 1, 'late': 1}",
+     "rows": [
+      "99dbca7ae586",
+      "fbbb35cc944f"
+     ]
+    },
+    {
+     "key": "c.removed",
+     "label": "the configuration that was removed while the session was open is deactivated for it: the request that the client sent after the Media AS had read the new list is not reported for it",
+     "ok": true,
+     "detail": "{'periodic': 2, 'request-once': 1, 'object-all': 2, 'object-window': 1, 'late': 1}",
+     "rows": [
+      "fbbb35cc944f"
+     ]
+    },
+    {
+     "key": "c.unchanged",
+     "label": "the other configurations of the session are not disturbed by the change: the object information is reported for both requests of the session",
+     "ok": true,
+     "detail": "{'periodic': 2, 'request-once': 1, 'object-all': 2, 'object-window': 1, 'late': 1}",
+     "rows": []
+    },
+    {
+     "key": "c.openapi",
+     "label": "the reports of the changed configurations: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "886ac48292d4": {
+   "checks": [
+    "the Media AS asks the Media AF for the Service Access Information of the external service identifier of the Content Hosting Configuration with GET, and the Media AF answers 200 (OK)",
+    "a configuration is reported with the requests that it asks for, each once: all requests of a session for a configuration without window, filter and single report; those that the offset, the duration, the single report and the URL filter select for the others"
+   ],
+   "ok": true,
+   "steps": [
+    "sai",
+    "report"
+   ]
+  },
+  "f05be60186d3": {
+   "checks": [
+    "the Service Access Information that the Media AS reads holds the client metrics reporting configurations that the Provider provisioned (all 7 of the CMCD schemes)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "f8787f1e7b57": {
+   "checks": [
+    "the Service Access Information that the Media AS reads holds the client metrics reporting configurations that the Provider provisioned (all 7 of the CMCD schemes)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "fbbb35cc944f": {
+   "checks": [
+    "the Media AS polls the Service Access Information again during its media delivery sessions with a conditional request (If-None-Match with the entity tag of the last answer) and the Media AF answers 304 (Not Modified) while nothing changed",
+    "the Media AS reads the Service Access Information again and gets the changed list of configurations: the new one is in it and the removed one is not",
+    "the configuration that was added while the session was open is activated for it: the request that the client sent after the Media AS had read it is reported for it",
+    "the configuration that was removed while the session was open is deactivated for it: the request that the client sent after the Media AS had read the new list is not reported for it"
+   ],
+   "ok": true,
+   "steps": [
+    "sai",
+    "change"
+   ]
+  },
+  "304ea9b7c7f4": {
+   "checks": [
+    "the Media AS delivers the requested media at M4d whatever CMCD information the request carries (query argument, request headers, none, no session identifier): 200 and the bytes of the Origin"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "af43401e6909": {
+   "checks": [
+    "the requested data that the Media AS does not have is requested from the Application Provider at M2d: the Origin saw the requests"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "67e99efbe569": {
+   "checks": [
+    "CMCD information conveyed to the Media AS at M4d is not included in the requests to the Application Provider at M2d: none of the requests that the Origin saw has the query argument or a request header of CMCD"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "ebe6a0e51051": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "e76225f3ade5": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "23392a79d2c9": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "ca741d3718a1": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "438ed1be1f2a": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "da2d3afd0b63": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "45399da036fc": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "99dbca7ae586": {
+   "checks": [
+    "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme",
+    "the Media AS reads the Service Access Information again and gets the changed list of configurations: the new one is in it and the removed one is not",
+    "the configuration that was added while the session was open is activated for it: the request that the client sent after the Media AS had read it is reported for it"
+   ],
+   "ok": true,
+   "steps": [
+    "report",
+    "change"
+   ]
+  },
+  "7f7fee61d1cf": {
+   "checks": [
+    "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "a098d47d0549": {
+   "checks": [
+    "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "e59eaa71dfa8": {
+   "checks": [
+    "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "641dba06b978": {
+   "checks": [
+    "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "49a6d841761b": {
+   "checks": [
+    "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "280c20330665": {
+   "checks": [
+    "the report is addressed to a server address of the client metrics reporting configuration, below which it cites the Provisioning Session and the Metrics Reporting Configuration (provisioning-sessions/{id}/metrics-reporting/{id})"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "fd26878667ea": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "2b4d5f130bc4": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "3eb237821376": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "57980e7f54f8": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "0b7e433337db": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "c688987c5b97": {
+   "checks": [
+    "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "bf2aef95a827": {
+   "checks": [
+    "the content identifier of the session is the CMCD key cid of its requests (content-A and content-B), populated in contentId of the session object"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "e972a4923a53": {
+   "checks": [
+    "the content identifier of the session is the CMCD key cid of its requests (content-A and content-B), populated in contentId of the session object"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "0a48a0fba06b": {
+   "checks": [
+    "no report is submitted without a sample: the array of samples of every session is not empty"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "12f0565ae1d5": {
+   "checks": [
+    "the sampleTimestamp of a sample is the date-time at which the request was sampled: between the request of the client and the end of its answer"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "2f56b58d1d6c": {
+   "checks": [
+    "the mediaStreamingClientData of a sample has the absolute URL of the request at M4d, without the CMCD query argument",
+    "every sample has mediaStreamingClientData with at least one of cmcdSessionInfo, cmcdObjectInfo, cmcdRequestInfo and cmcdStatusInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "4c8ed66a3b0f": {
+   "checks": [
+    "every sample has mediaStreamingClientData with at least one of cmcdSessionInfo, cmcdObjectInfo, cmcdRequestInfo and cmcdStatusInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "df3224c5aa64": {
+   "checks": [
+    "every sample has mediaStreamingClientData with at least one of cmcdSessionInfo, cmcdObjectInfo, cmcdRequestInfo and cmcdStatusInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "5ba41dffc915": {
+   "checks": [
+    "a report carries the class of CMCD information that its configuration names and no other: session, object, request and status information in their own reports"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "631b306746a5": {
+   "checks": [
+    "the CMCD session information is reported as cmcdSessionInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "ecb56c939a14": {
+   "checks": [
+    "the CMCD object information is reported as cmcdObjectInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "1c433cc86ef1": {
+   "checks": [
+    "the CMCD request information is reported as cmcdRequestInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "de81a43cfd63": {
+   "checks": [
+    "the CMCD status information is reported as cmcdStatusInfo"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "f4a4dcd6b8a3": {
+   "checks": [
+    "the CMCD key v (class session, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "216fa7950f78": {
+   "checks": [
+    "the CMCD key sid (class session, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header",
+    "a request with CMCD information but without the key sid is not reported (the session of a report is identified by the sid): the object information of the configuration without a window holds the six requests of the two clients and nothing for the request C1, and none for the request N1 that had no CMCD information"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "eec6fe2e1fb0": {
+   "checks": [
+    "the CMCD key cid (class session, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "71bfc30fc293": {
+   "checks": [
+    "the CMCD key st (class session, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "dfa7f8188839": {
+   "checks": [
+    "the CMCD key sf (class session, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "c44792a69333": {
+   "checks": [
+    "the CMCD key pr (class session, type decimal) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "174e0d4ac8a2": {
+   "checks": [
+    "the CMCD key ot (class object, type token) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "a94d0aed517a": {
+   "checks": [
+    "the CMCD key d (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "da0f16456fbe": {
+   "checks": [
+    "the CMCD key br (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "9326d2fd8912": {
+   "checks": [
+    "the CMCD key tb (class object, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "94326185e0cf": {
+   "checks": [
+    "the CMCD key su (class request, type boolean) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "31fe8b54a7f9": {
+   "checks": [
+    "the CMCD key mtp (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "5bcb0d3f8fb6": {
+   "checks": [
+    "the CMCD key dl (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "8cdfe5539c69": {
+   "checks": [
+    "the CMCD key bl (class request, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "930e33acbee3": {
+   "checks": [
+    "the CMCD key nor (class request, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "0fe8b81a8b0e": {
+   "checks": [
+    "the CMCD key nrr (class request, type string) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "09038f468274": {
+   "checks": [
+    "the CMCD key rtp (class status, type integer) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "724b0316a465": {
+   "checks": [
+    "the CMCD key bs (class status, type boolean) is reported with the value and the type that the client sent, whether it came in the query argument or in a request header"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "3188e844e076": {
+   "checks": [
+    "the keys that a configuration lists in its metrics property are the keys that are reported: the object information of the configuration that lists ot and br has these two keys and no other"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "cb2b2b3bd9b5": {
+   "checks": [
+    "the reports of a configuration with a reporting interval are sent at that interval: the first one when the interval has passed since the start of the media delivery session, the next ones one interval after the previous report (the timer starts again at each report)",
+    "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "18f22eb2332a": {
+   "checks": [
+    "at the end of the media delivery session the samples still held are reported: a configuration without a reporting interval is reported once the session has been idle (no request for the idle time of the Media AS), not before"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "14784eab4e7c": {
+   "checks": [
+    "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "9cffa38b6cb6": {
+   "checks": [
+    "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "26f0950f7dc0": {
+   "checks": [
+    "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)",
+    "a reportingDuration of zero gives a single report at the reportingStartOffset: one report with the first sample after the offset, and no other for that session although later requests came"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "c4010581f81c": {
+   "checks": [
+    "the URL filters of a configuration restrict the requests that are reported: the configuration with the filter for segments is reported for the request of the segment and not for the requests of the manifest"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  },
+  "e89485f51dbe": {
+   "checks": [
+    "when the session has ended the timers are disabled: no report comes after the final one, and none is submitted for a session without samples"
+   ],
+   "ok": true,
+   "steps": [
+    "report"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": []
+}

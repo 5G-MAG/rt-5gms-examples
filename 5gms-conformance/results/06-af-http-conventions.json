@@ -1,0 +1,773 @@
+{
+ "title": "Feature 6: HTTP conventions of the Media AF (M1, M5, M3d), the HTTP version at M3, and the configuration of the Media AS over M3d",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provision",
+   "title": "The Provider provisions a Provisioning Session, a Server Certificate, a Content Hosting Configuration (caching, URL signature, certificate) and a Consumption Reporting Configuration",
+   "clauses": "5.2.2.2, 5.2.4.2, 5.2.8.2, 5.2.12.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.5,
+   "rows": [],
+   "checks": [
+    {
+     "key": "p.session.exit",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.cert.reserve",
+     "label": "the Provider reserves a Server Certificate (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.cert.upload",
+     "label": "the Provider uploads the signed certificate (204)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "p.chc.status",
+     "label": "the Provider creates the Content Hosting Configuration (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.crc.status",
+     "label": "the Provider creates the Consumption Reporting Configuration (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "m3d",
+   "title": "The Media AF configures the Media AS over M3d: the Server Certificate first, then the Content Hosting Configuration with the caching rule and the URL signature; the Media AS answers success, and the instructions have their effect at M4d",
+   "clauses": "4.3 and 4.5.4 of TS 26.512; 5.2.8.2 and 8.8.3.1 of TS 26.510; 7.6.4.2 and 7.6.4.5 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.3,
+   "rows": [
+    "ed993b90cd70"
+   ],
+   "checks": [
+    {
+     "key": "d.cert",
+     "label": "the Media AF configures the Server Certificate at the Media AS (POST at a resource identifier that it nominated), and the Media AS answers 201 (Created): success",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 204), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c/active', 204)]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.order",
+     "label": "the Server Certificate that the Content Hosting Configuration refers to is configured at the Media AS before the Content Hosting Configuration",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 204), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c/active', 204)]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.chc",
+     "label": "the Media AF configures the Content Hosting Configuration at the Media AS (POST), and the Media AS answers 201 (Created): the configuration was successful",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 204), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c', 201), ('POST', '/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c/active', 204)]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.caching",
+     "label": "the Media AS is instructed to set the caching rule of the Provider: the caching configuration of the distribution reaches the Media AS unchanged",
+     "ok": true,
+     "detail": "[{'cachingDirectives': {'maxAge': 30, 'noCache': False}, 'urlPatternFilter': '.*\\\\.mpd$'}]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.signature",
+     "label": "the Media AS is instructed to perform URL signature validation: the URL signature configuration of the distribution reaches the Media AS unchanged",
+     "ok": true,
+     "detail": "{'passphrase': 'conformance-secret', 'passphraseName': 'pass', 'tokenExpiryName': 'exp', 'tokenName': 'tok', 'urlPattern': '.*', 'useIPAddress': False}",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.certificate-ref",
+     "label": "the distribution that refers to the Server Certificate carries the identifier under which the Media AF configured the certificate at the Media AS (the identifier that it nominated)",
+     "ok": true,
+     "detail": "{'baseURL': 'https://secure.org-example-conventions.ms.as.3gppservices.org/m4d/provisioning-session-c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c/', 'certificateId': 'c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c', 'distributionId': 'secure', 'entryPoint': {'contentType': 'application/dash+xml', 'relativePath': 'manifest.mpd'}, 'canonicalDomainName': 'secure.org-example-conventions.ms.as.3gppservices.org'}",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.as-holds",
+     "label": "the Media AS holds what it was given: the Server Certificate is listed and the Content Hosting Configuration is active (200 and true)",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c:c1617e2c-04b2-41f2-b1ac-eb3b6ee3a31c\"]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c/active -> 200 true",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.unsigned",
+     "label": "URL signature validation: a request without a valid token is refused (403)",
+     "ok": true,
+     "detail": "expected 403, got 403",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.signed",
+     "label": "URL signature validation: a request with a valid token is served with the bytes of the Origin",
+     "ok": true,
+     "detail": "200",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.ttl",
+     "label": "the caching rule is in force: the time-to-live signalled at M4d is the maxAge of the rule (30 s, or the time left of it)",
+     "ok": true,
+     "detail": "max-age=30",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.cached",
+     "label": "the caching rule is in force: the second request is answered from the cache (the Origin sees one request)",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd?exp=1798678221&tok=ZHg-qnyoejUrXfQ6jmt2IyIz0zVtPjgCYEzsyP-MpRNExVW4kzEJVQ4uXN6euYWO-A-YtCVulqRzUzTqh3FJMw==', 200)]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.openapi",
+     "label": "configuration over M3d: every request and response body conforms to the pinned OpenAPI files (15 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "m3d-refused",
+   "title": "A configuration that the Media AS cannot take (geo-fencing, for which this install has no table of address ranges): the Media AS answers that it was not successful, and the Media AF answers the Provider that it is unable to provision (500) and leaves the configuration uncreated",
+   "clauses": "4.5.4 of TS 26.512; 5.2.8.2 of TS 26.510; 5.4.2 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [
+    "ed993b90cd70"
+   ],
+   "checks": [
+    {
+     "key": "d.refused.as",
+     "label": "the Media AS responds indicating that the configuration was not successful: the Media AF passed the geo-fencing instruction and the answer is a 4xx or 5xx with a ProblemDetails body",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/c36cd252-04b2-41f2-b1ac-eb3b6ee3a31c', 400, b'{\"title\":\"Invalid Content Hosting Configuration\",\"detail\":\"ValueError for distributionConfigurations[0].geoFencing: Geof')]",
+     "rows": [
+      "ed993b90cd70"
+     ]
+    },
+    {
+     "key": "d.refused.af",
+     "label": "the Media AF is unable to provision the resources: the create operation fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c36cd252-04b2-41f2-b1ac-eb3b6ee3a31c/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"An Application Server cannot take the Content Hosting Configurati",
+     "rows": []
+    },
+    {
+     "key": "d.refused.uncreated",
+     "label": "the Content Hosting Configuration remained in an uncreated state in the Media AF (404 or 410)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/c36cd252-04b2-41f2-b1ac-eb3b6ee3a31c/content-hosting-configuration -> 404; the Media AS holds [\"c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c\"] after it answered [400]; the create operation was answered after 0.4 s",
+     "rows": []
+    },
+    {
+     "key": "d.refused.openapi",
+     "label": "the refused configuration: every request and response body conforms to the pinned OpenAPI files (5 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "m3-version",
+   "title": "The Media AF uses HTTP at M3 in a version that the Media AS supports: every request of the Media AF is answered over the connection that it started with that version",
+   "clauses": "6.2.1.2 of TS 26.512; 7.1.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "3298540d7485"
+   ],
+   "checks": [
+    {
+     "key": "v3.seen",
+     "label": "the recorder saw the Media AF open connections to the Media AS and read the HTTP version that it started them with",
+     "ok": true,
+     "detail": "['HTTP/2 (prior knowledge)']",
+     "rows": [
+      "3298540d7485"
+     ]
+    },
+    {
+     "key": "v3.supported",
+     "label": "the Media AF uses a supported HTTP protocol version at M3: HTTP/1.1, or HTTP/2 started with prior knowledge (RFC 9113 clause 3.3)",
+     "ok": true,
+     "detail": "['HTTP/2 (prior knowledge)']",
+     "rows": [
+      "3298540d7485"
+     ]
+    },
+    {
+     "key": "v3.answered",
+     "label": "every request of the Media AF at M3 was answered by the Media AS in that version (each has a status, none was lost)",
+     "ok": true,
+     "detail": "[]",
+     "rows": [
+      "3298540d7485"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "versions",
+   "title": "The Media AF exposes HTTP/1.1 and HTTP/2 endpoints at M1, M5 and M3d: the same resource is served in both versions, with the same representation and the same validators",
+   "clauses": "7.1.1 of TS 26.510; 6.2.1.1 of TS 26.512; 3.3 and 3.4 of RFC 9113",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.1,
+   "rows": [
+    "3954b6bda6f9",
+    "d69e71cc7a90"
+   ],
+   "checks": [
+    {
+     "key": "v.m1.h1",
+     "label": "the HTTP/1.1 endpoint of M1 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c -> 200 HTTP/1.1",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m1.h2",
+     "label": "the HTTP/2 endpoint of M1 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c -> 200 HTTP/2",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m1.same",
+     "label": "the representation and the validators at M1 are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "\"1f5304c240123a8c6ec3a9e7e9993fb9808b5641e16f50b69ffb03c1e654fc7e\" vs \"1f5304c240123a8c6ec3a9e7e9993fb9808b5641e16f50b69ffb03c1e654fc7e\"",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m5.h1",
+     "label": "the HTTP/1.1 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.conventions -> 200 HTTP/1.1",
+     "rows": [
+      "3954b6bda6f9",
+      "d69e71cc7a90"
+     ]
+    },
+    {
+     "key": "v.m5.h2",
+     "label": "the HTTP/2 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.conventions -> 200 HTTP/2",
+     "rows": [
+      "3954b6bda6f9",
+      "d69e71cc7a90"
+     ]
+    },
+    {
+     "key": "v.m5.same",
+     "label": "the representation and the validators at M5 are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "\"e95910696aeda534e9b13b95d87b7153aae76f497dfdd3f54cd9aca7c47d7523\" vs \"e95910696aeda534e9b13b95d87b7153aae76f497dfdd3f54cd9aca7c47d7523\"",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m3d.h1",
+     "label": "the HTTP/1.1 endpoint of M3D answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.conventions -> 200 HTTP/1.1",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m3d.h2",
+     "label": "the HTTP/2 endpoint of M3D answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.conventions -> 200 HTTP/2",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m3d.same",
+     "label": "the representation and the validators at M3D are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "\"c38c6716e6f9a1ca74cd4b71b1c264eee4d71d056743a71dcbeabe52488ef5d8\" vs \"c38c6716e6f9a1ca74cd4b71b1c264eee4d71d056743a71dcbeabe52488ef5d8\"",
+     "rows": [
+      "3954b6bda6f9"
+     ]
+    },
+    {
+     "key": "v.m3d.sai",
+     "label": "the Service Access Information read at M3d is a representation of the same Provisioning Session that M5 serves (same session identifier)",
+     "ok": true,
+     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c\",\n\t\"provisioningSessionTy",
+     "rows": []
+    },
+    {
+     "key": "v.openapi",
+     "label": "retrieval in both versions: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "headers",
+   "title": "Every answer of the Media AF that carries a resource has a strong entity tag, a Last-Modified date and a max-age, at M1, M5 and M3d, in both versions; the standard headers of the answers are the ones that TS 29.500 lists",
+   "clauses": "7.1.1, 7.1.4.2 of TS 26.510; 5.2.2.2 of TS 29.500; 6.2.3.3.1 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.3,
+   "rows": [
+    "3954b6bda6f9",
+    "9572f74f8c34",
+    "3e211a2feac8",
+    "77e88153d0c7",
+    "54463ffb3650",
+    "d69e71cc7a90",
+    "7db45751296a"
+   ],
+   "checks": [
+    {
+     "key": "h.m1",
+     "label": "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+     "ok": true,
+     "detail": "10 answers",
+     "rows": [
+      "3954b6bda6f9",
+      "9572f74f8c34",
+      "3e211a2feac8",
+      "77e88153d0c7",
+      "54463ffb3650"
+     ]
+    },
+    {
+     "key": "h.m5",
+     "label": "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+     "ok": true,
+     "detail": "2 answers",
+     "rows": [
+      "3954b6bda6f9",
+      "9572f74f8c34",
+      "3e211a2feac8",
+      "77e88153d0c7",
+      "54463ffb3650",
+      "d69e71cc7a90"
+     ]
+    },
+    {
+     "key": "h.m3d",
+     "label": "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+     "ok": true,
+     "detail": "2 answers",
+     "rows": [
+      "3954b6bda6f9",
+      "9572f74f8c34",
+      "3e211a2feac8",
+      "77e88153d0c7",
+      "54463ffb3650"
+     ]
+    },
+    {
+     "key": "h.created",
+     "label": "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators",
+     "ok": true,
+     "detail": "3 answers",
+     "rows": [
+      "3e211a2feac8",
+      "77e88153d0c7",
+      "54463ffb3650",
+      "7db45751296a"
+     ]
+    },
+    {
+     "key": "h.allow",
+     "label": "a method that the target resource does not support is answered 405 with an Allow header that lists the methods that it supports (clause 5.2.2.2 of TS 29.500: \"shall be used to indicate methods supported by the target resource\")",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions -> 405 Allow: GET, POST",
+     "rows": [
+      "9572f74f8c34"
+     ]
+    },
+    {
+     "key": "h.error-type",
+     "label": "an error answer is a ProblemDetails object with the media type application/problem+json (Content-Type) in HTTP/2 as well",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/no-such-session -> 404 application/problem+json",
+     "rows": [
+      "9572f74f8c34"
+     ]
+    },
+    {
+     "key": "h.error-validators",
+     "label": "the answers that carry an error message body (404 and 405 here) also carry a strong entity tag and a Last-Modified HTTP-date (clause 7.1.1: all responses that carry a message body)",
+     "ok": true,
+     "detail": "ETag '\"2ab32a5de480798e168ff335947b2c700b2b47e22d19bd49056fa6ea944fbd2e\"', Last-Modified 'Thu, 31 Dec 2026 00:40:25 GMT'; ETag '\"1bbe5c191b798d23ec9df07afdd336fad00dfd427cd0581d2d0bf0c221ddfcec\"', Last-Modified 'Thu, 31 Dec 2026 00:40:25 GMT'",
+     "rows": [
+      "7db45751296a"
+     ]
+    },
+    {
+     "key": "h.request-headers",
+     "label": "the request headers Accept, Accept-Encoding and User-Agent that TS 29.500 lists are processed in both versions: the answer is 200 and, decoded, the same representation",
+     "ok": true,
+     "detail": "[True, True]",
+     "rows": [
+      "9572f74f8c34"
+     ]
+    },
+    {
+     "key": "h.server",
+     "label": "the Media AF identifies itself at M1 and M5 with a Server response header whose product string has the form 5GMSAF-{FQDN}/{complianceInformation}, the compliance information starting with the release number",
+     "ok": true,
+     "detail": "M1 ['5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ConsumptionReporting; info.version=1.0.1) rt-media-application-function/1.4.7', '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ContentHosting; info.version=1.2.0) rt-media-application-function/1.4.7', '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ProvisioningSessions; info.version=1.0.1) rt-media-application-function/1.4.7', '5GMSAF-127.0.0.22/19 (info.title=Maf_Provisioning_ServerCertificates; info.version=1.0.1) rt-media-application-function/1.4.7']; M5 ['5GMSAF-127.0.0.22/19 (info.title=Maf_SessionHandling_ServiceAccessInformation; info.version=1.1.1) rt-media-application-function/1.4.7']",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "conditional",
+   "title": "Conditional requests: If-None-Match and If-Modified-Since on GET (304), and If-Match on POST, PUT, PATCH and DELETE (412 when the tag differs), in both versions",
+   "clauses": "7.1.1, 7.1.4.3 and 7.1.4.4 of TS 26.510; 13.1 and 13.2 of RFC 9110",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.2,
+   "rows": [
+    "3954b6bda6f9",
+    "19a4e3ab915e",
+    "91d65bd07433",
+    "a5e5b390058c"
+   ],
+   "checks": [
+    {
+     "key": "c.inm",
+     "label": "for every resource that the Provider provisioned (five at M1, the Service Access Information at M5 and at M3d), in HTTP/1.1 and HTTP/2, a GET with If-None-Match holding the current entity tag is answered 304 (Not Modified) without a body",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "3954b6bda6f9",
+      "19a4e3ab915e",
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "c.inm-other",
+     "label": "a GET with If-None-Match holding another tag is answered 200 with the representation (the condition is evaluated, not ignored)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "19a4e3ab915e",
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "c.ims",
+     "label": "a GET with If-Modified-Since holding the Last-Modified date is answered 304 (Not Modified) without a body",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "3954b6bda6f9",
+      "19a4e3ab915e",
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "c.ims-old",
+     "label": "a GET with If-Modified-Since holding an earlier date is answered 200 with the representation",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "19a4e3ab915e",
+      "91d65bd07433"
+     ]
+    },
+    {
+     "key": "c.match-refused",
+     "label": "a PUT and a PATCH whose If-Match names another entity tag than the current one are refused with 412 (Precondition Failed) and change nothing, in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "a5e5b390058c"
+     ]
+    },
+    {
+     "key": "c.match-accepted",
+     "label": "a PUT and a PATCH whose If-Match names the current entity tag are executed (the resource changes and has a new entity tag), in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "a5e5b390058c"
+     ]
+    },
+    {
+     "key": "c.post-refused",
+     "label": "a POST whose If-Match names an entity tag that the target does not have is refused with 412 and creates nothing, in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "; list before [\"c36cd252-04b2-41f2-b1ac-eb3b6ee3a31c\", \"c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c\"], after [\"c36cd252-04b2-41f2-b1ac-eb3b6ee3a31c\", \"c123f87c-04b2-41f2-b1ac-eb3b6ee3a31c\"]",
+     "rows": [
+      "a5e5b390058c"
+     ]
+    },
+    {
+     "key": "c.post-accepted",
+     "label": "a POST whose If-Match names the current entity tag of the target is executed: 201 (Created)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 {\n\t\"provisioningSessionId\":\t\"c59f2ab6-04b2-41f2-b1ac-eb3b6ee3a31c\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externa",
+     "rows": [
+      "a5e5b390058c"
+     ]
+    },
+    {
+     "key": "c.delete",
+     "label": "a DELETE whose If-Match names another entity tag is refused with 412 and the resource stays; with the current tag it is destroyed (204), in HTTP/1.1 and HTTP/2",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "a5e5b390058c"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "ed993b90cd70": {
+   "checks": [
+    "the Media AF configures the Server Certificate at the Media AS (POST at a resource identifier that it nominated), and the Media AS answers 201 (Created): success",
+    "the Server Certificate that the Content Hosting Configuration refers to is configured at the Media AS before the Content Hosting Configuration",
+    "the Media AF configures the Content Hosting Configuration at the Media AS (POST), and the Media AS answers 201 (Created): the configuration was successful",
+    "the Media AS is instructed to set the caching rule of the Provider: the caching configuration of the distribution reaches the Media AS unchanged",
+    "the Media AS is instructed to perform URL signature validation: the URL signature configuration of the distribution reaches the Media AS unchanged",
+    "the distribution that refers to the Server Certificate carries the identifier under which the Media AF configured the certificate at the Media AS (the identifier that it nominated)",
+    "the Media AS holds what it was given: the Server Certificate is listed and the Content Hosting Configuration is active (200 and true)",
+    "URL signature validation: a request without a valid token is refused (403)",
+    "URL signature validation: a request with a valid token is served with the bytes of the Origin",
+    "the caching rule is in force: the time-to-live signalled at M4d is the maxAge of the rule (30 s, or the time left of it)",
+    "the caching rule is in force: the second request is answered from the cache (the Origin sees one request)",
+    "the Media AS responds indicating that the configuration was not successful: the Media AF passed the geo-fencing instruction and the answer is a 4xx or 5xx with a ProblemDetails body"
+   ],
+   "ok": true,
+   "steps": [
+    "m3d",
+    "m3d-refused"
+   ]
+  },
+  "3298540d7485": {
+   "checks": [
+    "the recorder saw the Media AF open connections to the Media AS and read the HTTP version that it started them with",
+    "the Media AF uses a supported HTTP protocol version at M3: HTTP/1.1, or HTTP/2 started with prior knowledge (RFC 9113 clause 3.3)",
+    "every request of the Media AF at M3 was answered by the Media AS in that version (each has a status, none was lost)"
+   ],
+   "ok": true,
+   "steps": [
+    "m3-version"
+   ]
+  },
+  "3954b6bda6f9": {
+   "checks": [
+    "the HTTP/1.1 endpoint of M1 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+    "the HTTP/2 endpoint of M1 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+    "the representation and the validators at M1 are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+    "the HTTP/1.1 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+    "the HTTP/2 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+    "the representation and the validators at M5 are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+    "the HTTP/1.1 endpoint of M3D answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+    "the HTTP/2 endpoint of M3D answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+    "the representation and the validators at M3D are those of the resource and not of the protocol: the body, the ETag and the Last-Modified are identical in HTTP/1.1 and HTTP/2",
+    "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "for every resource that the Provider provisioned (five at M1, the Service Access Information at M5 and at M3d), in HTTP/1.1 and HTTP/2, a GET with If-None-Match holding the current entity tag is answered 304 (Not Modified) without a body",
+    "a GET with If-Modified-Since holding the Last-Modified date is answered 304 (Not Modified) without a body"
+   ],
+   "ok": true,
+   "steps": [
+    "versions",
+    "headers",
+    "conditional"
+   ]
+  },
+  "d69e71cc7a90": {
+   "checks": [
+    "the HTTP/1.1 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/1.1",
+    "the HTTP/2 endpoint of M5 answers the request: 200 (OK) with a JSON body, on a connection that is HTTP/2",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length"
+   ],
+   "ok": true,
+   "steps": [
+    "versions",
+    "headers"
+   ]
+  },
+  "9572f74f8c34": {
+   "checks": [
+    "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "a method that the target resource does not support is answered 405 with an Allow header that lists the methods that it supports (clause 5.2.2.2 of TS 29.500: \"shall be used to indicate methods supported by the target resource\")",
+    "an error answer is a ProblemDetails object with the media type application/problem+json (Content-Type) in HTTP/2 as well",
+    "the request headers Accept, Accept-Encoding and User-Agent that TS 29.500 lists are processed in both versions: the answer is 200 and, decoded, the same representation"
+   ],
+   "ok": true,
+   "steps": [
+    "headers"
+   ]
+  },
+  "3e211a2feac8": {
+   "checks": [
+    "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators"
+   ],
+   "ok": true,
+   "steps": [
+    "headers"
+   ]
+  },
+  "77e88153d0c7": {
+   "checks": [
+    "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators"
+   ],
+   "ok": true,
+   "steps": [
+    "headers"
+   ]
+  },
+  "54463ffb3650": {
+   "checks": [
+    "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+    "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators"
+   ],
+   "ok": true,
+   "steps": [
+    "headers"
+   ]
+  },
+  "7db45751296a": {
+   "checks": [
+    "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators",
+    "the answers that carry an error message body (404 and 405 here) also carry a strong entity tag and a Last-Modified HTTP-date (clause 7.1.1: all responses that carry a message body)"
+   ],
+   "ok": true,
+   "steps": [
+    "headers"
+   ]
+  },
+  "19a4e3ab915e": {
+   "checks": [
+    "for every resource that the Provider provisioned (five at M1, the Service Access Information at M5 and at M3d), in HTTP/1.1 and HTTP/2, a GET with If-None-Match holding the current entity tag is answered 304 (Not Modified) without a body",
+    "a GET with If-None-Match holding another tag is answered 200 with the representation (the condition is evaluated, not ignored)",
+    "a GET with If-Modified-Since holding the Last-Modified date is answered 304 (Not Modified) without a body",
+    "a GET with If-Modified-Since holding an earlier date is answered 200 with the representation"
+   ],
+   "ok": true,
+   "steps": [
+    "conditional"
+   ]
+  },
+  "91d65bd07433": {
+   "checks": [
+    "for every resource that the Provider provisioned (five at M1, the Service Access Information at M5 and at M3d), in HTTP/1.1 and HTTP/2, a GET with If-None-Match holding the current entity tag is answered 304 (Not Modified) without a body",
+    "a GET with If-None-Match holding another tag is answered 200 with the representation (the condition is evaluated, not ignored)",
+    "a GET with If-Modified-Since holding the Last-Modified date is answered 304 (Not Modified) without a body",
+    "a GET with If-Modified-Since holding an earlier date is answered 200 with the representation"
+   ],
+   "ok": true,
+   "steps": [
+    "conditional"
+   ]
+  },
+  "a5e5b390058c": {
+   "checks": [
+    "a PUT and a PATCH whose If-Match names another entity tag than the current one are refused with 412 (Precondition Failed) and change nothing, in HTTP/1.1 and HTTP/2",
+    "a PUT and a PATCH whose If-Match names the current entity tag are executed (the resource changes and has a new entity tag), in HTTP/1.1 and HTTP/2",
+    "a POST whose If-Match names an entity tag that the target does not have is refused with 412 and creates nothing, in HTTP/1.1 and HTTP/2",
+    "a POST whose If-Match names the current entity tag of the target is executed: 201 (Created)",
+    "a DELETE whose If-Match names another entity tag is refused with 412 and the resource stays; with the current tag it is destroyed (204), in HTTP/1.1 and HTTP/2"
+   ],
+   "ok": true,
+   "steps": [
+    "conditional"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "m3-version",
+   "key": "v3.as",
+   "text": "The Media AF started its connections to the Media AS with HTTP/2 (prior knowledge). The M3 port of the Media AS answers curl as follows (HTTP version and status): HTTP/1.1: 1.1 200; HTTP/2 prior knowledge: 2 200. The clause lets the Media AF use any supported version and says nothing on which versions the Media AS exposes at M3."
+  },
+  {
+   "step": "headers",
+   "key": "h.error-max-age",
+   "text": "The error answers carry Cache-Control None (404) and None (405). Clause 7.1.4.2 asks for max-age on the answers that carry a resource message body; an error body is not a resource, so max-age is not judged."
+  },
+  {
+   "step": "headers",
+   "key": "h.server-fqdn",
+   "text": "The Server header names 5GMSAF-127.0.0.22. Clause 6.2.3.3.1 of TS 26.512 asks for the FQDN of the Media AF exposed to the requesting client; the requests of this run address the Media AF by IP address (no FQDN exists in the private namespace), so the FQDN part is not judged."
+  }
+ ]
+}

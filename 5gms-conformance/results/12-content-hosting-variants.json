@@ -1,0 +1,2086 @@
+{
+ "title": "Feature 12: content hosting variants (Server Certificate parties, aliases, refusals, distributions, Service Access Information)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "sync",
+   "title": "The Media AF keeps the Server Certificates of the Media AS in step with M1: it destroys one that M1 does not hold, and creates the ones that M1 has, at identifiers that it nominates",
+   "clauses": "5.2.4.2, 5.2.4.5 of TS 26.510; 4.5.2.1 to 4.5.2.3, 4.5.2.6, 9.2.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.1,
+   "rows": [
+    "fd9884c6c5c6",
+    "4399b5b31795",
+    "9beb8816da2f",
+    "5c38b2aa436f",
+    "046ce1cf043a",
+    "8c268c8fe6a2",
+    "7dd3cf0e34e9",
+    "05a721f7ef9e",
+    "1c8623c78a56"
+   ],
+   "checks": [
+    {
+     "key": "y.seed",
+     "label": "before the Media AF is told of any Provisioning Session the Media AS holds two Server Certificates that the Media AF never made (one at an identifier of a Provisioning Session that M1 does not hold)",
+     "ok": true,
+     "detail": "{'9c42e337-37c3-49d5-9cfb-7a4673972065:stale': 201, 'f12-foreign-certificate': 201}",
+     "rows": []
+    },
+    {
+     "key": "y.session",
+     "label": "the Provider creates a Provisioning Session (201)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 provisioning_session_id=02f55566-04b3-41f2-8392-d59e76d35265\n",
+     "rows": []
+    },
+    {
+     "key": "y.create.request",
+     "label": "the creation method is a POST to the Server Certificates collection of the Provisioning Session without the csr query parameter and with an empty body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/02f55566-04b3-41f2-8392-d59e76d35265/certificates -> 201",
+     "rows": []
+    },
+    {
+     "key": "y.create.response",
+     "label": "the Media AF answers 201 (Created) with the URL of the new Server Certificate resource, including its identifier, in the Location header; the body is empty or a copy of the X.509 certificate",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/02f55566-04b3-41f2-8392-d59e76d35265/certificates -> 201 http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/02f55566-04b3-41f2-8392-d59e76d35265/certificates/032b6b60-04b3-41f2-8392-d59e76d35265 b''",
+     "rows": [
+      "fd9884c6c5c6",
+      "4399b5b31795"
+     ]
+    },
+    {
+     "key": "y.retrieve",
+     "label": "a Server Certificate created by the Media AF is returned with 200 (OK) as an X.509 certificate in PEM format (application/x-pem-file) once available, and without its private key",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/02f55566-04b3-41f2-8392-d59e76d35265/certificates/032b6b60-04b3-41f2-8392-d59e76d35265 -> 200 b'-----BEGIN CERTIFICATE-----\\nMIIDyTCCArGgAwIBAgIUDt2mCTjEo91I'",
+     "rows": [
+      "4399b5b31795"
+     ]
+    },
+    {
+     "key": "y.enumerate",
+     "label": "the first thing that the Media AF does at the Media AS is to retrieve the Server Certificates collection: a GET without a body to the collection under the API root, answered 200 with a JSON array of identifiers that holds those the Media AS has",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"9c42e337-37c3-49d5-9cfb-7a4673972065:stale\",\"f12-foreign-certificate\"]",
+     "rows": [
+      "9beb8816da2f",
+      "5c38b2aa436f"
+     ]
+    },
+    {
+     "key": "y.paths",
+     "label": "every request of the Media AF to the Media AS cites a sub-resource path appended to the base path of the API (the API root of the Media AS)",
+     "ok": true,
+     "detail": "[]",
+     "rows": [
+      "046ce1cf043a"
+     ]
+    },
+    {
+     "key": "y.destroy",
+     "label": "the Media AF destroys the Server Certificate that M1 does not hold: one DELETE of its identifier, answered 204 (No Content) with an empty body, after the enumeration",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265', 201), ('DELETE', '/certificates/9c42e337-37c3-49d5-9cfb-7a4673972065:stale', 204), ('GET', '/content-preparation-templates', 200)]",
+     "rows": [
+      "8c268c8fe6a2"
+     ]
+    },
+    {
+     "key": "y.synced",
+     "label": "afterwards the Media AS holds the Server Certificate that M1 has and no longer the one that M1 does not hold",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"f12-foreign-certificate\",\"02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265\"]",
+     "rows": [
+      "8c268c8fe6a2"
+     ]
+    },
+    {
+     "key": "y.reject",
+     "label": "the Media AS refuses a Server Certificate resource representation that is not a PEM-encoded X.509 certificate bundle with its private key (400 with an error message body) and holds nothing of it",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/0a051659-7df3-4b4c-95e1-0c487ae09b1e:junk -> 400 {\"title\":\"Bad Request\",\"detail\":\"The PEM bundle has to contain an X.509 certificate\",\"type\":\"/3gpp-mas-configuration/v1\"",
+     "rows": [
+      "7dd3cf0e34e9"
+     ]
+    },
+    {
+     "key": "y.create",
+     "label": "the Media AF creates the Server Certificate at the Media AS with a POST at the identifier that it nominated, answered 201 (Created) with an empty body",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265', 201), ('DELETE', '/certificates/9c42e337-37c3-49d5-9cfb-7a4673972065:stale', 204), ('GET', '/content-preparation-templates', 200)]",
+     "rows": [
+      "05a721f7ef9e"
+     ]
+    },
+    {
+     "key": "y.bundle",
+     "label": "the request body is a PEM-encoded X.509 certificate bundle that includes the private key (application/x-pem-file), the certificate being the one of M1",
+     "ok": true,
+     "detail": "application/x-pem-file -----BEGIN CERTIFICATE-----\nMI",
+     "rows": [
+      "05a721f7ef9e",
+      "7dd3cf0e34e9"
+     ]
+    },
+    {
+     "key": "y.identifier",
+     "label": "the identifier that the Media AF nominates at the Media AS is its own: a single path element made from the Provisioning Session and the certificate, which is not the identifier of the certificate at M1",
+     "ok": true,
+     "detail": "02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265",
+     "rows": [
+      "1c8623c78a56"
+     ]
+    },
+    {
+     "key": "y.openapi",
+     "label": "every request and response at M1 and M3 of this step conforms to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "reserve",
+   "title": "The Provider reserves a Server Certificate with domain name aliases, the Media AF refuses a malformed list, a wrong upload (media type, party, certificate) and an update, and accepts the right one",
+   "clauses": "5.2.4.1, 5.2.4.3, 5.2.4.4, 5.2.4.6, 8.4.3 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.0,
+   "rows": [
+    "73774bee099d",
+    "eee966f632d7",
+    "e1385c08d08f",
+    "72524ee536eb",
+    "fd9884c6c5c6",
+    "4399b5b31795",
+    "786c37da2383",
+    "0a7bbe90e82e",
+    "a5b6ffe553da"
+   ],
+   "checks": [
+    {
+     "key": "r.reserve.request",
+     "label": "the reservation is a POST to the Server Certificates collection of the Provisioning Session with the csr query parameter and the domain name aliases in the body, a JSON array of strings",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates?csr=true -> 201 b'[\"www.alias-one.example.test\", \"cdn.alias-two.example.test\"]'",
+     "rows": [
+      "73774bee099d",
+      "eee966f632d7",
+      "e1385c08d08f"
+     ]
+    },
+    {
+     "key": "r.reserve.response",
+     "label": "the Media AF answers 201 (Created) with the URL of the reserved Server Certificate in the Location header and a Certificate Signing Request in the body (application/x-pem-file)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates?csr=true -> 201 http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 application/x-pem-file",
+     "rows": [
+      "72524ee536eb",
+      "fd9884c6c5c6",
+      "4399b5b31795"
+     ]
+    },
+    {
+     "key": "r.reserve.san",
+     "label": "the domain name aliases are included in the Certificate Signing Request using the Subject Alternative Name extension",
+     "ok": true,
+     "detail": "SAN ['*.org-example-f12-reserve.ms.as.3gppservices.org', 'www.alias-one.example.test', 'cdn.alias-two.example.test']",
+     "rows": [
+      "786c37da2383"
+     ]
+    },
+    {
+     "key": "r.reserve.first",
+     "label": "the first Subject Alternative Name is the Common Name (the aliases are additional)",
+     "ok": true,
+     "detail": "CN '*.org-example-f12-reserve.ms.as.3gppservices.org', SAN ['*.org-example-f12-reserve.ms.as.3gppservices.org', 'www.alias-one.example.test', 'cdn.alias-two.example.test']",
+     "rows": []
+    },
+    {
+     "key": "r.reserve.no-key",
+     "label": "the Media AF does not reveal the private key of the Certificate Signing Request to the Provider",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    },
+    {
+     "key": "r.malformed.object",
+     "label": "a list of domain names that is not a JSON array is malformed: 400 (Bad Request) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates?csr=true -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Invalid content\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Body does not contain a valid JSON array.\",\n\t\"instance\":\t\"/provisioning-sessions/03921c48-04b3-41f2-839",
+     "rows": [
+      "eee966f632d7"
+     ]
+    },
+    {
+     "key": "r.malformed.item",
+     "label": "a list of domain names that holds a value that is not a string is malformed: 400 (Bad Request) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates?csr=true -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Invalid content\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Body does not contain a valid JSON array of strings.\",\n\t\"instance\":\t\"/provisioning-sessions/03921c48-04",
+     "rows": [
+      "eee966f632d7"
+     ]
+    },
+    {
+     "key": "r.malformed.json",
+     "label": "a body that is not JSON is malformed: 400 (Bad Request) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates?csr=true -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Invalid content\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Body does not contain a valid JSON array.\",\n\t\"instance\":\t\"/provisioning-sessions/03921c48-04b3-41f2-839",
+     "rows": [
+      "eee966f632d7"
+     ]
+    },
+    {
+     "key": "r.upload.type",
+     "label": "an upload whose Content-Type is not the one that clause 8.4.3.2 gives (application/x-pem-file) is refused with 415 (Unsupported Media Type)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 415 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Med",
+     "rows": [
+      "0a7bbe90e82e"
+     ]
+    },
+    {
+     "key": "r.upload.party",
+     "label": "an upload by a party other than the one that reserved the Server Certificate is refused with 403 (Forbidden)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 403 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"The Server Certificate was r",
+     "rows": []
+    },
+    {
+     "key": "r.upload.mismatch",
+     "label": "a certificate that does not correspond to the Certificate Signing Request that the Media AF issued for the resource is refused with 403 (Forbidden)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 403 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"The certificate does not correspond to the Certificate Signing Reques",
+     "rows": []
+    },
+    {
+     "key": "r.upload.nothing",
+     "label": "none of the refused uploads populated the resource: it is still without a certificate (204 with an empty body)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 204",
+     "rows": []
+    },
+    {
+     "key": "r.upload.unreserved",
+     "label": "an upload to a Server Certificate resource URL that has not been reserved elicits 404 (Not Found)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/dbed989f-6d8a-4d0c-a720-b69c24586d2c -> 404 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Server certificate has not been reserved.\",\n\t\"status\":\t404,\n\t\"detail\"",
+     "rows": []
+    },
+    {
+     "key": "r.upload.ok",
+     "label": "the party that reserved the resource uploads the certificate with PUT: 204 (No Content) with an empty response body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 204",
+     "rows": [
+      "4399b5b31795"
+     ]
+    },
+    {
+     "key": "r.retrieve",
+     "label": "the Provider retrieves the Server Certificate with GET on its identifier: 200 (OK) with the uploaded X.509 certificate (application/x-pem-file) and without a private key",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 200",
+     "rows": [
+      "a5b6ffe553da"
+     ]
+    },
+    {
+     "key": "r.update",
+     "label": "an attempt to update a Server Certificate with PUT results in 405 (Method Not Allowed) with an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/03921c48-04b3-41f2-8392-d59e76d35265/certificates/03b9b762-04b3-41f2-8392-d59e76d35265 -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed: a server certificate was already uploaded.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"A server certificate with id [03b9b762-04b3-41f2-8392-d5",
+     "rows": []
+    },
+    {
+     "key": "r.openapi",
+     "label": "the requests and responses of this step conform to the pinned OpenAPI files (an inconsistency of the specification itself is listed as such)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "owner",
+   "title": "Only the party that created or reserved a Server Certificate may destroy it: another party gets 405; a certificate in use gets 409; a reservation never uploaded gets 200; afterwards the Media AS has no trace of it",
+   "clauses": "5.2.4.7 of TS 26.510; 4.5.2.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 7.7,
+   "rows": [
+    "e2fdc3b90076",
+    "76a8eeb73725",
+    "672511b0cc58",
+    "a26ed10e3fec",
+    "7855e5510859",
+    "8c268c8fe6a2"
+   ],
+   "checks": [
+    {
+     "key": "o.chc",
+     "label": "the Provider creates a Content Hosting Configuration that refers to the first Server Certificate (201) and the Media AF configures the Media AS",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 201 4/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}, 'name': 'Content hosting variants'}\n\n",
+     "rows": []
+    },
+    {
+     "key": "o.rival.delete",
+     "label": "an attempt by a party other than the one that created or reserved the Server Certificate to destroy it elicits 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/04fa9628-04b3-41f2-8392-d59e76d35265 -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"The Server Certific",
+     "rows": [
+      "e2fdc3b90076",
+      "76a8eeb73725"
+     ]
+    },
+    {
+     "key": "o.rival.delete-unused",
+     "label": "the rule holds for any Server Certificate of the Provisioning Session, not only the one that is in use (405)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/05786fc6-04b3-41f2-8392-d59e76d35265 -> 405",
+     "rows": [
+      "76a8eeb73725"
+     ]
+    },
+    {
+     "key": "o.rival.kept",
+     "label": "the refused destroy changed nothing: the Server Certificate is still returned at M1, the Media AS still holds it and the Media AF sent no DELETE for it",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/04fa9628-04b3-41f2-8392-d59e76d35265 -> 200 [\"f12-foreign-certificate\",\"02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265\",\"03921c48-04b3-41 []",
+     "rows": [
+      "76a8eeb73725"
+     ]
+    },
+    {
+     "key": "o.in-use",
+     "label": "a Server Certificate that a Content Hosting Configuration refers to cannot be destroyed: 409 (Conflict) with an error message body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/04fa9628-04b3-41f2-8392-d59e76d35265 -> 409, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate is in use.\",\n\t\"status\":\t409,\n\t\"detail\":\t\"Certificate [04fa9628-04b3-41f2-8392-d59e76d35265] is referenced by the Content Hosting Configur",
+     "rows": []
+    },
+    {
+     "key": "o.reserved",
+     "label": "destroying a Server Certificate that has been reserved but never uploaded elicits 200 (OK) with an empty message body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/060208f8-04b3-41f2-8392-d59e76d35265 -> 200 ",
+     "rows": [
+      "672511b0cc58"
+     ]
+    },
+    {
+     "key": "o.later",
+     "label": "a later operation citing the identifier of a destroyed Server Certificate results in 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/060208f8-04b3-41f2-8392-d59e76d35265 -> 404 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Certificate [060",
+     "rows": []
+    },
+    {
+     "key": "o.chc.destroy",
+     "label": "the Provider destroys the Content Hosting Configuration (200)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 200",
+     "rows": [
+      "a26ed10e3fec",
+      "7855e5510859"
+     ]
+    },
+    {
+     "key": "o.owner.delete",
+     "label": "the party that created or reserved the Server Certificate destroys it once nothing refers to it: 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/04fa9628-04b3-41f2-8392-d59e76d35265 -> 204 ",
+     "rows": [
+      "672511b0cc58"
+     ]
+    },
+    {
+     "key": "o.owner.as",
+     "label": "the Media AF destroys the Server Certificate at the Media AS as well: a DELETE of its identifier answered 204 (No Content), and the Media AS no longer lists it",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/04c8574e-04b3-41f2-8392-d59e76d35265/purge', 204), ('DELETE', '/content-hosting-configurations/04c8574e-04b3-41f2-8392-d59e76d35265', 204), ('DELETE', '/certificates/04c8574e-04b3-41f2-8392-d59e76d35265:04fa9628-04b3-41f2-8392-d59e76d35265', 204)] [\"f12-foreign-certificate\",\"02f55566-04b3-41f2-8392-d59e76d35265:032b6b60-04b3-41f2-8392-d59e76d35265\",\"03921c48-04b3-41f2-8392-d59e76d35265:03b9b762-04b3-41f2-",
+     "rows": [
+      "8c268c8fe6a2"
+     ]
+    },
+    {
+     "key": "o.owner.later",
+     "label": "afterwards the identifier is no longer valid: 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/04c8574e-04b3-41f2-8392-d59e76d35265/certificates/04fa9628-04b3-41f2-8392-d59e76d35265 -> 404",
+     "rows": []
+    },
+    {
+     "key": "o.openapi",
+     "label": "the requests and responses at M1 (successful ones) and at M3 of this step conform to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "alias",
+   "title": "A distribution configuration may nominate a domain name alias, when the Content Hosting Configuration is created: it appears in the base URL, in the Service Access Information and at M3, and cannot be changed afterwards",
+   "clauses": "5.2.8.2, 5.2.8.4, 8.8.3.1 of TS 26.510; 5.4.2 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 4.2,
+   "rows": [
+    "028277e67a74",
+    "7b3970b3bd39",
+    "0d4678f7c010"
+   ],
+   "checks": [
+    {
+     "key": "a.cert",
+     "label": "the Server Certificate is reserved with two aliases and uploaded (204); its first Subject Alternative Name is the wildcard that the Media AF assigns from the external service identifier",
+     "ok": true,
+     "detail": "SAN ['*.org-example-f12-alias.ms.as.3gppservices.org', 'www.alias-one.example.test', 'cdn.alias-two.example.test']",
+     "rows": []
+    },
+    {
+     "key": "a.create",
+     "label": "a Content Hosting Configuration whose distribution configurations nominate different domain name aliases from among the Subject Alternative Names of one Server Certificate (one of them by wildcard matching) is created: 201 (Created)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0960e99c-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"https://www.alias-one.example.test/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/\",\n\t\t\t\"certificateId\":\t\"09a3ff52-04b3-41f2-8392-d59e",
+     "rows": [
+      "028277e67a74"
+     ]
+    },
+    {
+     "key": "a.baseurl.one",
+     "label": "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution one)",
+     "ok": true,
+     "detail": "https://www.alias-one.example.test/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/ one.org-example-f12-alias.ms.as.3gppservices.org www.alias-one.example.test",
+     "rows": [
+      "7b3970b3bd39"
+     ]
+    },
+    {
+     "key": "a.baseurl.two",
+     "label": "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution two)",
+     "ok": true,
+     "detail": "https://cdn.alias-two.example.test/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/ two.org-example-f12-alias.ms.as.3gppservices.org cdn.alias-two.example.test",
+     "rows": [
+      "7b3970b3bd39"
+     ]
+    },
+    {
+     "key": "a.baseurl.wild",
+     "label": "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution wild)",
+     "ok": true,
+     "detail": "https://video.org-example-f12-alias.ms.as.3gppservices.org/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/ wild.org-example-f12-alias.ms.as.3gppservices.org video.org-example-f12-alias.ms.as.3gppservices.org",
+     "rows": [
+      "7b3970b3bd39"
+     ]
+    },
+    {
+     "key": "a.baseurl.plain",
+     "label": "a distribution configuration without an alias has the canonical domain name in its baseURL",
+     "ok": true,
+     "detail": "{'baseURL': 'https://plain.org-example-f12-alias.ms.as.3gppservices.org/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/', 'certificateId': '09a3ff52-04b3-41f2-8392-d59e76d35265', 'distributionId': 'plain', 'entryPoint': {'contentType': 'application/dash+xml', 'relativePath': 'manifest.mpd'}, 'canonicalDomainName': 'plain.org-example-f12-alias.ms.as.3gppservices.org'}",
+     "rows": [
+      "7b3970b3bd39"
+     ]
+    },
+    {
+     "key": "a.m3",
+     "label": "the Media AF gives the Media AS the domain name aliases of the distribution configurations (the Media AS needs them for its CORS response headers)",
+     "ok": true,
+     "detail": "{'one': 'www.alias-one.example.test', 'two': 'cdn.alias-two.example.test', 'wild': 'video.org-example-f12-alias.ms.as.3gppservices.org', 'plain': None}",
+     "rows": [
+      "028277e67a74"
+     ]
+    },
+    {
+     "key": "a.cert-order",
+     "label": "the Media AF provisions the Server Certificate that the Content Hosting Configuration refers to at the Media AS before it provisions the configuration (the certificate is POSTed at the Media AS first, answered 201)",
+     "ok": true,
+     "detail": "[('PUT', '/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('PUT', '/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('PUT', '/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('PUT', '/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('POST', '/content-hosting-configurations/0960e99c-04b3-41f2-8392-d59e76d35265', 201), ('POST', '/content-hosting-configurations/0960e99c-04b3-41f2-8392-d59e76d35265/active', 204)]",
+     "rows": [
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "a.sai",
+     "label": "the Service Access Information advertises the domain name aliases to the Media Client: the Media Entry Point locators are on the alias names",
+     "ok": true,
+     "detail": "hosts ['www.alias-one.example.test', 'cdn.alias-two.example.test', 'video.org-example-f12-alias.ms.as.3gppservices.org', 'plain.org-example-f12-alias.ms.as.3gppservices.org']",
+     "rows": []
+    },
+    {
+     "key": "a.only-at-creation",
+     "label": "the domain name alias is nominated when (and only when) the Content Hosting Configuration is created: an update that changes it does not change it (the alias and the baseURL are as created)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/0960e99c-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 403 -> {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuratio; {'baseURL': 'https://www.alias-one.example.test/m4d/provisioning-session-0960e99c-04b3-41f2-8392-d59e76d35265/', 'certificateId': '09a3ff52-04b3-41f2-8392-d59e76d35265', 'distributionId': 'one', 'domainNameAlias': 'www.alias-one.example.test', 'entryPoint': {'contentType': 'application/dash+xml', 'relativePath': 'manifest.mpd'}, 'canonicalDomainName': 'one.org-example-f12-alias.ms.as.3gppservices.org'}",
+     "rows": [
+      "7b3970b3bd39"
+     ]
+    },
+    {
+     "key": "a.openapi",
+     "label": "the requests and responses at M1 and M5 of this step conform to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "refusals",
+   "title": "The Media AF refuses a Content Hosting Configuration that the clauses forbid, and leaves nothing of it at M1 or at the Media AS; one that it cannot accommodate gets 500 naming every property",
+   "clauses": "5.2.8.2, 8.8.3.1, 8.8.3.2 of TS 26.510; 5.4.2 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.7,
+   "rows": [
+    "31386401446a",
+    "028277e67a74",
+    "0d4678f7c010",
+    "33789659af63",
+    "7504deebd232",
+    "2d5248e8f714",
+    "88d3c0bc9473",
+    "d4906e7f321a",
+    "b0591ef74bb6",
+    "286ea60beb02",
+    "9f1bb5eabade",
+    "41eda3e625ba",
+    "05418c7b7838",
+    "2bc707ebe35e",
+    "70c6e4b49160",
+    "b6840ddf943a",
+    "3fe2689dbcba",
+    "b368e40d7b0e",
+    "5200f6a7c833",
+    "92810f5afe94",
+    "e00519201e8b"
+   ],
+   "checks": [
+    {
+     "key": "c.alias.syntax",
+     "label": "a domainNameAlias that is not a syntactically valid Fully-Qualified Domain Name fails the creation with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "31386401446a"
+     ]
+    },
+    {
+     "key": "c.alias.no-certificate",
+     "label": "a domainNameAlias with no certificateId fails the creation with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "31386401446a"
+     ]
+    },
+    {
+     "key": "c.alias.not-in-san",
+     "label": "a domainNameAlias that matches none of the Subject Alternative Names of the referenced Server Certificate fails the creation with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "31386401446a",
+      "028277e67a74"
+     ]
+    },
+    {
+     "key": "c.cert.unknown",
+     "label": "a certificateId that does not name a Server Certificate of the Provisioning Session is a reference to an invalid resource: the creation fails with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "c.cert.pending",
+     "label": "a certificateId that names a Server Certificate with no X.509 certificate yet (reserved, not uploaded) is not valid: the creation fails with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "c.push.alias",
+     "label": "a distribution configuration of mode PUSH may not have a domainNameAlias (the Media AS is the pushing client): the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "028277e67a74"
+     ]
+    },
+    {
+     "key": "c.push.entry",
+     "label": "a distribution configuration of mode PUSH may not have an entryPoint: the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "33789659af63"
+     ]
+    },
+    {
+     "key": "c.push.ingest",
+     "label": "a distribution configuration of mode PUSH needs the push-based ingest method in the Content Hosting Configuration: with pull ingest the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "33789659af63"
+     ]
+    },
+    {
+     "key": "c.ingest.protocol",
+     "label": "an ingestConfiguration.protocol that is not a term of the content ingest protocol vocabulary fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "7504deebd232"
+     ]
+    },
+    {
+     "key": "c.ingest.missing",
+     "label": "a Content Hosting Configuration without the ingestConfiguration (cardinality 1..1) fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "2d5248e8f714"
+     ]
+    },
+    {
+     "key": "c.ingest.baseurl",
+     "label": "pull-based ingest needs the ingest baseURL from the Media Application Provider: without it the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "2d5248e8f714"
+     ]
+    },
+    {
+     "key": "c.networks.twice",
+     "label": "the same DistributionNetworkType may appear at most once in supplementaryDistributionNetworks: a second one fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "88d3c0bc9473"
+     ]
+    },
+    {
+     "key": "c.entry.protocol",
+     "label": "the protocol property shall not be present in the entry point of a distribution configuration: the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "d4906e7f321a",
+      "b0591ef74bb6"
+     ]
+    },
+    {
+     "key": "c.entry.profiles",
+     "label": "the profiles array of an entry point, when present, has at least one item: an empty one fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "286ea60beb02",
+      "9f1bb5eabade"
+     ]
+    },
+    {
+     "key": "c.entry.relative.slash",
+     "label": "the relativePath of an entry point is a relative path, without a scheme or a leading forward slash: '/manifest.mpd' fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "41eda3e625ba"
+     ]
+    },
+    {
+     "key": "c.entry.relative.scheme",
+     "label": "the relativePath of an entry point is a relative path, without a scheme or a leading forward slash: 'http://example.test/manifest.mpd' fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "41eda3e625ba"
+     ]
+    },
+    {
+     "key": "c.template",
+     "label": "a reference to a Content Preparation Template that does not exist is a reference to an invalid resource: 400 (Bad Request) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "05418c7b7838"
+     ]
+    },
+    {
+     "key": "c.geo.locators",
+     "label": "the locators array of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "2bc707ebe35e",
+      "70c6e4b49160"
+     ]
+    },
+    {
+     "key": "c.geo.empty",
+     "label": "the locators array of geoFencing has at least one member: an empty one fails the creation with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "2bc707ebe35e"
+     ]
+    },
+    {
+     "key": "c.geo.type",
+     "label": "the locatorType of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "b6840ddf943a",
+      "70c6e4b49160"
+     ]
+    },
+    {
+     "key": "c.cannot.status",
+     "label": "a Content Hosting Configuration that is acceptable but cannot be provisioned fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "3fe2689dbcba",
+      "b368e40d7b0e",
+      "b6840ddf943a"
+     ]
+    },
+    {
+     "key": "c.cannot.named",
+     "label": "the failure response indicates which of the requested distributions could not be accommodated, not only the first: the geo-fencing locator type of each of the two distributions and the affinity groups are named (as JSON pointers)",
+     "ok": true,
+     "detail": "3 entries: [{\"param\": \"/distributionConfigurations/affinityGroup\", \"reason\": \"Several properties of the configuration cannot be accommodated by this Media AF\"}, {\"param\": \"/distributionConfigurations/0/geoFencing/locatorType\", \"reason\": \"Several properties of the configuration cannot be accommodated by this Media AF\"}, {\"param\": \"/distributionConfigurations/1/geoFencing/locatorType\", \"reason\": \"Several prope",
+     "rows": [
+      "3fe2689dbcba",
+      "b368e40d7b0e",
+      "b6840ddf943a"
+     ]
+    },
+    {
+     "key": "c.affinity.status",
+     "label": "distributions that declare different affinity groups cannot have their service locations co-located on the one Media AS: the creation fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "rows": [
+      "5200f6a7c833",
+      "92810f5afe94"
+     ]
+    },
+    {
+     "key": "c.affinity.named",
+     "label": "the failure response names the affinityGroup property",
+     "ok": true,
+     "detail": "{\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Provisioning Session [0bec8234-04b3-41f2-8392-d59e76d35265]: The distributions declare different affinit",
+     "rows": [
+      "5200f6a7c833",
+      "92810f5afe94"
+     ]
+    },
+    {
+     "key": "c.nothing.m1",
+     "label": "a refused creation leaves the Content Hosting Configuration in an uncreated state at M1: there is none to retrieve (404)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/0bec8234-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 404",
+     "rows": []
+    },
+    {
+     "key": "c.nothing.m3",
+     "label": "a refused creation leaves nothing at the Media AS: the Media AF sent no Content Hosting Configuration to it and the Media AS holds none of this Provisioning Session",
+     "ok": true,
+     "detail": "[] [\"0960e99c-04b3-41f2-8392-d59e76d35265\"]",
+     "rows": []
+    },
+    {
+     "key": "c.type",
+     "label": "creating a Content Hosting Configuration in a Provisioning Session of a type other than MS_DOWNLINK fails with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0dea28f2-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Content Hosting is not available for this Provisioning Session type.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"Provisioning Session [0dea28f2-04b3-41f2-8392-d59e",
+     "rows": [
+      "e00519201e8b"
+     ]
+    },
+    {
+     "key": "c.openapi",
+     "label": "the error responses of this step have the media type and the structure that the pinned OpenAPI files give (ProblemDetails)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "variants",
+   "title": "One Content Hosting Configuration with several distributions that share one ingest, an affinity group, profiles, a nested entry point and geo-fencing: M1, M3, M4 and the Service Access Information follow",
+   "clauses": "5.2.8.2, 8.8.3.1 of TS 26.510; 5.4.2 of TS 26.501; 4.5.4.3 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.2,
+   "rows": [
+    "6c7e66254be5",
+    "240e1ecfe225",
+    "3ba92e14c1aa",
+    "5200f6a7c833",
+    "92810f5afe94",
+    "33789659af63",
+    "237e068c47c3",
+    "81ecc81eaecb",
+    "52bc7d6f6c36",
+    "7faa7fbe6d52",
+    "bab70eeacdb4",
+    "b6840ddf943a",
+    "2bc707ebe35e",
+    "fcbcd56f6666",
+    "57dd8fcbe619",
+    "f747e441a736",
+    "77834cc48cae",
+    "41eda3e625ba",
+    "5ab8b2f01a6c",
+    "1c2181dec001",
+    "b0591ef74bb6",
+    "9f1bb5eabade",
+    "286ea60beb02"
+   ],
+   "checks": [
+    {
+     "key": "v.create",
+     "label": "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0e1ce940-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"affinityGroup\":\t\"g1\",\n\t\t\t\"baseURL\":\t\"http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/\"",
+     "rows": [
+      "6c7e66254be5",
+      "240e1ecfe225",
+      "3ba92e14c1aa",
+      "5200f6a7c833",
+      "92810f5afe94"
+     ]
+    },
+    {
+     "key": "v.pull-default",
+     "label": "a distribution configuration without a mode is a distribution at M4 by pull: the Media AF assigns a canonical domain name and a baseURL (an M4 service location) to each of the four",
+     "ok": true,
+     "detail": "{'dash': 'http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/', 'share': 'http://share.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/', 'hls': 'http://hls.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/', 'bare': 'http://bare.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/'}",
+     "rows": [
+      "33789659af63"
+     ]
+    },
+    {
+     "key": "v.single-ingest",
+     "label": "the distribution configurations share the single ingestConfiguration of the Content Hosting Configuration (one ingest baseURL, returned unchanged)",
+     "ok": true,
+     "detail": "{'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}",
+     "rows": [
+      "237e068c47c3"
+     ]
+    },
+    {
+     "key": "v.entry",
+     "label": "the Media Entry Point of each distribution configuration is returned as nominated: the relative path, the content type and, for the first, the profile",
+     "ok": true,
+     "detail": "{'dash': {'contentType': 'application/dash+xml', 'profiles': ['urn:mpeg:dash:profile:isoff-live:2011'], 'relativePath': 'manifest.mpd'}, 'share': {'contentType': 'application/dash+xml', 'relativePath': 'manifest.mpd'}, 'hls': {'contentType': 'application/vnd.apple.mpegurl', 'relativePath': 'hls/master.m3u8'}, 'bare': None}",
+     "rows": [
+      "6c7e66254be5"
+     ]
+    },
+    {
+     "key": "v.show",
+     "label": "the Provider retrieves the Content Hosting Configuration with GET (200) and gets the stored representation: the name and the distribution configurations as created, with the values that the Media AF assigned",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/0e1ce940-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 200",
+     "rows": [
+      "81ecc81eaecb",
+      "52bc7d6f6c36",
+      "7faa7fbe6d52"
+     ]
+    },
+    {
+     "key": "v.methods",
+     "label": "a method that the Content Hosting Provisioning API does not offer on a sub-resource (a GET of the purge operation, which is a POST) is refused with 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/0e1ce940-04b3-41f2-8392-d59e76d35265/content-hosting-configuration/purge -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t",
+     "rows": [
+      "bab70eeacdb4"
+     ]
+    },
+    {
+     "key": "v.geo",
+     "label": "a distribution configuration with geo-fencing of the ISO 3166 locator type (a country code and a country subdivision code) is accepted, kept at M1 and given to the Media AS unchanged: the locator type and the locators",
+     "ok": true,
+     "detail": "{'locatorType': 'urn:3gpp:media-delivery:locator-type:iso3166', 'locators': ['ES', 'FR-75']} | {'locatorType': 'urn:3gpp:media-delivery:locator-type:iso3166', 'locators': ['ES', 'FR-75']}",
+     "rows": [
+      "b6840ddf943a",
+      "2bc707ebe35e"
+     ]
+    },
+    {
+     "key": "v.m3",
+     "label": "the Media AF gives the Media AS the whole Content Hosting Configuration: the one ingest configuration and every distribution configuration with its own entry point and the geo-fencing",
+     "ok": true,
+     "detail": "['bare', 'dash', 'hls', 'share'] {'locatorType': 'urn:3gpp:media-delivery:locator-type:iso3166', 'locators': ['ES', 'FR-75']}",
+     "rows": [
+      "6c7e66254be5",
+      "fcbcd56f6666"
+     ]
+    },
+    {
+     "key": "v.m4.shared",
+     "label": "two distribution configurations of one Content Hosting Configuration serve the same ingested media file from their own service locations (the same bytes, fetched from the Origin at the one ingest baseURL)",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd -> 200 GET /m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd -> 200 origin [('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]",
+     "rows": [
+      "237e068c47c3",
+      "6c7e66254be5",
+      "fcbcd56f6666"
+     ]
+    },
+    {
+     "key": "v.sai.list",
+     "label": "the Service Access Information lists the Media Entry Points of the distribution configurations, one for each that has an entry point (the one without is not listed)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.variants -> 200 ['http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd', 'http://hls.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/hls/master.m3u8', 'http://share.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd']",
+     "rows": [
+      "57dd8fcbe619",
+      "f747e441a736"
+     ]
+    },
+    {
+     "key": "v.sai.locator",
+     "label": "the locator of a Media Entry Point is the baseURL of its distribution followed by the relativePath unchanged: the Media AF adds no path element in front of the relativePath (including for a nested path)",
+     "ok": true,
+     "detail": "['http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd', 'http://hls.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/hls/master.m3u8', 'http://share.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd']",
+     "rows": [
+      "77834cc48cae",
+      "41eda3e625ba"
+     ]
+    },
+    {
+     "key": "v.sai.contenttype",
+     "label": "every Media Entry Point of the Service Access Information has the contentType of its distribution configuration and none has a protocol (the two are mutually exclusive)",
+     "ok": true,
+     "detail": "[{'contentType': 'application/dash+xml', 'locator': 'http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd', 'profiles': ['urn:mpeg:dash:profile:isoff-live:2011']}, {'contentType': 'application/dash+xml', 'locator': 'http://share.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd'}, {'contentType': 'application/vnd.apple.mpegurl', 'locator': 'http://hls.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/hls/master.m3u8'}]",
+     "rows": [
+      "5ab8b2f01a6c",
+      "1c2181dec001",
+      "b0591ef74bb6"
+     ]
+    },
+    {
+     "key": "v.sai.profiles",
+     "label": "the profiles of an entry point are in the Service Access Information only where the configuration has them, as a list with at least one item",
+     "ok": true,
+     "detail": "[{'contentType': 'application/dash+xml', 'locator': 'http://dash.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd', 'profiles': ['urn:mpeg:dash:profile:isoff-live:2011']}, {'contentType': 'application/dash+xml', 'locator': 'http://share.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/manifest.mpd'}, {'contentType': 'application/vnd.apple.mpegurl', 'locator': 'http://hls.org-example-f12-variants.ms.as.3gppservices.org/m4d/provisioning-session-0e1ce940-04b3-41f2-8392-d59e76d35265/hls/master.m3u8'}]",
+     "rows": [
+      "9f1bb5eabade",
+      "1c2181dec001",
+      "286ea60beb02"
+     ]
+    },
+    {
+     "key": "v.openapi",
+     "label": "the requests and responses at M1, M3 and M5 of this step conform to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "geo",
+   "title": "Geo-fencing: a distribution configuration limits access to the clients of the listed countries: the Media AF gives the zones to the Media AS and the Media AS serves a client in a listed country and refuses one outside",
+   "clauses": "5.2.8.2, 8.8.3.1, B.1 of TS 26.510; 7.6.4.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.0,
+   "rows": [
+    "70c6e4b49160",
+    "2bc707ebe35e",
+    "b6840ddf943a"
+   ],
+   "checks": [
+    {
+     "key": "g.create",
+     "label": "a Content Hosting Configuration whose distribution configurations limit access to countries (ISO 3166 locator type, country codes and a country subdivision code) is created: 201 (Created), the geo-fencing kept",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0f6601a6-04b3-41f2-8392-d59e76d35265/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://open.org-example-f12-geo.ms.as.3gppservices.org/m4d/provisioning-session-0f6601a6-04b3-41f2-8392-d59e76d35265/\",\n\t\t\t\"distributionId\":\t\"open\",\n",
+     "rows": [
+      "70c6e4b49160"
+     ]
+    },
+    {
+     "key": "g.m3",
+     "label": "the Media AF gives the Media AS the locator type and the locators of each distribution configuration that has geo-fencing, and the Media AS takes the configuration (201)",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/0f6601a6-04b3-41f2-8392-d59e76d35265', 201), ('POST', '/content-hosting-configurations/0f6601a6-04b3-41f2-8392-d59e76d35265/active', 204)] {'open': None, 'allow': {'locatorType': 'urn:3gpp:media-delivery:locator-type:iso3166', 'locators': ['ES']}, 'deny': {'locatorType': 'urn:3gpp:media-delivery:locator-type:iso3166', 'locators': ['FR', 'GB-ENG']}}",
+     "rows": [
+      "70c6e4b49160",
+      "2bc707ebe35e"
+     ]
+    },
+    {
+     "key": "g.open",
+     "label": "a distribution configuration without geo-fencing serves the client (200)",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-0f6601a6-04b3-41f2-8392-d59e76d35265/manifest.mpd -> 200",
+     "rows": []
+    },
+    {
+     "key": "g.allow",
+     "label": "the client is in Spain (the address ranges of the Media AS say so): a distribution configuration that lists ES serves it, with the bytes of the Origin (200)",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-0f6601a6-04b3-41f2-8392-d59e76d35265/manifest.mpd -> 200",
+     "rows": [
+      "70c6e4b49160",
+      "b6840ddf943a",
+      "2bc707ebe35e"
+     ]
+    },
+    {
+     "key": "g.deny",
+     "label": "a distribution configuration that lists other zones (FR, GB-ENG) does not serve the same client: access is refused (a 4xx status) and the media is not served",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-0f6601a6-04b3-41f2-8392-d59e76d35265/manifest.mpd -> 403 <html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n",
+     "rows": [
+      "70c6e4b49160",
+      "b6840ddf943a",
+      "2bc707ebe35e"
+     ]
+    },
+    {
+     "key": "g.openapi",
+     "label": "the requests and responses at M1 and M3 of this step conform to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "key": "sai-m5",
+   "title": "The Service Access Information at M5 can only be retrieved: Create, Update and Destroy elicit 405, and the path elements of the M5 resource structure are routed",
+   "clauses": "9.1, 9.2.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "89d9863d4bc5",
+    "ae4a28eabe0d",
+    "e147ba92b856",
+    "cbf7fd0df162",
+    "75f82b7e1143",
+    "7a4ed1f8388e",
+    "77347745388a",
+    "8d533774d873",
+    "7028e68f7712",
+    "0f6d6a6b875a",
+    "0d6dbfc44754"
+   ],
+   "checks": [
+    {
+     "key": "s.create",
+     "label": "any usage of the HTTP POST method on the Service Access Information resource collection results in 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/service-access-information -> 405 {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detai",
+     "rows": [
+      "89d9863d4bc5",
+      "ae4a28eabe0d"
+     ]
+    },
+    {
+     "key": "s.put",
+     "label": "any usage of the HTTP PUT method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.variants -> 405 {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detai",
+     "rows": [
+      "e147ba92b856",
+      "cbf7fd0df162"
+     ]
+    },
+    {
+     "key": "s.put.allow",
+     "label": "the 405 names the method that the member does allow: GET",
+     "ok": true,
+     "detail": "Allow 'GET'",
+     "rows": []
+    },
+    {
+     "key": "s.patch",
+     "label": "any usage of the HTTP PATCH method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "PATCH /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.variants -> 405 {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detai",
+     "rows": [
+      "e147ba92b856",
+      "cbf7fd0df162"
+     ]
+    },
+    {
+     "key": "s.patch.allow",
+     "label": "the 405 names the method that the member does allow: GET",
+     "ok": true,
+     "detail": "Allow 'GET'",
+     "rows": []
+    },
+    {
+     "key": "s.delete",
+     "label": "any usage of the HTTP DELETE method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.variants -> 405 {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detai",
+     "rows": [
+      "75f82b7e1143",
+      "7a4ed1f8388e"
+     ]
+    },
+    {
+     "key": "s.delete.allow",
+     "label": "the 405 names the method that the member does allow: GET",
+     "ok": true,
+     "detail": "Allow 'GET'",
+     "rows": []
+    },
+    {
+     "key": "s.member",
+     "label": "the member of the collection, named by the external service identifier, is routed and retrieved with GET: 200 (OK) with the Service Access Information",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.variants -> 200",
+     "rows": [
+      "77347745388a"
+     ]
+    },
+    {
+     "key": "s.collection",
+     "label": "the Service Access Information collection is a path element of the M5 resource structure that has no operation: a GET is not served (404 or 405)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information -> 405",
+     "rows": [
+      "8d533774d873"
+     ]
+    },
+    {
+     "key": "s.sessions",
+     "label": "the provisioning-sessions path element has no operation of its own at M5: a GET is not served (404 or 405)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions -> 404",
+     "rows": [
+      "7028e68f7712"
+     ]
+    },
+    {
+     "key": "s.consumption",
+     "label": "the consumption-reporting endpoint under the Provisioning Session (a path element below {provisioningSessionId}) is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/0e1ce940-04b3-41f2-8392-d59e76d35265/consumption-reporting -> 405 Allow 'POST'",
+     "rows": [
+      "0f6d6a6b875a",
+      "0d6dbfc44754"
+     ]
+    },
+    {
+     "key": "s.openapi",
+     "label": "the Service Access Information that is retrieved conforms to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "key": "sai-m3d",
+   "title": "The Service Access Information at M3d is populated as the clause says: locationReporting present and false, and only the CMCD metrics reporting configurations; the metrics reporting endpoint is routed",
+   "clauses": "4.5.6 of TS 26.512; 9.1, 9.5.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.7,
+   "rows": [
+    "5f1cd697eaba",
+    "b5affdcaee59",
+    "de4b30505d92",
+    "99950d75d73c"
+   ],
+   "checks": [
+    {
+     "key": "m.created",
+     "label": "the Provider provisions two Metrics Reporting Configurations (CMCD and 3GPP DASH) in a Provisioning Session that asks for location reporting (201 each)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0ffade02-04b3-41f2-8392-d59e76d35265/metrics-reporting-configurations -> 201 POST /3gpp-maf-provisioning/v1/provisioning-sessions/0ffade02-04b3-41f2-8392-d59e76d35265/metrics-reporting-configurations -> 201",
+     "rows": []
+    },
+    {
+     "key": "m.location",
+     "label": "the locationReporting property of the Service Access Information at M3d is present and set to false",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.metrics -> 200 {\n\t\"clientMetricsReportingConfigurations\":\t[{\n\t\t\t\"dataNetworkName\":\t\"internet\",\n\t\t\t\"metrics\":\t[\"urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr\"],\n\t\t\t\"metricsReportingConfigurationId\"",
+     "rows": [
+      "5f1cd697eaba"
+     ]
+    },
+    {
+     "key": "m.cmcd-only",
+     "label": "clientMetricsReportingConfigurations at M3d holds one object for the CMCD metrics reporting configuration and none for the other scheme",
+     "ok": true,
+     "detail": "[{'dataNetworkName': 'internet', 'metrics': ['urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr'], 'metricsReportingConfigurationId': '1031947e-04b3-41f2-8392-d59e76d35265', 'negativeCrossingThresholds': {'urn:3gpp:5gms:event-exposure:common-media-client-data#session/pr': [0.5]}, 'pos",
+     "rows": [
+      "b5affdcaee59"
+     ]
+    },
+    {
+     "key": "m.none",
+     "label": "the clientMetricsReportingConfigurations property is left out at M3d when no CMCD metrics reporting configuration is provisioned (here only one of the 3GPP DASH scheme)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.f12.metrics2 -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"1099038e-04b3-41f2-8392-d59e76d35265\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": [
+      "b5affdcaee59"
+     ]
+    },
+    {
+     "key": "m.report",
+     "label": "the metrics reporting endpoint of a Metrics Reporting Configuration under the Provisioning Session is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/0ffade02-04b3-41f2-8392-d59e76d35265/metrics-reporting/1031947e-04b3-41f2-8392-d59e76d35265 -> 405 Allow 'POST'",
+     "rows": [
+      "de4b30505d92",
+      "99950d75d73c"
+     ]
+    },
+    {
+     "key": "m.openapi",
+     "label": "the requests and responses at M1 and M5 of this step conform to the pinned OpenAPI files",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "key": "destroy",
+   "title": "The Provider destroys the Provisioning Sessions and the Media AS keeps only what M1 holds: no Server Certificate and no Content Hosting Configuration of these sessions",
+   "clauses": "5.2.2.6 of TS 26.510; 4.5.2.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 4.1,
+   "rows": [
+    "8c268c8fe6a2"
+   ],
+   "checks": [
+    {
+     "key": "p.put",
+     "label": "when the Media AF replaces a Server Certificate at the Media AS it does so with a PUT to its identifier and a PEM bundle that includes the private key (application/x-pem-file), answered 200 (OK) or 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "[('/certificates/04c8574e-04b3-41f2-8392-d59e76d35265:04fa9628-04b3-41f2-8392-d59e76d35265', 204), ('/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204), ('/certificates/0960e99c-04b3-41f2-8392-d59e76d35265:09a3ff52-04b3-41f2-8392-d59e76d35265', 204)]",
+     "rows": []
+    },
+    {
+     "key": "x.destroy",
+     "label": "the Provider destroys every Provisioning Session of this feature (204)",
+     "ok": true,
+     "detail": "10 sessions",
+     "rows": []
+    },
+    {
+     "key": "x.synced",
+     "label": "the Media AF destroys at the Media AS the Server Certificates and the Content Hosting Configurations that M1 no longer has: none of the destroyed Provisioning Sessions is left there",
+     "ok": true,
+     "detail": "certificates [], configurations []",
+     "rows": [
+      "8c268c8fe6a2"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "fd9884c6c5c6": {
+   "checks": [
+    "the Media AF answers 201 (Created) with the URL of the new Server Certificate resource, including its identifier, in the Location header; the body is empty or a copy of the X.509 certificate",
+    "the Media AF answers 201 (Created) with the URL of the reserved Server Certificate in the Location header and a Certificate Signing Request in the body (application/x-pem-file)"
+   ],
+   "ok": true,
+   "steps": [
+    "sync",
+    "reserve"
+   ]
+  },
+  "4399b5b31795": {
+   "checks": [
+    "the Media AF answers 201 (Created) with the URL of the new Server Certificate resource, including its identifier, in the Location header; the body is empty or a copy of the X.509 certificate",
+    "a Server Certificate created by the Media AF is returned with 200 (OK) as an X.509 certificate in PEM format (application/x-pem-file) once available, and without its private key",
+    "the Media AF answers 201 (Created) with the URL of the reserved Server Certificate in the Location header and a Certificate Signing Request in the body (application/x-pem-file)",
+    "the party that reserved the resource uploads the certificate with PUT: 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "sync",
+    "reserve"
+   ]
+  },
+  "9beb8816da2f": {
+   "checks": [
+    "the first thing that the Media AF does at the Media AS is to retrieve the Server Certificates collection: a GET without a body to the collection under the API root, answered 200 with a JSON array of identifiers that holds those the Media AS has"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "5c38b2aa436f": {
+   "checks": [
+    "the first thing that the Media AF does at the Media AS is to retrieve the Server Certificates collection: a GET without a body to the collection under the API root, answered 200 with a JSON array of identifiers that holds those the Media AS has"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "046ce1cf043a": {
+   "checks": [
+    "every request of the Media AF to the Media AS cites a sub-resource path appended to the base path of the API (the API root of the Media AS)"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "8c268c8fe6a2": {
+   "checks": [
+    "the Media AF destroys the Server Certificate that M1 does not hold: one DELETE of its identifier, answered 204 (No Content) with an empty body, after the enumeration",
+    "afterwards the Media AS holds the Server Certificate that M1 has and no longer the one that M1 does not hold",
+    "the Media AF destroys the Server Certificate at the Media AS as well: a DELETE of its identifier answered 204 (No Content), and the Media AS no longer lists it",
+    "the Media AF destroys at the Media AS the Server Certificates and the Content Hosting Configurations that M1 no longer has: none of the destroyed Provisioning Sessions is left there"
+   ],
+   "ok": true,
+   "steps": [
+    "sync",
+    "owner",
+    "destroy"
+   ]
+  },
+  "7dd3cf0e34e9": {
+   "checks": [
+    "the Media AS refuses a Server Certificate resource representation that is not a PEM-encoded X.509 certificate bundle with its private key (400 with an error message body) and holds nothing of it",
+    "the request body is a PEM-encoded X.509 certificate bundle that includes the private key (application/x-pem-file), the certificate being the one of M1"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "05a721f7ef9e": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with a POST at the identifier that it nominated, answered 201 (Created) with an empty body",
+    "the request body is a PEM-encoded X.509 certificate bundle that includes the private key (application/x-pem-file), the certificate being the one of M1"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "1c8623c78a56": {
+   "checks": [
+    "the identifier that the Media AF nominates at the Media AS is its own: a single path element made from the Provisioning Session and the certificate, which is not the identifier of the certificate at M1"
+   ],
+   "ok": true,
+   "steps": [
+    "sync"
+   ]
+  },
+  "73774bee099d": {
+   "checks": [
+    "the reservation is a POST to the Server Certificates collection of the Provisioning Session with the csr query parameter and the domain name aliases in the body, a JSON array of strings"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "eee966f632d7": {
+   "checks": [
+    "the reservation is a POST to the Server Certificates collection of the Provisioning Session with the csr query parameter and the domain name aliases in the body, a JSON array of strings",
+    "a list of domain names that is not a JSON array is malformed: 400 (Bad Request) with an error message body",
+    "a list of domain names that holds a value that is not a string is malformed: 400 (Bad Request) with an error message body",
+    "a body that is not JSON is malformed: 400 (Bad Request) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "e1385c08d08f": {
+   "checks": [
+    "the reservation is a POST to the Server Certificates collection of the Provisioning Session with the csr query parameter and the domain name aliases in the body, a JSON array of strings"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "72524ee536eb": {
+   "checks": [
+    "the Media AF answers 201 (Created) with the URL of the reserved Server Certificate in the Location header and a Certificate Signing Request in the body (application/x-pem-file)"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "786c37da2383": {
+   "checks": [
+    "the domain name aliases are included in the Certificate Signing Request using the Subject Alternative Name extension"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "0a7bbe90e82e": {
+   "checks": [
+    "an upload whose Content-Type is not the one that clause 8.4.3.2 gives (application/x-pem-file) is refused with 415 (Unsupported Media Type)"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "a5b6ffe553da": {
+   "checks": [
+    "the Provider retrieves the Server Certificate with GET on its identifier: 200 (OK) with the uploaded X.509 certificate (application/x-pem-file) and without a private key"
+   ],
+   "ok": true,
+   "steps": [
+    "reserve"
+   ]
+  },
+  "e2fdc3b90076": {
+   "checks": [
+    "an attempt by a party other than the one that created or reserved the Server Certificate to destroy it elicits 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "owner"
+   ]
+  },
+  "76a8eeb73725": {
+   "checks": [
+    "an attempt by a party other than the one that created or reserved the Server Certificate to destroy it elicits 405 (Method Not Allowed)",
+    "the rule holds for any Server Certificate of the Provisioning Session, not only the one that is in use (405)",
+    "the refused destroy changed nothing: the Server Certificate is still returned at M1, the Media AS still holds it and the Media AF sent no DELETE for it"
+   ],
+   "ok": true,
+   "steps": [
+    "owner"
+   ]
+  },
+  "672511b0cc58": {
+   "checks": [
+    "destroying a Server Certificate that has been reserved but never uploaded elicits 200 (OK) with an empty message body",
+    "the party that created or reserved the Server Certificate destroys it once nothing refers to it: 204 (No Content) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "owner"
+   ]
+  },
+  "a26ed10e3fec": {
+   "checks": [
+    "the Provider destroys the Content Hosting Configuration (200)"
+   ],
+   "ok": true,
+   "steps": [
+    "owner"
+   ]
+  },
+  "7855e5510859": {
+   "checks": [
+    "the Provider destroys the Content Hosting Configuration (200)"
+   ],
+   "ok": true,
+   "steps": [
+    "owner"
+   ]
+  },
+  "028277e67a74": {
+   "checks": [
+    "a Content Hosting Configuration whose distribution configurations nominate different domain name aliases from among the Subject Alternative Names of one Server Certificate (one of them by wildcard matching) is created: 201 (Created)",
+    "the Media AF gives the Media AS the domain name aliases of the distribution configurations (the Media AS needs them for its CORS response headers)",
+    "a domainNameAlias that matches none of the Subject Alternative Names of the referenced Server Certificate fails the creation with 400 (Bad Request) and an error message body",
+    "a distribution configuration of mode PUSH may not have a domainNameAlias (the Media AS is the pushing client): the creation fails with 400 (Bad Request)"
+   ],
+   "ok": true,
+   "steps": [
+    "alias",
+    "refusals"
+   ]
+  },
+  "7b3970b3bd39": {
+   "checks": [
+    "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution one)",
+    "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution two)",
+    "the alias appears in the baseURL assigned by the Media AF instead of the canonical domain name, which is still assigned and is a different name (distribution wild)",
+    "a distribution configuration without an alias has the canonical domain name in its baseURL",
+    "the domain name alias is nominated when (and only when) the Content Hosting Configuration is created: an update that changes it does not change it (the alias and the baseURL are as created)"
+   ],
+   "ok": true,
+   "steps": [
+    "alias"
+   ]
+  },
+  "0d4678f7c010": {
+   "checks": [
+    "the Media AF provisions the Server Certificate that the Content Hosting Configuration refers to at the Media AS before it provisions the configuration (the certificate is POSTed at the Media AS first, answered 201)",
+    "a certificateId that does not name a Server Certificate of the Provisioning Session is a reference to an invalid resource: the creation fails with 400 (Bad Request) and an error message body",
+    "a certificateId that names a Server Certificate with no X.509 certificate yet (reserved, not uploaded) is not valid: the creation fails with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "alias",
+    "refusals"
+   ]
+  },
+  "31386401446a": {
+   "checks": [
+    "a domainNameAlias that is not a syntactically valid Fully-Qualified Domain Name fails the creation with 400 (Bad Request) and an error message body",
+    "a domainNameAlias with no certificateId fails the creation with 400 (Bad Request) and an error message body",
+    "a domainNameAlias that matches none of the Subject Alternative Names of the referenced Server Certificate fails the creation with 400 (Bad Request) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "33789659af63": {
+   "checks": [
+    "a distribution configuration of mode PUSH may not have an entryPoint: the creation fails with 400 (Bad Request)",
+    "a distribution configuration of mode PUSH needs the push-based ingest method in the Content Hosting Configuration: with pull ingest the creation fails with 400 (Bad Request)",
+    "a distribution configuration without a mode is a distribution at M4 by pull: the Media AF assigns a canonical domain name and a baseURL (an M4 service location) to each of the four"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "7504deebd232": {
+   "checks": [
+    "an ingestConfiguration.protocol that is not a term of the content ingest protocol vocabulary fails the creation with 400 (Bad Request)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "2d5248e8f714": {
+   "checks": [
+    "a Content Hosting Configuration without the ingestConfiguration (cardinality 1..1) fails the creation with 400 (Bad Request)",
+    "pull-based ingest needs the ingest baseURL from the Media Application Provider: without it the creation fails with 400 (Bad Request)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "88d3c0bc9473": {
+   "checks": [
+    "the same DistributionNetworkType may appear at most once in supplementaryDistributionNetworks: a second one fails the creation with 400 (Bad Request)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "d4906e7f321a": {
+   "checks": [
+    "the protocol property shall not be present in the entry point of a distribution configuration: the creation fails with 400 (Bad Request)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "b0591ef74bb6": {
+   "checks": [
+    "the protocol property shall not be present in the entry point of a distribution configuration: the creation fails with 400 (Bad Request)",
+    "every Media Entry Point of the Service Access Information has the contentType of its distribution configuration and none has a protocol (the two are mutually exclusive)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "286ea60beb02": {
+   "checks": [
+    "the profiles array of an entry point, when present, has at least one item: an empty one fails the creation with 400 (Bad Request)",
+    "the profiles of an entry point are in the Service Access Information only where the configuration has them, as a list with at least one item"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "9f1bb5eabade": {
+   "checks": [
+    "the profiles array of an entry point, when present, has at least one item: an empty one fails the creation with 400 (Bad Request)",
+    "the profiles of an entry point are in the Service Access Information only where the configuration has them, as a list with at least one item"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "41eda3e625ba": {
+   "checks": [
+    "the relativePath of an entry point is a relative path, without a scheme or a leading forward slash: '/manifest.mpd' fails the creation with 400 (Bad Request)",
+    "the relativePath of an entry point is a relative path, without a scheme or a leading forward slash: 'http://example.test/manifest.mpd' fails the creation with 400 (Bad Request)",
+    "the locator of a Media Entry Point is the baseURL of its distribution followed by the relativePath unchanged: the Media AF adds no path element in front of the relativePath (including for a nested path)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "05418c7b7838": {
+   "checks": [
+    "a reference to a Content Preparation Template that does not exist is a reference to an invalid resource: 400 (Bad Request) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "2bc707ebe35e": {
+   "checks": [
+    "the locators array of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+    "the locators array of geoFencing has at least one member: an empty one fails the creation with 400 (Bad Request)",
+    "a distribution configuration with geo-fencing of the ISO 3166 locator type (a country code and a country subdivision code) is accepted, kept at M1 and given to the Media AS unchanged: the locator type and the locators",
+    "the Media AF gives the Media AS the locator type and the locators of each distribution configuration that has geo-fencing, and the Media AS takes the configuration (201)",
+    "the client is in Spain (the address ranges of the Media AS say so): a distribution configuration that lists ES serves it, with the bytes of the Origin (200)",
+    "a distribution configuration that lists other zones (FR, GB-ENG) does not serve the same client: access is refused (a 4xx status) and the media is not served"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants",
+    "geo"
+   ]
+  },
+  "70c6e4b49160": {
+   "checks": [
+    "the locators array of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+    "the locatorType of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+    "a Content Hosting Configuration whose distribution configurations limit access to countries (ISO 3166 locator type, country codes and a country subdivision code) is created: 201 (Created), the geo-fencing kept",
+    "the Media AF gives the Media AS the locator type and the locators of each distribution configuration that has geo-fencing, and the Media AS takes the configuration (201)",
+    "the client is in Spain (the address ranges of the Media AS say so): a distribution configuration that lists ES serves it, with the bytes of the Origin (200)",
+    "a distribution configuration that lists other zones (FR, GB-ENG) does not serve the same client: access is refused (a 4xx status) and the media is not served"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "geo"
+   ]
+  },
+  "b6840ddf943a": {
+   "checks": [
+    "the locatorType of geoFencing is required: without it the creation fails with 400 (Bad Request)",
+    "a Content Hosting Configuration that is acceptable but cannot be provisioned fails with 500 (Internal Server Error) and an error message body",
+    "the failure response indicates which of the requested distributions could not be accommodated, not only the first: the geo-fencing locator type of each of the two distributions and the affinity groups are named (as JSON pointers)",
+    "a distribution configuration with geo-fencing of the ISO 3166 locator type (a country code and a country subdivision code) is accepted, kept at M1 and given to the Media AS unchanged: the locator type and the locators",
+    "the client is in Spain (the address ranges of the Media AS say so): a distribution configuration that lists ES serves it, with the bytes of the Origin (200)",
+    "a distribution configuration that lists other zones (FR, GB-ENG) does not serve the same client: access is refused (a 4xx status) and the media is not served"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants",
+    "geo"
+   ]
+  },
+  "3fe2689dbcba": {
+   "checks": [
+    "a Content Hosting Configuration that is acceptable but cannot be provisioned fails with 500 (Internal Server Error) and an error message body",
+    "the failure response indicates which of the requested distributions could not be accommodated, not only the first: the geo-fencing locator type of each of the two distributions and the affinity groups are named (as JSON pointers)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "b368e40d7b0e": {
+   "checks": [
+    "a Content Hosting Configuration that is acceptable but cannot be provisioned fails with 500 (Internal Server Error) and an error message body",
+    "the failure response indicates which of the requested distributions could not be accommodated, not only the first: the geo-fencing locator type of each of the two distributions and the affinity groups are named (as JSON pointers)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "5200f6a7c833": {
+   "checks": [
+    "distributions that declare different affinity groups cannot have their service locations co-located on the one Media AS: the creation fails with 500 (Internal Server Error) and an error message body",
+    "the failure response names the affinityGroup property",
+    "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "92810f5afe94": {
+   "checks": [
+    "distributions that declare different affinity groups cannot have their service locations co-located on the one Media AS: the creation fails with 500 (Internal Server Error) and an error message body",
+    "the failure response names the affinityGroup property",
+    "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals",
+    "variants"
+   ]
+  },
+  "e00519201e8b": {
+   "checks": [
+    "creating a Content Hosting Configuration in a Provisioning Session of a type other than MS_DOWNLINK fails with 403 (Forbidden) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "6c7e66254be5": {
+   "checks": [
+    "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)",
+    "the Media Entry Point of each distribution configuration is returned as nominated: the relative path, the content type and, for the first, the profile",
+    "the Media AF gives the Media AS the whole Content Hosting Configuration: the one ingest configuration and every distribution configuration with its own entry point and the geo-fencing",
+    "two distribution configurations of one Content Hosting Configuration serve the same ingested media file from their own service locations (the same bytes, fetched from the Origin at the one ingest baseURL)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "240e1ecfe225": {
+   "checks": [
+    "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "3ba92e14c1aa": {
+   "checks": [
+    "a Content Hosting Configuration with four distribution configurations (two formats on one ingested content, a nested entry point, a distribution without an entry point), one affinity group and geo-fencing is created: 201 (Created)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "237e068c47c3": {
+   "checks": [
+    "the distribution configurations share the single ingestConfiguration of the Content Hosting Configuration (one ingest baseURL, returned unchanged)",
+    "two distribution configurations of one Content Hosting Configuration serve the same ingested media file from their own service locations (the same bytes, fetched from the Origin at the one ingest baseURL)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "81ecc81eaecb": {
+   "checks": [
+    "the Provider retrieves the Content Hosting Configuration with GET (200) and gets the stored representation: the name and the distribution configurations as created, with the values that the Media AF assigned"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "52bc7d6f6c36": {
+   "checks": [
+    "the Provider retrieves the Content Hosting Configuration with GET (200) and gets the stored representation: the name and the distribution configurations as created, with the values that the Media AF assigned"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "7faa7fbe6d52": {
+   "checks": [
+    "the Provider retrieves the Content Hosting Configuration with GET (200) and gets the stored representation: the name and the distribution configurations as created, with the values that the Media AF assigned"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "bab70eeacdb4": {
+   "checks": [
+    "a method that the Content Hosting Provisioning API does not offer on a sub-resource (a GET of the purge operation, which is a POST) is refused with 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "fcbcd56f6666": {
+   "checks": [
+    "the Media AF gives the Media AS the whole Content Hosting Configuration: the one ingest configuration and every distribution configuration with its own entry point and the geo-fencing",
+    "two distribution configurations of one Content Hosting Configuration serve the same ingested media file from their own service locations (the same bytes, fetched from the Origin at the one ingest baseURL)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "57dd8fcbe619": {
+   "checks": [
+    "the Service Access Information lists the Media Entry Points of the distribution configurations, one for each that has an entry point (the one without is not listed)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "f747e441a736": {
+   "checks": [
+    "the Service Access Information lists the Media Entry Points of the distribution configurations, one for each that has an entry point (the one without is not listed)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "77834cc48cae": {
+   "checks": [
+    "the locator of a Media Entry Point is the baseURL of its distribution followed by the relativePath unchanged: the Media AF adds no path element in front of the relativePath (including for a nested path)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "5ab8b2f01a6c": {
+   "checks": [
+    "every Media Entry Point of the Service Access Information has the contentType of its distribution configuration and none has a protocol (the two are mutually exclusive)"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "1c2181dec001": {
+   "checks": [
+    "every Media Entry Point of the Service Access Information has the contentType of its distribution configuration and none has a protocol (the two are mutually exclusive)",
+    "the profiles of an entry point are in the Service Access Information only where the configuration has them, as a list with at least one item"
+   ],
+   "ok": true,
+   "steps": [
+    "variants"
+   ]
+  },
+  "89d9863d4bc5": {
+   "checks": [
+    "any usage of the HTTP POST method on the Service Access Information resource collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "ae4a28eabe0d": {
+   "checks": [
+    "any usage of the HTTP POST method on the Service Access Information resource collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "e147ba92b856": {
+   "checks": [
+    "any usage of the HTTP PUT method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)",
+    "any usage of the HTTP PATCH method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "cbf7fd0df162": {
+   "checks": [
+    "any usage of the HTTP PUT method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)",
+    "any usage of the HTTP PATCH method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "75f82b7e1143": {
+   "checks": [
+    "any usage of the HTTP DELETE method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "7a4ed1f8388e": {
+   "checks": [
+    "any usage of the HTTP DELETE method in relation to the URL of a member of the Service Access Information collection results in 405 (Method Not Allowed)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "77347745388a": {
+   "checks": [
+    "the member of the collection, named by the external service identifier, is routed and retrieved with GET: 200 (OK) with the Service Access Information"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "8d533774d873": {
+   "checks": [
+    "the Service Access Information collection is a path element of the M5 resource structure that has no operation: a GET is not served (404 or 405)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "7028e68f7712": {
+   "checks": [
+    "the provisioning-sessions path element has no operation of its own at M5: a GET is not served (404 or 405)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "0f6d6a6b875a": {
+   "checks": [
+    "the consumption-reporting endpoint under the Provisioning Session (a path element below {provisioningSessionId}) is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "0d6dbfc44754": {
+   "checks": [
+    "the consumption-reporting endpoint under the Provisioning Session (a path element below {provisioningSessionId}) is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m5"
+   ]
+  },
+  "5f1cd697eaba": {
+   "checks": [
+    "the locationReporting property of the Service Access Information at M3d is present and set to false"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m3d"
+   ]
+  },
+  "b5affdcaee59": {
+   "checks": [
+    "clientMetricsReportingConfigurations at M3d holds one object for the CMCD metrics reporting configuration and none for the other scheme",
+    "the clientMetricsReportingConfigurations property is left out at M3d when no CMCD metrics reporting configuration is provisioned (here only one of the 3GPP DASH scheme)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m3d"
+   ]
+  },
+  "de4b30505d92": {
+   "checks": [
+    "the metrics reporting endpoint of a Metrics Reporting Configuration under the Provisioning Session is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m3d"
+   ]
+  },
+  "99950d75d73c": {
+   "checks": [
+    "the metrics reporting endpoint of a Metrics Reporting Configuration under the Provisioning Session is routed and offers only POST: a GET gets 405 (Method Not Allowed) that names POST"
+   ],
+   "ok": true,
+   "steps": [
+    "sai-m3d"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "sync",
+   "key": "y.foreign",
+   "text": "a Server Certificate of the Media AS whose identifier does not start with the identifier of a Provisioning Session (it was not made by the Media AF) is kept by the Media AF"
+  },
+  {
+   "step": "reserve",
+   "key": "r.malformed.name",
+   "text": "a list with a string that is not a valid domain name is answered 400"
+  },
+  {
+   "step": "owner",
+   "key": "o.later.status",
+   "text": "the answer for the identifier of a destroyed Server Certificate is 404"
+  },
+  {
+   "step": "alias",
+   "key": "a.cors",
+   "text": "a request at M4d to the alias name http://www.alias-one.example.test/ with Origin https://www.alias-one.example.test is answered 404, Access-Control-Allow-Origin None"
+  },
+  {
+   "step": "alias",
+   "key": "a.update.status",
+   "text": "the update that changes a domain name alias is answered 403"
+  },
+  {
+   "step": "geo",
+   "key": "g.deny.status",
+   "text": "the Media AS refuses a client outside the listed zones with 403"
+  },
+  {
+   "step": "sai-m5",
+   "key": "s.create.allow",
+   "text": "the Allow header of that 405 is None"
+  },
+  {
+   "step": "sai-m3d",
+   "key": "m.location.m5",
+   "text": "the locationReporting property of the Service Access Information at M5 is True"
+  }
+ ]
+}

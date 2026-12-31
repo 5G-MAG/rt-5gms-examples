@@ -1,0 +1,1194 @@
+{
+ "title": "Feature 9: the real Media Session Handler against the real Media AF (Provider at M1, Session Handler at M5)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provision",
+   "title": "The Provider provisions location reporting, consumption reporting and metrics reporting at M1; the Media AF refuses a negative offset or duration and offers the configuration in the Service Access Information",
+   "clauses": "5.2.2.2, 5.2.11, 5.2.12, 8.11.3.1 and 9.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.8,
+   "rows": [
+    "9298aa20a82a"
+   ],
+   "checks": [
+    {
+     "key": "p.session.exit",
+     "label": "the Provider creates a Provisioning Session that requires location reporting (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.consumption",
+     "label": "the Provider activates consumption reporting with an interval of 2 s, every client and access reporting (201 Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.metrics",
+     "label": "the Provider creates a Metrics Reporting Configuration of the 3GPP DASH scheme with reportingStartOffset 3 and reportingDuration 6 (201 Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.offset.negative",
+     "label": "a negative reportingStartOffset is refused with 400 (Bad Request) and an error message body: the value shall not be negative",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/metrics-reporting-configurations -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Bad Metrics Reporting Configuration: Field \\\"reportingStartOffset\\\" value is less than 0.0 [range [0.0..in",
+     "rows": []
+    },
+    {
+     "key": "p.duration.negative",
+     "label": "a negative reportingDuration is refused with 400 (Bad Request) and an error message body: the value shall not be negative",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/metrics-reporting-configurations -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Bad Metrics Reporting Configuration: Field \\\"reportingDuration\\\" value is less than 0.0 [range [0.0..inf]]",
+     "rows": []
+    },
+    {
+     "key": "p.refused.uncreated",
+     "label": "the refused creations left nothing behind: the Service Access Information offers the one metrics configuration that was created and no other",
+     "ok": true,
+     "detail": "['0739548c-04b4-41f2-80d2-291857821ff3'] before, ['0739548c-04b4-41f2-80d2-291857821ff3'] after",
+     "rows": []
+    },
+    {
+     "key": "p.sai.consumption",
+     "label": "the Service Access Information carries the Client Consumption Reporting Configuration of the Provider (interval 2, every client, access reporting) and locationReporting true",
+     "ok": true,
+     "detail": "{'clientConsumptionReportingConfiguration': {'accessReporting': True, 'reportingInterval': 2, 'samplePercentage': 100, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}, 'clientMetricsReportingConfigurations': [{'metrics': ['urn:3GPP:ns:PSS:DASH:QM10#AvgThroughput'], 'met",
+     "rows": []
+    },
+    {
+     "key": "p.sai.metrics",
+     "label": "the Service Access Information carries the Client Metrics Reporting Configuration with the interval, offset and duration that the Provider set (2, 3, 6)",
+     "ok": true,
+     "detail": "{'metrics': ['urn:3GPP:ns:PSS:DASH:QM10#AvgThroughput'], 'metricsReportingConfigurationId': '0739548c-04b4-41f2-80d2-291857821ff3', 'reportingDuration': 6, 'reportingInterval': 2, 'reportingStartOffset': 3, 'samplePercentage': 100, 'samplingPeriod': 1, 'scheme': 'urn:3GPP:ns:PSS:DASH:QM10', 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}",
+     "rows": [
+      "9298aa20a82a"
+     ]
+    },
+    {
+     "key": "p.openapi",
+     "label": "provisioning for the Media Session Handler: every request and response body conforms to the pinned OpenAPI files (6 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "run-client",
+   "title": "The real Media Session Handler runs on the JVM against the Media AF: a service that the Media AF does not know, then a media delivery session, consumption and metrics reporting, a change of the configuration at M1, the end",
+   "clauses": "5.3.2.3, 5.3.5, 5.3.6 and 11.2.2.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 599.2,
+   "rows": [],
+   "checks": [
+    {
+     "key": "j.point",
+     "label": "the Media Session Handler runs its session against the Media AF up to the point where the Provider changes the configuration (Gradle started it in 565 s)",
+     "ok": true,
+     "detail": "the test did not reach the point; see the Gradle log",
+     "rows": []
+    },
+    {
+     "key": "j.gradle",
+     "label": "Gradle ran the test class of the Media Session Handler to its end and exited with 0",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "j.junit",
+     "label": "the test of the Media Session Handler ran (it was not skipped) and passed",
+     "ok": true,
+     "detail": "{'theMediaSessionHandlerWorksAgainstTheRealMediaAf': 'passed'} ",
+     "rows": []
+    },
+    {
+     "key": "j.observed",
+     "label": "the test left its observations (what the Media Session Handler handed to the Media Stream Handler and held)",
+     "ok": true,
+     "detail": "66 events",
+     "rows": []
+    },
+    {
+     "key": "j.recorded",
+     "label": "the recorder in front of the Media AF saw the requests of the Media Session Handler",
+     "ok": true,
+     "detail": "36 exchanges",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "session",
+   "title": "The Media Session Handler acquires the Service Access Information at M5 and starts the media delivery session; an unknown service is refused and ends in ERRORED",
+   "clauses": "5.3.2.3, 9.2.2 and 11.2.2.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "88230986985c",
+    "f9949540318f",
+    "fdbbdacb09c4",
+    "3c9c4a0da7a3",
+    "1926331b6e28",
+    "966d6792bfb5",
+    "13f73e63e0ce",
+    "717b54b6128f",
+    "55b45f09dc14",
+    "09fdddfede39",
+    "cbee2d6a3c48",
+    "e2d71b47dd9b",
+    "712f0446f05b"
+   ],
+   "checks": [
+    {
+     "key": "s.unknown.request",
+     "label": "for a service that the Media AF does not know the Media Session Handler asks the Media AF once with GET service-access-information/{externalServiceId} (empty body)",
+     "ok": true,
+     "detail": "['GET /3gpp-maf-session-handling/v1/service-access-information/no.such.service.example -> 404']",
+     "rows": [
+      "88230986985c",
+      "f9949540318f"
+     ]
+    },
+    {
+     "key": "s.unknown.answer",
+     "label": "the Media AF refuses the unknown service with 404 (Not Found) and an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/no.such.service.example -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Service Access Information not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"No Provisioning Session has the external service identifier [no.such.service.",
+     "rows": []
+    },
+    {
+     "key": "s.unknown.state",
+     "label": "the media delivery session of the unknown service does not start: the Media Session Handler reports that the creation did not succeed and its state is ERRORED",
+     "ok": true,
+     "detail": "{'t': 1798678718722, 'kind': 'session-start', 'service': 'no.such.service.example', 'succeeded': False, 'state': 'ERRORED', 'mediaDeliverySessionIdentifier': 'd21c0c0e-a20c-4cef-bc51-a685c53e4254'}",
+     "rows": [
+      "fdbbdacb09c4"
+     ]
+    },
+    {
+     "key": "s.unknown.notified",
+     "label": "the application is told with the notification ERROR_SESSION_HANDLING",
+     "ok": true,
+     "detail": "[{'t': 1798678718722, 'kind': 'notification', 'event': 'ERROR_SESSION_HANDLING', 'mediaDeliverySessionIdentifier': 'd21c0c0e-a20c-4cef-bc51-a685c53e4254', 'mediaEntryPointUrl': None}]",
+     "rows": []
+    },
+    {
+     "key": "s.first",
+     "label": "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.session-handler -> 200",
+     "rows": [
+      "3c9c4a0da7a3",
+      "88230986985c",
+      "f9949540318f",
+      "1926331b6e28",
+      "966d6792bfb5"
+     ]
+    },
+    {
+     "key": "s.first.status",
+     "label": "the Media AF answers the retrieval with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "s.first.body",
+     "label": "the Service Access Information that the Media AF sent names the Provisioning Session of the Provider",
+     "ok": true,
+     "detail": "{\n\t\"clientConsumptionReportingConfiguration\":\t{\n\t\t\"accessReporting\":\ttrue,\n\t\t\"reportingInterval\":\t2,\n\t\t\"samplePercentage\":\t100,\n\t\t\"serverAddresses\":\t[\"http://127.0.0.56:17781/3gpp-maf-session-handling",
+     "rows": [
+      "966d6792bfb5"
+     ]
+    },
+    {
+     "key": "s.addresses",
+     "label": "setup: the Media AF lists the address that the recorder presented to it (127.0.0.56) as the address of the reporting configurations, and not the address that the Media Session Handler was given (127.0.0.55)",
+     "ok": true,
+     "detail": "['http://127.0.0.56:17781/3gpp-maf-session-handling/v1/', 'http://127.0.0.56:17781/3gpp-maf-session-handling/v1/']",
+     "rows": []
+    },
+    {
+     "key": "s.started",
+     "label": "the media delivery session of the provisioned service starts: the state is ACTIVE",
+     "ok": true,
+     "detail": "{'t': 1798678718755, 'kind': 'session-start', 'service': 'org.example.session-handler', 'succeeded': True, 'state': 'ACTIVE', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16'}",
+     "rows": [
+      "13f73e63e0ce",
+      "717b54b6128f"
+     ]
+    },
+    {
+     "key": "s.activated",
+     "label": "the application is told with SESSION_HANDLING_ACTIVATED, with the media delivery session identifier and the Media Entry Point URL",
+     "ok": true,
+     "detail": "[{'t': 1798678718755, 'kind': 'notification', 'event': 'SESSION_HANDLING_ACTIVATED', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16', 'mediaEntryPointUrl': 'http://media.example.org/m4d/provisioning-session-x/manifest.mpd'}]",
+     "rows": [
+      "13f73e63e0ce"
+     ]
+    },
+    {
+     "key": "s.playback",
+     "label": "the Media Access Function is given the media delivery session identifier of the session and the Media Entry Point (the MPD URL of the application) in the playback request",
+     "ok": true,
+     "detail": "{'t': 1798678718755, 'kind': 'trigger-playback', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16', 'entryPoints': [{'locator': 'http://media.example.org/m4d/provisioning-session-x/manifest.mpd', 'contentType': 'application/dash+xml'}], 'consumptionRequest': {'accessReporting'",
+     "rows": [
+      "55b45f09dc14"
+     ]
+    },
+    {
+     "key": "s.held",
+     "label": "the Media Session Handler holds the Service Access Information of the Media AF as the Provider provisioned it: the Provisioning Session, the consumption reporting interval and access reporting, location reporting, and the metrics configuration with its offset and duration",
+     "ok": true,
+     "detail": "{'provisioningSessionId': '05eda0ce-04b4-41f2-80d2-291857821ff3', 'provisioningSessionType': 'MS_DOWNLINK', 'clientConsumptionReportingConfiguration': {'serverAddresses': ['http://127.0.0.56:17781/3gpp-maf-session-handling/v1/'], 'samplePercentage': 100.0, 'reportingInterval': 2, 'accessReporting': True}, 'clientMetricsReportingConfigurations': [{'metricsReportingConfigurationId': '0739548c-04b4-4",
+     "rows": [
+      "966d6792bfb5",
+      "09fdddfede39"
+     ]
+    },
+    {
+     "key": "s.cite",
+     "label": "every request of the media delivery session at M5 cites the media delivery session identifier of the Media Session Handler (CMCD-Session with the key sid): 35 requests",
+     "ok": true,
+     "detail": "['sid=\"7030ab7c-1237-4af1-b5cc-308ce9662f16\"']",
+     "rows": [
+      "cbee2d6a3c48"
+     ]
+    },
+    {
+     "key": "s.recheck",
+     "label": "while the Service Access Information is unchanged the Media Session Handler checks for an update with a conditional GET that cites the entity tag and the modification time of its copy, and the Media AF answers 304 (Not Modified)",
+     "ok": true,
+     "detail": "etag '\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', [('\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', 'Thu, 31 Dec 2026 00:58:38 GMT', 304), ('\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', 'Thu, 31 Dec 2026 00:58:38 GMT', 304), ('\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', 'Thu, 31 Dec 2026 00:58:38 GMT', 304)]",
+     "rows": [
+      "e2d71b47dd9b"
+     ]
+    },
+    {
+     "key": "s.maxage",
+     "label": "every successful answer of the Media AF to the retrieval carries Cache-Control with max-age or Expires, which guide the checks of the Media Session Handler (21 answers)",
+     "ok": true,
+     "detail": "[(200, 'max-age=2', None), (304, 'max-age=2', None), (304, 'max-age=2', None)]",
+     "rows": [
+      "712f0446f05b"
+     ]
+    },
+    {
+     "key": "s.recheck.time",
+     "label": "the checks come when the time to live of the answer has elapsed (max-age of the Media AF) and not sooner",
+     "ok": true,
+     "detail": "max-age 'max-age=2', gaps [2.02, 2.0, 2.0, 2.0, 2.0]",
+     "rows": [
+      "e2d71b47dd9b",
+      "712f0446f05b"
+     ]
+    },
+    {
+     "key": "s.openapi",
+     "label": "the Service Access Information at M5: every request and response body conforms to the pinned OpenAPI files (22 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "consumption",
+   "title": "The Media Session Handler asks for a consumption report at the start and at every reporting interval with the parameters of the configuration, submits each report to the Media AF, which accepts and keeps it",
+   "clauses": "5.3.6.1, 5.3.6.2 and 9.6.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "09fdddfede39",
+    "1a3162b114e9",
+    "cf4a3480eb25",
+    "7ddd962b7151",
+    "a5e7ab90bc46",
+    "f50a7a3402e2",
+    "82d447f07bec",
+    "af3281990e60",
+    "cc792660d1c1",
+    "b9b4614259de",
+    "43f5d7dc1331",
+    "cb9a085d49eb",
+    "c160925c7832",
+    "20dbf89e3998",
+    "ba6469f9d492"
+   ],
+   "checks": [
+    {
+     "key": "c.playback",
+     "label": "before the playback starts the Media Access Function is told what consumption reporting needs: accessReporting and locationReporting of the configuration (true and true)",
+     "ok": true,
+     "detail": "{'accessReporting': True, 'locationReporting': True}",
+     "rows": [
+      "09fdddfede39",
+      "1a3162b114e9"
+     ]
+    },
+    {
+     "key": "c.start",
+     "label": "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+     "ok": true,
+     "detail": "{'t': 1798678718778, 'kind': 'ask-consumption-report', 'number': 1, 'accessReporting': True, 'locationReporting': True} after ready 0.02",
+     "rows": [
+      "cf4a3480eb25",
+      "09fdddfede39",
+      "1a3162b114e9",
+      "7ddd962b7151",
+      "a5e7ab90bc46",
+      "f50a7a3402e2"
+     ]
+    },
+    {
+     "key": "c.interval",
+     "label": "a consumption report is asked for at every reporting interval of the configuration (2 s): the requests of the first part of the session are 2 to 3.9 s apart (the interval restarts when a report arrives)",
+     "ok": true,
+     "detail": "gaps [2.41, 2.41, 2.41, 2.4, 2.41]",
+     "rows": [
+      "82d447f07bec",
+      "1a3162b114e9"
+     ]
+    },
+    {
+     "key": "c.reset",
+     "label": "whenever a consumption report is produced the interval timer is reset and counts down again: the next request comes one interval (2 s) after the report, not one interval after the previous request (the player takes 0.4 s to answer)",
+     "ok": true,
+     "detail": "time from the report to the next request: [2.0, 2.0, 2.0, 2.0, 2.0]",
+     "rows": [
+      "af3281990e60"
+     ]
+    },
+    {
+     "key": "c.post.where",
+     "label": "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+     "ok": true,
+     "detail": "http://127.0.0.56:17781/3gpp-maf-session-handling/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/consumption-reporting/; ['http://127.0.0.56:17781/3gpp-maf-session-handling/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/consumption-reporting/']",
+     "rows": [
+      "cf4a3480eb25",
+      "82d447f07bec",
+      "cc792660d1c1",
+      "b9b4614259de",
+      "43f5d7dc1331",
+      "cb9a085d49eb",
+      "f50a7a3402e2"
+     ]
+    },
+    {
+     "key": "c.post.json",
+     "label": "the report is a JSON document (application/json) that carries the media delivery session identifier of the session as sessionId",
+     "ok": true,
+     "detail": "[('application/json', b'{\"reportingClientId\":\"e2e-client-1\",\"mediaPlayerEntry\":\"http://media.example.org/m4d/provisioning-session-x/manifest.mpd'), ('application/json', b'{\"reportingClientId\":\"e2e-client-1\",\"mediaPlayerEntry\":\"http://media.example.org/m4d/provisioning-session-x/manifest.mpd')]",
+     "rows": [
+      "c160925c7832",
+      "20dbf89e3998",
+      "1a3162b114e9"
+     ]
+    },
+    {
+     "key": "c.post.count",
+     "label": "every report that the Media Stream Handler gave is submitted once, and the Media Session Handler submits nothing else (the reports of the first part of the session, up to the destruction of the configuration)",
+     "ok": true,
+     "detail": "8 given, 8 submitted before the destruction",
+     "rows": [
+      "cf4a3480eb25",
+      "82d447f07bec"
+     ]
+    },
+    {
+     "key": "c.post.content",
+     "label": "the reports are submitted as the Media Stream Handler gave them, with the session identifier added (same unit, same client, same entry)",
+     "ok": true,
+     "detail": "[b'{\"reportingClientId\":\"e2e-client-1\",\"mediaPlayerEntry\":\"http://media.example.org/m4d/provisioning-se']",
+     "rows": [
+      "1a3162b114e9"
+     ]
+    },
+    {
+     "key": "c.post.status",
+     "label": "the Media AF acknowledges each report with 200 (OK) and an empty body (a report that was in flight when the Provider destroyed the configuration is judged by c.post.flight)",
+     "ok": true,
+     "detail": "[(200, b''), (200, b''), (200, b''), (200, b''), (200, b''), (200, b''), (200, b''), (200, b''), (200, b''), (200, b'')]",
+     "rows": [
+      "cc792660d1c1",
+      "43f5d7dc1331"
+     ]
+    },
+    {
+     "key": "c.stored",
+     "label": "the Media AF keeps every report that it accepted and nothing else: one file per submission with the bytes that the Media Session Handler sent (leaving out a report that it refused with 403 after the destruction of the configuration)",
+     "ok": true,
+     "detail": "11 files, 11 submissions, 0 of them refused after the destruction",
+     "rows": [
+      "cc792660d1c1"
+     ]
+    },
+    {
+     "key": "c.post.flight",
+     "label": "a report that reaches the Media AF within a second of the destruction of the configuration, or after it and before the Media Session Handler has found it, is acknowledged with 200 (OK) if it came first, otherwise refused with 403 (Forbidden) and a problem details body, and then it is not kept (1 reports in flight, 0 refused)",
+     "ok": true,
+     "detail": "[(200, b'')]",
+     "rows": []
+    },
+    {
+     "key": "c.notified",
+     "label": "the application is told of each accepted report with NEW_CONSUMPTION_REPORT",
+     "ok": true,
+     "detail": "11 notifications, 11 accepted reports",
+     "rows": []
+    },
+    {
+     "key": "c.stop",
+     "label": "when the media delivery session comes to an end the interval timer is disabled: no further request for a report during the 5 s after the end",
+     "ok": true,
+     "detail": "{'t': 1798678764668, 'kind': 'after-the-end', 'asksAtTheEnd': 14, 'asksFiveSecondsLater': 14}",
+     "rows": [
+      "ba6469f9d492"
+     ]
+    },
+    {
+     "key": "c.stop.posts",
+     "label": "no report is submitted after the end of the session (apart from one in flight)",
+     "ok": true,
+     "detail": "0 late submissions",
+     "rows": [
+      "ba6469f9d492"
+     ]
+    },
+    {
+     "key": "c.openapi",
+     "label": "the consumption reports at M5: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "cb9a085d49eb",
+      "20dbf89e3998"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "metrics",
+   "title": "The Media Session Handler requests and submits QoE metrics reports from the offset of the configuration, for its duration and at its interval; the Media AF accepts and keeps them",
+   "clauses": "5.3.5.1, 5.3.5.2, 8.11.3.1 and 9.5.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "48525913b52a",
+    "e44af2ac14f8",
+    "080560fa0cee",
+    "6d6027766ecc"
+   ],
+   "checks": [
+    {
+     "key": "m.playback",
+     "label": "the Media Player is asked to create a metrics collection job for the configuration of the Service Access Information, with its scheme, its metrics, its sampling period and its reporting interval",
+     "ok": true,
+     "detail": "{'configurationId': '0739548c-04b4-41f2-80d2-291857821ff3', 'scheme': 'urn:3GPP:ns:PSS:DASH:QM10', 'metrics': ['urn:3GPP:ns:PSS:DASH:QM10#AvgThroughput'], 'samplingPeriod': 1, 'reportingInterval': 2, 'reportingStartOffset': 3, 'reportingDuration': 6}",
+     "rows": [
+      "48525913b52a"
+     ]
+    },
+    {
+     "key": "m.offset",
+     "label": "no metrics are requested before the reportingStartOffset of the configuration (3 s after the start of the media delivery session) and the first request comes at the first interval after it",
+     "ok": true,
+     "detail": "requests at [4.02, 6.43, 8.84] s after ready",
+     "rows": [
+      "e44af2ac14f8"
+     ]
+    },
+    {
+     "key": "m.duration",
+     "label": "no metrics are requested after the reportingDuration (6 s) measured from the reporting start point has ended, and at least two are requested in the window",
+     "ok": true,
+     "detail": "requests at [4.02, 6.43, 8.84] s after ready",
+     "rows": [
+      "e44af2ac14f8"
+     ]
+    },
+    {
+     "key": "m.interval",
+     "label": "the requests come at the reporting interval of the configuration (2 s): 2 to 3.9 s apart",
+     "ok": true,
+     "detail": "gaps [2.41, 2.41]",
+     "rows": []
+    },
+    {
+     "key": "m.post.where",
+     "label": "each report is submitted with POST to the address that the configuration lists, then provisioning-sessions/{Provisioning Session}/metrics-reporting/{configuration identifier}, and not to the address that the Media Session Handler was given for M5",
+     "ok": true,
+     "detail": "http://127.0.0.56:17781/3gpp-maf-session-handling/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/metrics-reporting/0739548c-04b4-41f2-80d2-291857821ff3; ['http://127.0.0.56:17781/3gpp-maf-session-handling/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/metrics-reporting/0739548c-04b4-41f2-80d2-291857821ff3']",
+     "rows": [
+      "080560fa0cee",
+      "48525913b52a"
+     ]
+    },
+    {
+     "key": "m.post.type",
+     "label": "the media type of the report is the one of the scheme (application/3gpdash-qoe-report+xml) and the body is the report that the Media Stream Handler gave",
+     "ok": true,
+     "detail": "3 submitted, 3 given, ['application/3gpdash-qoe-report+xml', 'application/3gpdash-qoe-report+xml']",
+     "rows": [
+      "6d6027766ecc",
+      "48525913b52a"
+     ]
+    },
+    {
+     "key": "m.post.status",
+     "label": "the Media AF acknowledges each report with 200 (OK) and an empty body",
+     "ok": true,
+     "detail": "[(200, b''), (200, b''), (200, b'')]",
+     "rows": [
+      "080560fa0cee"
+     ]
+    },
+    {
+     "key": "m.stored",
+     "label": "the Media AF keeps every report that it accepted, with the bytes that the Media Session Handler sent",
+     "ok": true,
+     "detail": "3 files, 3 submissions",
+     "rows": []
+    },
+    {
+     "key": "m.window",
+     "label": "no report is submitted after the window of the configuration has closed (offset plus duration, 9 s)",
+     "ok": true,
+     "detail": "0 late submissions",
+     "rows": [
+      "e44af2ac14f8"
+     ]
+    },
+    {
+     "key": "m.openapi",
+     "label": "the metrics reports at M5: every request and response body conforms to the pinned OpenAPI files (3 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "update",
+   "title": "When the Provider changes the reporting interval at M1 the Media Session Handler acquires the updated Service Access Information and reports at the new interval",
+   "clauses": "5.2.12.4, 5.3.2.3 and 5.3.6.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "e2d71b47dd9b",
+    "845db868f579",
+    "82d447f07bec"
+   ],
+   "checks": [
+    {
+     "key": "u.m1",
+     "label": "the Provider updates the reporting interval at M1 (200 OK) while the session runs",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/consumption-reporting-configuration -> 200 {\n\t\"reportingInterval\":\t4,\n\t\"samplePercentage\":\t100,\n\t\"accessReporting\":\ttrue\n}",
+     "rows": []
+    },
+    {
+     "key": "u.etag",
+     "label": "the Service Access Information that the Media AF sends after the update is a new one: the new reporting interval and an entity tag that differs from the one before",
+     "ok": true,
+     "detail": "before '\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', after '\"896408866787f45cf58cc31bc4c965ac4c5c8cc02a0eaabbcbd772f809b68317\"'",
+     "rows": []
+    },
+    {
+     "key": "u.fetched",
+     "label": "the Media Session Handler finds the update with its next check: a conditional GET that cites the old entity tag is answered with 200 (OK) and the new Service Access Information",
+     "ok": true,
+     "detail": "[('\"65001c07c707a21a0d1a7af8401aa8d1fd4f53bf405c5787c8da0f892aafe8a3\"', 304), ('\"65001c07c707a21a0d1a7af8401aa8d1fd4f53bf405c5787c8da0f892aafe8a3\"', 200), ('\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', 304), ('\"06544d3c7c9843d8dad9d66dacd303bbed3d77cb5fef95a0192ab68bbf658cb6\"', 304)]",
+     "rows": [
+      "e2d71b47dd9b",
+      "845db868f579"
+     ]
+    },
+    {
+     "key": "u.etag.next",
+     "label": "the checks after the update cite the new entity tag of the Media AF and are answered with 304",
+     "ok": true,
+     "detail": "[('\"896408866787f45cf58cc31bc4c965ac4c5c8cc02a0eaabbcbd772f809b68317\"', 304), ('\"896408866787f45cf58cc31bc4c965ac4c5c8cc02a0eaabbcbd772f809b68317\"', 304), ('\"896408866787f45cf58cc31bc4c965ac4c5c8cc02a0eaabbcbd772f809b68317\"', 304)]",
+     "rows": [
+      "e2d71b47dd9b"
+     ]
+    },
+    {
+     "key": "u.held",
+     "label": "the Media Session Handler holds the updated configuration: reportingInterval 4",
+     "ok": true,
+     "detail": "{'provisioningSessionId': '05eda0ce-04b4-41f2-80d2-291857821ff3', 'provisioningSessionType': 'MS_DOWNLINK', 'clientConsumptionReportingConfiguration': {'serverAddresses': ['http://127.0.0.56:17781/3gpp-maf-session-handling/v1/'], 'samplePercentage': 100.0, 'reportingInterval': 4, 'accessReporting': ",
+     "rows": [
+      "845db868f579"
+     ]
+    },
+    {
+     "key": "u.interval",
+     "label": "the Media Session Handler asks for the reports at the new interval (4 s) once it has the update: from every report that the player hands over after the update was found, the next request comes one new interval later (and not after the old interval of 2 s)",
+     "ok": true,
+     "detail": "gaps between the requests after the update [4.4, 4.41]; from a report after the update was found to the next request [4.0, 4.0]",
+     "rows": [
+      "845db868f579",
+      "82d447f07bec"
+     ]
+    },
+    {
+     "key": "u.openapi",
+     "label": "the update at M5: every request and response body conforms to the pinned OpenAPI files (22 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "reconfigure",
+   "title": "When the Provider destroys the Client Consumption Reporting Configuration the Media Session Handler deactivates consumption reporting for the running session; when the Provider creates it again the Media Session Handler activates it",
+   "clauses": "5.2.12.2, 5.2.12.5, 5.3.2.3 and 5.3.6.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "befa9dc8854c",
+    "7ddd962b7151",
+    "f50a7a3402e2",
+    "a5e7ab90bc46"
+   ],
+   "checks": [
+    {
+     "key": "x.remove.m1",
+     "label": "the Provider destroys the Consumption Reporting Configuration at M1 while the session runs (204 No Content)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/consumption-reporting-configuration -> 204 ",
+     "rows": []
+    },
+    {
+     "key": "x.remove.fetched",
+     "label": "the Media Session Handler finds the removal with its next check of the Service Access Information: a conditional GET is answered with 200 (OK) and a Service Access Information without a Client Consumption Reporting Configuration",
+     "ok": true,
+     "detail": "[(200, \"{'clientMetricsReportingConfigurations': [{'metrics': ['urn:3GPP:ns:PSS:DASH:QM10#AvgThroughput'], 'metricsReportingConf\")]",
+     "rows": [
+      "befa9dc8854c"
+     ]
+    },
+    {
+     "key": "x.remove.held",
+     "label": "the Media Session Handler no longer holds a Client Consumption Reporting Configuration",
+     "ok": true,
+     "detail": "{'t': 1798678744784, 'kind': 'held-service-access-information-after-removal', 'configurationHeld': False}",
+     "rows": [
+      "befa9dc8854c"
+     ]
+    },
+    {
+     "key": "x.remove.stopped",
+     "label": "the consumption reporting procedure is deactivated for the running session: the application is told with CONSUMPTION_REPORTING_STOPPED",
+     "ok": true,
+     "detail": "[{'t': 1798678744784, 'kind': 'notification', 'event': 'CONSUMPTION_REPORTING_STOPPED', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16', 'mediaEntryPointUrl': 'http://media.example.org/m4d/provisioning-session-x/manifest.mpd'}]",
+     "rows": [
+      "befa9dc8854c",
+      "7ddd962b7151"
+     ]
+    },
+    {
+     "key": "x.remove.quiet",
+     "label": "no consumption report is asked for during the eight seconds after the Media Session Handler has the change (four reporting intervals)",
+     "ok": true,
+     "detail": "{'t': 1798678753799, 'kind': 'after-removal', 'asksAtTheRemoval': 9, 'asksEightSecondsLater': 9}",
+     "rows": [
+      "befa9dc8854c",
+      "f50a7a3402e2"
+     ]
+    },
+    {
+     "key": "x.remove.posts",
+     "label": "no consumption report is submitted while the configuration is destroyed (from six seconds after its destruction)",
+     "ok": true,
+     "detail": "0 submissions",
+     "rows": []
+    },
+    {
+     "key": "x.add.m1",
+     "label": "the Provider creates the Consumption Reporting Configuration again at M1 (201 Created)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/05eda0ce-04b4-41f2-80d2-291857821ff3/consumption-reporting-configuration -> 201 {\n\t\"reportingInterval\":\t2,\n\t\"samplePercentage\":\t100,\n\t\"accessReporting\":\ttrue\n}",
+     "rows": []
+    },
+    {
+     "key": "x.add.fetched",
+     "label": "the Media Session Handler finds the new configuration with its next check: a conditional GET is answered with 200 (OK) and a Service Access Information with a Client Consumption Reporting Configuration",
+     "ok": true,
+     "detail": "[(200, \"{'clientConsumptionReportingConfiguration': {'accessReporting': True, 'reportingInterval': 2, 'samplePercentage': 100, '\")]",
+     "rows": [
+      "befa9dc8854c"
+     ]
+    },
+    {
+     "key": "x.add.activated",
+     "label": "the consumption reporting procedure is activated for the running session: the application is told with CONSUMPTION_REPORTING_ACTIVATED",
+     "ok": true,
+     "detail": "[{'t': 1798678754798, 'kind': 'notification', 'event': 'CONSUMPTION_REPORTING_ACTIVATED', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16', 'mediaEntryPointUrl': 'http://media.example.org/m4d/provisioning-session-x/manifest.mpd'}]",
+     "rows": [
+      "befa9dc8854c",
+      "7ddd962b7151",
+      "a5e7ab90bc46"
+     ]
+    },
+    {
+     "key": "x.add.reports",
+     "label": "reports are submitted again, to the address of the new configuration (at least two)",
+     "ok": true,
+     "detail": "2 submissions after the creation",
+     "rows": [
+      "befa9dc8854c",
+      "f50a7a3402e2"
+     ]
+    },
+    {
+     "key": "x.add.interval",
+     "label": "the requests for reports come at the interval of the new configuration (2 s) and not at the interval of the destroyed one (4 s)",
+     "ok": true,
+     "detail": "gaps [2.41]",
+     "rows": []
+    },
+    {
+     "key": "x.openapi",
+     "label": "the removal and the creation at M1 and the checks at M5: every request and response body conforms to the pinned OpenAPI files (24 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "key": "end",
+   "title": "The media delivery session ends when the application destroys it, and the run leaves no process behind",
+   "clauses": "11.2.2.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "6d0511f73446"
+   ],
+   "checks": [
+    {
+     "key": "e.terminated",
+     "label": "destroyMediaDeliverySession() releases the session: the application is told once with SESSION_HANDLING_TERMINATED for its identifier and the Media Entry Point URL, and the state is no longer ACTIVE",
+     "ok": true,
+     "detail": "[{'t': 1798678764675, 'kind': 'notification', 'event': 'SESSION_HANDLING_TERMINATED', 'mediaDeliverySessionIdentifier': '7030ab7c-1237-4af1-b5cc-308ce9662f16', 'mediaEntryPointUrl': 'http://media.example.org/m4d/provisioning-session-x/manifest.mpd'}] {'t': 1798678764675, 'kind': 'destroyed', 'state': None}",
+     "rows": [
+      "6d0511f73446"
+     ]
+    },
+    {
+     "key": "e.clean",
+     "label": "no process of the Gradle run is left behind",
+     "ok": true,
+     "detail": "[]",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "9298aa20a82a": {
+   "checks": [
+    "the Service Access Information carries the Client Metrics Reporting Configuration with the interval, offset and duration that the Provider set (2, 3, 6)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "88230986985c": {
+   "checks": [
+    "for a service that the Media AF does not know the Media Session Handler asks the Media AF once with GET service-access-information/{externalServiceId} (empty body)",
+    "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "f9949540318f": {
+   "checks": [
+    "for a service that the Media AF does not know the Media Session Handler asks the Media AF once with GET service-access-information/{externalServiceId} (empty body)",
+    "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "fdbbdacb09c4": {
+   "checks": [
+    "the media delivery session of the unknown service does not start: the Media Session Handler reports that the creation did not succeed and its state is ERRORED"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "3c9c4a0da7a3": {
+   "checks": [
+    "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "1926331b6e28": {
+   "checks": [
+    "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "966d6792bfb5": {
+   "checks": [
+    "the first request for the service is a GET of service-access-information/{externalServiceId} under the base URL of the Media AF with an empty body and no condition (there is no copy to revalidate)",
+    "the Service Access Information that the Media AF sent names the Provisioning Session of the Provider",
+    "the Media Session Handler holds the Service Access Information of the Media AF as the Provider provisioned it: the Provisioning Session, the consumption reporting interval and access reporting, location reporting, and the metrics configuration with its offset and duration"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "13f73e63e0ce": {
+   "checks": [
+    "the media delivery session of the provisioned service starts: the state is ACTIVE",
+    "the application is told with SESSION_HANDLING_ACTIVATED, with the media delivery session identifier and the Media Entry Point URL"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "717b54b6128f": {
+   "checks": [
+    "the media delivery session of the provisioned service starts: the state is ACTIVE"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "55b45f09dc14": {
+   "checks": [
+    "the Media Access Function is given the media delivery session identifier of the session and the Media Entry Point (the MPD URL of the application) in the playback request"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "09fdddfede39": {
+   "checks": [
+    "the Media Session Handler holds the Service Access Information of the Media AF as the Provider provisioned it: the Provisioning Session, the consumption reporting interval and access reporting, location reporting, and the metrics configuration with its offset and duration",
+    "before the playback starts the Media Access Function is told what consumption reporting needs: accessReporting and locationReporting of the configuration (true and true)",
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration"
+   ],
+   "ok": true,
+   "steps": [
+    "session",
+    "consumption"
+   ]
+  },
+  "cbee2d6a3c48": {
+   "checks": [
+    "every request of the media delivery session at M5 cites the media delivery session identifier of the Media Session Handler (CMCD-Session with the key sid): 35 requests"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "e2d71b47dd9b": {
+   "checks": [
+    "while the Service Access Information is unchanged the Media Session Handler checks for an update with a conditional GET that cites the entity tag and the modification time of its copy, and the Media AF answers 304 (Not Modified)",
+    "the checks come when the time to live of the answer has elapsed (max-age of the Media AF) and not sooner",
+    "the Media Session Handler finds the update with its next check: a conditional GET that cites the old entity tag is answered with 200 (OK) and the new Service Access Information",
+    "the checks after the update cite the new entity tag of the Media AF and are answered with 304"
+   ],
+   "ok": true,
+   "steps": [
+    "session",
+    "update"
+   ]
+  },
+  "712f0446f05b": {
+   "checks": [
+    "every successful answer of the Media AF to the retrieval carries Cache-Control with max-age or Expires, which guide the checks of the Media Session Handler (21 answers)",
+    "the checks come when the time to live of the answer has elapsed (max-age of the Media AF) and not sooner"
+   ],
+   "ok": true,
+   "steps": [
+    "session"
+   ]
+  },
+  "1a3162b114e9": {
+   "checks": [
+    "before the playback starts the Media Access Function is told what consumption reporting needs: accessReporting and locationReporting of the configuration (true and true)",
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+    "a consumption report is asked for at every reporting interval of the configuration (2 s): the requests of the first part of the session are 2 to 3.9 s apart (the interval restarts when a report arrives)",
+    "the report is a JSON document (application/json) that carries the media delivery session identifier of the session as sessionId",
+    "the reports are submitted as the Media Stream Handler gave them, with the session identifier added (same unit, same client, same entry)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "cf4a3480eb25": {
+   "checks": [
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "every report that the Media Stream Handler gave is submitted once, and the Media Session Handler submits nothing else (the reports of the first part of the session, up to the destruction of the configuration)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "7ddd962b7151": {
+   "checks": [
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+    "the consumption reporting procedure is deactivated for the running session: the application is told with CONSUMPTION_REPORTING_STOPPED",
+    "the consumption reporting procedure is activated for the running session: the application is told with CONSUMPTION_REPORTING_ACTIVATED"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "reconfigure"
+   ]
+  },
+  "a5e7ab90bc46": {
+   "checks": [
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+    "the consumption reporting procedure is activated for the running session: the application is told with CONSUMPTION_REPORTING_ACTIVATED"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "reconfigure"
+   ]
+  },
+  "f50a7a3402e2": {
+   "checks": [
+    "a consumption report is asked for at the start of consumption (the first request comes within a second of the player being ready) with the parameters of the configuration",
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "no consumption report is asked for during the eight seconds after the Media Session Handler has the change (four reporting intervals)",
+    "reports are submitted again, to the address of the new configuration (at least two)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "reconfigure"
+   ]
+  },
+  "82d447f07bec": {
+   "checks": [
+    "a consumption report is asked for at every reporting interval of the configuration (2 s): the requests of the first part of the session are 2 to 3.9 s apart (the interval restarts when a report arrives)",
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "every report that the Media Stream Handler gave is submitted once, and the Media Session Handler submits nothing else (the reports of the first part of the session, up to the destruction of the configuration)",
+    "the Media Session Handler asks for the reports at the new interval (4 s) once it has the update: from every report that the player hands over after the update was found, the next request comes one new interval later (and not after the old interval of 2 s)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption",
+    "update"
+   ]
+  },
+  "af3281990e60": {
+   "checks": [
+    "whenever a consumption report is produced the interval timer is reset and counts down again: the next request comes one interval (2 s) after the report, not one interval after the previous request (the player takes 0.4 s to answer)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "cc792660d1c1": {
+   "checks": [
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "the Media AF acknowledges each report with 200 (OK) and an empty body (a report that was in flight when the Provider destroyed the configuration is judged by c.post.flight)",
+    "the Media AF keeps every report that it accepted and nothing else: one file per submission with the bytes that the Media Session Handler sent (leaving out a report that it refused with 403 after the destruction of the configuration)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "b9b4614259de": {
+   "checks": [
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "43f5d7dc1331": {
+   "checks": [
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "the Media AF acknowledges each report with 200 (OK) and an empty body (a report that was in flight when the Provider destroyed the configuration is judged by c.post.flight)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "cb9a085d49eb": {
+   "checks": [
+    "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+    "the consumption reports at M5: every request and response body conforms to the pinned OpenAPI files (11 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "c160925c7832": {
+   "checks": [
+    "the report is a JSON document (application/json) that carries the media delivery session identifier of the session as sessionId"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "20dbf89e3998": {
+   "checks": [
+    "the report is a JSON document (application/json) that carries the media delivery session identifier of the session as sessionId",
+    "the consumption reports at M5: every request and response body conforms to the pinned OpenAPI files (11 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "ba6469f9d492": {
+   "checks": [
+    "when the media delivery session comes to an end the interval timer is disabled: no further request for a report during the 5 s after the end",
+    "no report is submitted after the end of the session (apart from one in flight)"
+   ],
+   "ok": true,
+   "steps": [
+    "consumption"
+   ]
+  },
+  "48525913b52a": {
+   "checks": [
+    "the Media Player is asked to create a metrics collection job for the configuration of the Service Access Information, with its scheme, its metrics, its sampling period and its reporting interval",
+    "each report is submitted with POST to the address that the configuration lists, then provisioning-sessions/{Provisioning Session}/metrics-reporting/{configuration identifier}, and not to the address that the Media Session Handler was given for M5",
+    "the media type of the report is the one of the scheme (application/3gpdash-qoe-report+xml) and the body is the report that the Media Stream Handler gave"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "e44af2ac14f8": {
+   "checks": [
+    "no metrics are requested before the reportingStartOffset of the configuration (3 s after the start of the media delivery session) and the first request comes at the first interval after it",
+    "no metrics are requested after the reportingDuration (6 s) measured from the reporting start point has ended, and at least two are requested in the window",
+    "no report is submitted after the window of the configuration has closed (offset plus duration, 9 s)"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "080560fa0cee": {
+   "checks": [
+    "each report is submitted with POST to the address that the configuration lists, then provisioning-sessions/{Provisioning Session}/metrics-reporting/{configuration identifier}, and not to the address that the Media Session Handler was given for M5",
+    "the Media AF acknowledges each report with 200 (OK) and an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "6d6027766ecc": {
+   "checks": [
+    "the media type of the report is the one of the scheme (application/3gpdash-qoe-report+xml) and the body is the report that the Media Stream Handler gave"
+   ],
+   "ok": true,
+   "steps": [
+    "metrics"
+   ]
+  },
+  "845db868f579": {
+   "checks": [
+    "the Media Session Handler finds the update with its next check: a conditional GET that cites the old entity tag is answered with 200 (OK) and the new Service Access Information",
+    "the Media Session Handler holds the updated configuration: reportingInterval 4",
+    "the Media Session Handler asks for the reports at the new interval (4 s) once it has the update: from every report that the player hands over after the update was found, the next request comes one new interval later (and not after the old interval of 2 s)"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "befa9dc8854c": {
+   "checks": [
+    "the Media Session Handler finds the removal with its next check of the Service Access Information: a conditional GET is answered with 200 (OK) and a Service Access Information without a Client Consumption Reporting Configuration",
+    "the Media Session Handler no longer holds a Client Consumption Reporting Configuration",
+    "the consumption reporting procedure is deactivated for the running session: the application is told with CONSUMPTION_REPORTING_STOPPED",
+    "no consumption report is asked for during the eight seconds after the Media Session Handler has the change (four reporting intervals)",
+    "the Media Session Handler finds the new configuration with its next check: a conditional GET is answered with 200 (OK) and a Service Access Information with a Client Consumption Reporting Configuration",
+    "the consumption reporting procedure is activated for the running session: the application is told with CONSUMPTION_REPORTING_ACTIVATED",
+    "reports are submitted again, to the address of the new configuration (at least two)"
+   ],
+   "ok": true,
+   "steps": [
+    "reconfigure"
+   ]
+  },
+  "6d0511f73446": {
+   "checks": [
+    "destroyMediaDeliverySession() releases the session: the application is told once with SESSION_HANDLING_TERMINATED for its identifier and the Media Entry Point URL, and the state is no longer ACTIVE"
+   ],
+   "ok": true,
+   "steps": [
+    "end"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "run-client",
+   "key": "j.commit",
+   "text": "The Media Session Handler under test is the checkout at <build>/wt/e2e7-msh, commit HEAD 92097782bcc0 (the mutation checks run a copy of it)."
+  },
+  {
+   "step": "end",
+   "key": "e.replaced",
+   "text": "Creating the media delivery session of the provisioned service on the Media Stream Handler instance that still held the ERRORED session of the unknown service ended that session with SESSION_HANDLING_TERMINATED ([{'t': 1798678718729, 'kind': 'notification', 'event': 'SESSION_HANDLING_TERMINATED', 'mediaDeliverySessionIdentifier': 'd21c0c0e-a20c-4cef-bc51-a685c53e4254', 'mediaEntryPointUrl': None}]). Clause 11.2.2.1 says nothing about a second creation on an instance that has a session; the Media Session Handler documents this as its implementation choice."
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "name": "m4d-provider-signature-without-passphrase-name",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media Application Provider",
+ "how": "the signer of the Provider puts the passphrase into the token without its parameter name (copy of the Provider, one expression changed), so the URLs that it signs are not the ones that the clause describes",
+ "steps": [
+  "signing"
+ ],
+ "expected checks": [
+  "u.signer.formula",
+  "u.valid"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "signing",
+   "key": "u.signer.formula",
+   "label": "the token that the signer of the Provider makes is the one that the clause describes (SHA-512 over the URL, the expiry, the address when the address is used and the passphrase, each with its parameter name, base64url), calculated again here without the Provider, with and without the address",
+   "detail": "URL http://sign.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-53a0f67a-04b6-41f2-922a-ebef14f9b332/init-stream1.m4s"
+  },
+  {
+   "step": "signing",
+   "key": "u.valid",
+   "label": "a request with the expiry and the token calculated as the clause says (SHA-512 over the URL, the expiry and the passphrase with their parameter names, base64url) is answered 200 (OK) with the media resource",
+   "detail": "GET /m4d/provisioning-session-53a0f67a-04b6-41f2-922a-ebef14f9b332/init-stream1.m4s?exp=1798679755&tok=1sjKUXL5x4D819m6phruUXS0gJAGy1BfLssdIGYjwoDcku0zq4xdDd8Yml7BVdAaI1r7RkaFDGsZ8ZST8j27yQ== -> 403 []"
+  },
+  {
+   "step": "signing",
+   "key": "u.valid.error",
+   "label": "a valid token for a resource that the Media AS cannot serve gets the error of the resource (404 for a resource that the Origin does not have), not 403",
+   "detail": "GET /m4d/provisioning-session-53a0f67a-04b6-41f2-922a-ebef14f9b332/chunk-stream1-00009.m4s?exp=1798679756&tok=5_sFNVYk11aFeyA63ZZy898dWWJsTXVh9yfPo_JOkOYjR3WFMqjIkTidzpZAZSIycqn2e5B9dSTj8gDMWkHteQ== -> 403"
+  },
+  {
+   "step": "signing",
+   "key": "u.reuse",
+   "label": "the same signed URL can be used again before it expires (the token is not a one-time value)",
+   "detail": "GET /m4d/provisioning-session-53a0f67a-04b6-41f2-922a-ebef14f9b332/init-stream1.m4s?exp=1798679755&tok=1sjKUXL5x4D819m6phruUXS0gJAGy1BfLssdIGYjwoDcku0zq4xdDd8Yml7BVdAaI1r7RkaFDGsZ8ZST8j27yQ== -> 403"
+  },
+  {
+   "step": "signing",
+   "key": "u.ip.valid",
+   "label": "with useIPAddress true a token calculated with the public IP address of the client (ipAddressName in the string) is accepted from that address (200)",
+   "detail": "GET /m4d/provisioning-session-55aac568-04b6-41f2-922a-ebef14f9b332/init-stream1.m4s?exp=1798679757&tok=UGaxtRDVvAtwgC1e1INvitFTeRQC5dyj2EaHEPcsHEa0ATjkXP_GXB3XibFIf6DqjezXurBNxPqiy4D89pjB_Q== -> 403"
+  },
+  {
+   "step": "signing",
+   "key": "u.ip.unused",
+   "label": "with useIPAddress false the token does not depend on the address of the client: the signed URL of the first client is served to another one",
+   "detail": "GET /m4d/provisioning-session-53a0f67a-04b6-41f2-922a-ebef14f9b332/init-stream1.m4s?exp=1798679755&tok=1sjKUXL5x4D819m6phruUXS0gJAGy1BfLssdIGYjwoDcku0zq4xdDd8Yml7BVdAaI1r7RkaFDGsZ8ZST8j27yQ== -> 403"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
+  "rewrite": "pending",
+  "signing": "fail",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:05:57 CET"
+}

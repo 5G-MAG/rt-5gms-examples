@@ -1,0 +1,46 @@
+{
+ "name": "f12-af-parties-not-told-apart",
+ "feature": "12-content-hosting-variants",
+ "component": "Media AF",
+ "how": "the authorization is not enforced at M1 (a configuration change in the copy of maf.yaml), so every request is of the same party and the party that did not create or reserve a Server Certificate can destroy it and upload to it",
+ "steps": [
+  "owner"
+ ],
+ "expected checks": [
+  "o.rival.delete"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "owner",
+   "key": "o.rival.delete",
+   "label": "an attempt by a party other than the one that created or reserved the Server Certificate to destroy it elicits 405 (Method Not Allowed)",
+   "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/1e57422a-04b7-41f2-83c5-f7c595057464/certificates/1e7d1856-04b7-41f2-83c5-f7c595057464 -> 409 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate is in use.\",\n\t\"status\":\t409,\n\t\"detail\":\t\"Certificate [1e7"
+  },
+  {
+   "step": "owner",
+   "key": "o.rival.delete-unused",
+   "label": "the rule holds for any Server Certificate of the Provisioning Session, not only the one that is in use (405)",
+   "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/1e57422a-04b7-41f2-83c5-f7c595057464/certificates/1ed33ccc-04b7-41f2-83c5-f7c595057464 -> 204"
+  },
+  {
+   "step": "owner",
+   "key": "o.rival.kept",
+   "label": "the refused destroy changed nothing: the Server Certificate is still returned at M1, the Media AS still holds it and the Media AF sent no DELETE for it",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/1e57422a-04b7-41f2-83c5-f7c595057464/certificates/1e7d1856-04b7-41f2-83c5-f7c595057464 -> 200 [\"f12-foreign-certificate\",\"1e57422a-04b7-41f2-83c5-f7c595057464:1e7d1856-04b7-41f2-83c5-f7c595057464\"] [('DELETE', '/certificates/1e57422a-04b7-41f2-83c5"
+  }
+ ],
+ "step results": {
+  "sync": "pending",
+  "reserve": "pending",
+  "owner": "fail",
+  "alias": "pending",
+  "refusals": "pending",
+  "variants": "pending",
+  "geo": "pending",
+  "sai-m5": "pending",
+  "sai-m3d": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:11:39 CET"
+}

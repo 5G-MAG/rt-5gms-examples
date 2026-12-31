@@ -8,7 +8,7 @@
    "clauses": "5.5.1, 5.5.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "rows": [],
    "checks": [
     {
@@ -48,7 +48,7 @@
    "clauses": "5.2.7.2, 5.2.7.3, 8.7.3.1, 8.7.3.2 and 5.5.2 of TS 26.510; clauses 4.2.2 and 5.3.2 of TS 29.554",
    "status": "pass",
    "note": "",
-   "seconds": 0.4,
+   "seconds": 0.7,
    "rows": [
     "2f2c5cd14db3",
     "c8adff4b8566",
@@ -95,7 +95,7 @@
      "key": "b.location",
      "label": "the URL of the new resource, including its resource identifier, is the value of the Location header",
      "ok": true,
-     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates/c748cf14-02f7-41f2-ae44-af6826b2910b', identifier 'c748cf14-02f7-41f2-ae44-af6826b2910b'",
+     "detail": "Location 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates/777c9ed6-04b2-41f2-ba84-b752c3764913', identifier '777c9ed6-04b2-41f2-ba84-b752c3764913'",
      "rows": [
       "2f2c5cd14db3",
       "c8adff4b8566"
@@ -105,7 +105,7 @@
      "key": "b.body",
      "label": "the response body is the current state of the Policy Template resource, including the properties set by the Media AF (the identifier, the state)",
      "ok": true,
-     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '21:49:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': 'c748cf14",
+     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '02:38:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': '777c9ed6",
      "rows": [
       "6a40a9903bfd",
       "f52386346fbd"
@@ -125,7 +125,7 @@
      "key": "b.reason",
      "label": "the state is indicated in machine-readable form (state) and with a human-readable reason (stateReason: a title, and instance, the URL of the Policy Template at M1)",
      "ok": true,
-     "detail": "{'detail': 'Policy Template pending validation', 'instance': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates/c748cf14-02f7-41f2-ae44-af6826b2910b', 'title': 'Policy Template pending validation'}",
+     "detail": "{'detail': 'Policy Template pending validation', 'instance': 'http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates/777c9ed6-04b2-41f2-ba84-b752c3764913', 'title': 'Policy Template pending validation'}",
      "rows": [
       "04c8b99dd66b",
       "b6294d3da55f"
@@ -153,9 +153,9 @@
     },
     {
      "key": "b.pcf.window",
-     "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)",
+     "label": "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)",
      "ok": true,
-     "detail": "{'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}",
+     "detail": "{'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}",
      "rows": [
       "aa7695d70818"
      ]
@@ -164,7 +164,7 @@
      "key": "b.pcf.ues",
      "label": "numOfUes of the policy in the PCF is numberOfUes of the window (1)",
      "ok": true,
-     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
      "rows": [
       "ef65bdfc35ea"
      ]
@@ -173,7 +173,7 @@
      "key": "b.pcf.vol",
      "label": "volPerUe of the policy in the PCF is estimatedDataVolumePerUe of the window (totalVolume 1000000)",
      "ok": true,
-     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}, 'numOfUes': 1, 'volPerUe': {'totalVolume': 1000000}}",
      "rows": [
       "15819e775354"
      ]
@@ -189,7 +189,7 @@
      "key": "b.pcf.before",
      "label": "the policy exists in the PCF before the time window starts (it is created prior to the start of the window)",
      "ok": true,
-     "detail": "now 2026-12-28T19:49:22Z, window starts 2026-12-28T21:49:00Z",
+     "detail": "now 2026-12-31T00:38:15Z, window starts 2026-12-31T02:38:00Z",
      "rows": [
       "c7d7041afa23"
      ]
@@ -198,7 +198,7 @@
      "key": "b.pcf.offer",
      "label": "the PCF offers a transfer policy for the window (the rating group and the bit rates of its own configuration), and the policy has a reference identifier",
      "ok": true,
-     "detail": "[{'transPolicyId': 1, 'ratingGroup': 10, 'recTimeInt': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}, 'maxBitRateDl': '10000000 bps', 'maxBitRateUl': '2000000 bps'}]",
+     "detail": "[{'transPolicyId': 1, 'ratingGroup': 10, 'recTimeInt': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}, 'maxBitRateDl': '10000000 bps', 'maxBitRateUl': '2000000 bps'}]",
      "rows": []
     },
     {
@@ -217,7 +217,7 @@
    "clauses": "5.2.7.2, 5.2.7.4 and 5.3.3.2 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.4,
+   "seconds": 0.9,
    "rows": [
     "5205eef0d378",
     "2bd889a2538c",
@@ -230,21 +230,21 @@
      "key": "o.pending",
      "label": "the Policy Template is still PENDING before the operator has validated it (the Provider reads it back at M1)",
      "ok": true,
-     "detail": "PolicyTemplate:\n  Policy Template Id: c748cf14-02f7-41f2-ae44-af6826b2910b\n  State: PENDING\n  State Reason:\n    Title: Policy Template pending validation\n    Detail:\n      Policy Template pending vali",
+     "detail": "PolicyTemplate:\n  Policy Template Id: 777c9ed6-04b2-41f2-ba84-b752c3764913\n  State: PENDING\n  State Reason:\n    Title: Policy Template pending validation\n    Detail:\n      Policy Template pending vali",
      "rows": []
     },
     {
      "key": "o.sai-pending",
      "label": "the Service Access Information shows no binding that a client could use for the Policy Template that is not READY, or marks it as not READY",
      "ok": true,
-     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"c72a6c7c-02f7-41f2-ae44-af6826b2910b\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "detail": "{\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"7742c9ea-04b2-41f2-ba84-b752c3764913\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
      "rows": []
     },
     {
      "key": "o.refused",
      "label": "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the Policy Template is not in the READY state\",\n\t\"instance\":\t\"/provisioni",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the Policy Template is not in the READY state\",\n\t\"instance\":\t\"/provisioni",
      "rows": [
       "5205eef0d378",
       "2bd889a2538c"
@@ -270,7 +270,7 @@
      "key": "o.ready",
      "label": "after the validation the Provider reads the Policy Template at M1 in the READY state, with a human-readable reason",
      "ok": true,
-     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '21:49:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': 'c748cf14",
+     "detail": "{'bdtSpecification': {'windows': [{'aggregateDownlinkBitRateLimit': '5 Mbps', 'aggregateUplinkBitRateLimit': '1 Mbps', 'duration': 60, 'estimatedDataVolumePerUe': {'totalVolume': 1000000}, 'numberOfUes': 1, 'startTime': '02:38:00'}]}, 'externalReference': 'bdt-nightly', 'policyTemplateId': '777c9ed6",
      "rows": [
       "d5b7a6e1d47b",
       "89b4b94dd607"
@@ -314,7 +314,7 @@
      "key": "a.binding",
      "label": "the Service Access Information binds the external reference of the READY Policy Template to its resource identifier",
      "ok": true,
-     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}}], 'externalReference': 'bdt-nightly', 'policyTemplateId': 'c748cf14-02f7-41f2-ae44-af6",
+     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}}], 'externalReference': 'bdt-nightly', 'policyTemplateId': '777c9ed6-04b2-41f2-ba84-b75",
      "rows": [
       "016400ea6ef3",
       "b4a0663e3821"
@@ -324,7 +324,7 @@
      "key": "a.servers",
      "label": "the dynamic policy configuration lists the Media AF addresses that offer the dynamic policy APIs (serverAddresses) and the SDF methods",
      "ok": true,
-     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28",
+     "detail": "{'policyTemplateBindings': [{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31",
      "rows": [
       "d6962053a5cc",
       "312e17ee7df3"
@@ -332,9 +332,9 @@
     },
     {
      "key": "a.window",
-     "label": "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)",
+     "label": "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)",
      "ok": true,
-     "detail": "[{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}}]",
+     "detail": "[{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}}]",
      "rows": [
       "7dfa0631dc9b",
       "20403955eba5",
@@ -345,7 +345,7 @@
      "key": "a.rates",
      "label": "the bit rates of the offered window are within the aggregate limits of the template (5 Mbps downlink, 1 Mbps uplink) and what the PCF allows for the window",
      "ok": true,
-     "detail": "{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}}",
+     "detail": "{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}}",
      "rows": []
     },
     {
@@ -364,7 +364,7 @@
    "clauses": "5.3.3.2, 5.3.3.5, 5.5.3.2 and 9.3.3.3 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.2,
+   "seconds": 0.3,
    "rows": [
     "19b37641ee18",
     "5ed04ba4d57d",
@@ -387,7 +387,7 @@
      "key": "i.location",
      "label": "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header",
      "ok": true,
-     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7a8128a-02f7-41f2-ae44-af6826b2910b",
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/782cfbdc-04b2-41f2-ba84-b752c3764913",
      "rows": [
       "19b37641ee18"
      ]
@@ -396,7 +396,7 @@
      "key": "i.granted",
      "label": "the response is the current state of the instance: the window that the client bids for, with the maximum bit rates that the Media AF permits (not above the 4 Mbps asked for)",
      "ok": true,
-     "detail": "[{'maximumDownlinkBitRate': '4000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-28T21:49:00Z', 'stopTime': '2026-12-28T22:49:00Z'}}]",
+     "detail": "[{'maximumDownlinkBitRate': '4000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:38:00Z', 'stopTime': '2026-12-31T03:38:00Z'}}]",
      "rows": [
       "d4400233711f"
      ]
@@ -412,7 +412,7 @@
      "key": "i.quota",
      "label": "a second instance for the window that has room for one UE is refused: 403 (Forbidden) with an error message body (the quota of Background Data Transfers)",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"an application flow overlaps one of another Dynamic Policy Instance\",\n\t\"i",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"an application flow overlaps one of another Dynamic Policy Instance\",\n\t\"i",
      "rows": [
       "2bd889a2538c"
      ]
@@ -428,7 +428,7 @@
      "key": "i.gone",
      "label": "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
      "ok": true,
-     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7a8128a-02f7-41f2-ae44-af6826b2910b -> 404",
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/782cfbdc-04b2-41f2-ba84-b752c3764913 -> 404",
      "rows": [
       "84a9db8a1bf4"
      ]
@@ -456,7 +456,7 @@
    "clauses": "5.2.7.1, 5.3.3.2, 5.5.3.1 of TS 26.510; clause 4.2.2 of TS 29.514",
    "status": "pass",
    "note": "",
-   "seconds": 0.3,
+   "seconds": 0.6,
    "rows": [
     "19b37641ee18",
     "5ed04ba4d57d",
@@ -497,7 +497,7 @@
      "key": "q.location",
      "label": "the URL of the new Dynamic Policy Instance, including its identifier, is the value of the Location header",
      "ok": true,
-     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7d727aa-02f7-41f2-ae44-af6826b2910b",
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/7894bb78-04b2-41f2-ba84-b752c3764913",
      "rows": [
       "19b37641ee18"
      ]
@@ -506,7 +506,7 @@
      "key": "q.body",
      "label": "the response is the current state of the instance: the identifiers (dynamicPolicyId assigned by the Media AF, provisioningSessionId, sessionId, policyTemplateId), the application flow binding as sent, qosEnforcement true because the 5G System enforces the policy",
      "ok": true,
-     "detail": "{'dynamicPolicyId': 'c7d727aa-02f7-41f2-ae44-af6826b2910b', 'provisioningSessionId': 'c72a6c7c-02f7-41f2-ae44-af6826b2910b', 'sessionId': 'media-delivery-session-1', 'policyTemplateId': 'c7ca6812-02f7-41f2-ae44-af6826b2910b', 'applicationFlowBindings': [{'componentReference': 'video', 'applicationFl",
+     "detail": "{'dynamicPolicyId': '7894bb78-04b2-41f2-ba84-b752c3764913', 'provisioningSessionId': '7742c9ea-04b2-41f2-ba84-b752c3764913', 'sessionId': 'media-delivery-session-1', 'policyTemplateId': '7875a918-04b2-41f2-ba84-b752c3764913', 'applicationFlowBindings': [{'componentReference': 'video', 'applicationFl",
      "rows": [
       "991d4828fe9b",
       "f6c30d07fd5f",
@@ -555,7 +555,7 @@
      "key": "q.pcf.events",
      "label": "the Media AF subscribed to the PCF notifications on the context: Service Data Flow QoS notification control, resources allocation outcome (successful and failed)",
      "ok": true,
-     "detail": "{'events': [{'event': 'FAILED_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'QOS_NOTIF', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'SUCCESSFUL_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}], 'notifUri': 'http://127.0.0.1:39039/npcf-policyauthorization/v1/app-sessi",
+     "detail": "{'events': [{'event': 'FAILED_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'QOS_NOTIF', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'SUCCESSFUL_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}], 'notifUri': 'http://127.0.0.1:44077/npcf-policyauthorization/v1/app-sessi",
      "rows": [
       "945239713c3b",
       "cf2eee5f72a0"
@@ -579,7 +579,7 @@
      "key": "q.overlap",
      "label": "a second instance that cites the same packet filters is not accepted by the Media AF (an error message body; the clause forbids the Media Client to try it)",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 403",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 403",
      "rows": []
     },
     {
@@ -598,7 +598,7 @@
    "clauses": "5.3.3.5 and 5.5.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.6,
+   "seconds": 0.7,
    "rows": [
     "86f764357cda",
     "121b9c14deb7",
@@ -611,7 +611,7 @@
      "key": "d.retrieve",
      "label": "the client retrieves the instance: 200 (OK) with the instance as created",
      "ok": true,
-     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7d727aa-02f7-41f2-ae44-af6826b2910b -> 200",
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/7894bb78-04b2-41f2-ba84-b752c3764913 -> 200",
      "rows": [
       "86f764357cda",
       "121b9c14deb7"
@@ -638,7 +638,7 @@
      "key": "d.gone",
      "label": "a later operation on the destroyed instance gets 410 (Gone) or else 404 (Not Found) with an error message body",
      "ok": true,
-     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7d727aa-02f7-41f2-ae44-af6826b2910b -> 404",
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/7894bb78-04b2-41f2-ba84-b752c3764913 -> 404",
      "rows": [
       "84a9db8a1bf4"
      ]
@@ -647,7 +647,7 @@
      "key": "d.twice",
      "label": "destroying it again gets 410 (Gone) or else 404 (Not Found) with an error message body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies/c7d727aa-02f7-41f2-ae44-af6826b2910b -> 404",
+     "detail": "DELETE /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies/7894bb78-04b2-41f2-ba84-b752c3764913 -> 404",
      "rows": [
       "84a9db8a1bf4"
      ]
@@ -668,7 +668,7 @@
    "clauses": "5.2.7.6 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 1.6,
+   "seconds": 2.5,
    "rows": [
     "44992b89a0d3",
     "107a0d2e3ed9"
@@ -692,7 +692,7 @@
      "key": "t.status",
      "label": "destroying the Policy Template returns 204 (No Content) with an empty body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates/c7ca6812-02f7-41f2-ae44-af6826b2910b -> 204",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates/7875a918-04b2-41f2-ba84-b752c3764913 -> 204",
      "rows": []
     },
     {
@@ -708,7 +708,7 @@
      "key": "t.gone",
      "label": "a later operation on the destroyed Policy Template gets 410 (Gone) or else 404 (Not Found) with an error message body",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates/c7ca6812-02f7-41f2-ae44-af6826b2910b -> 404",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates/7875a918-04b2-41f2-ba84-b752c3764913 -> 404",
      "rows": [
       "107a0d2e3ed9"
      ]
@@ -724,7 +724,7 @@
      "key": "t.bdt.status",
      "label": "destroying the BDT Policy Template returns 204 (No Content)",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates/c748cf14-02f7-41f2-ae44-af6826b2910b -> 204",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates/777c9ed6-04b2-41f2-ba84-b752c3764913 -> 204",
      "rows": []
     }
    ]
@@ -736,7 +736,7 @@
    "clauses": "5.2.7.3, 7.1.7, 8.7.3.1 and 8.7.3.2 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.2,
+   "seconds": 0.4,
    "rows": [
     "8340cd50343c",
     "0895bdfebb08",
@@ -751,7 +751,7 @@
      "key": "m.none",
      "label": "a Policy Template without any of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecification: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"At least one of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecificat",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"At least one of qoSSpecifications, chargingSpecification, bdtPolicyId and bdtSpecificat",
      "rows": [
       "8340cd50343c"
      ]
@@ -760,14 +760,14 @@
      "key": "m.no-reference",
      "label": "a Policy Template without externalReference: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"externalReference\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7c-02f7-41f2-a",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"externalReference\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9ea-04b2-41f2-b",
      "rows": []
     },
     {
      "key": "m.windows-empty",
      "label": "a bdtSpecification whose windows array has no window (it shall contain at least one): 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"windows has to contain at least one window specification\",\n\t\"instance\":\t\"/provisioning-",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"windows has to contain at least one window specification\",\n\t\"instance\":\t\"/provisioning-",
      "rows": [
       "0895bdfebb08"
      ]
@@ -776,7 +776,7 @@
      "key": "m.duration",
      "label": "a window with a duration above the maximum value of 1339 minutes: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"duration is from 0 to 1339 minutes\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7c-02f7",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"duration is from 0 to 1339 minutes\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9ea-04b2",
      "rows": [
       "2ede4af1376d"
      ]
@@ -785,7 +785,7 @@
      "key": "m.ues",
      "label": "a window with numberOfUes below the minimum value of 1: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfUes\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfUes\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9e",
      "rows": [
       "c450d2b5225a"
      ]
@@ -794,7 +794,7 @@
      "key": "m.days",
      "label": "a window whose daysInWeek has the same day twice (no two occurrences shall have the same value): 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"no two occurrences of daysInWeek have the same value\",\n\t\"instance\":\t\"/provisioning-sess",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"no two occurrences of daysInWeek have the same value\",\n\t\"instance\":\t\"/provisioning-sess",
      "rows": [
       "2cf12040aaab"
      ]
@@ -803,7 +803,7 @@
      "key": "m.occurrences",
      "label": "a window with numberOfOccurrences below the minimum value of 1: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfOccurrences\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"numberOfOccurrences\\\" value is less than 1 [range [1..inf]]\",\n\t\"instance\":\t\"/provisioning-sessions",
      "rows": [
       "4abeda2400c3"
      ]
@@ -812,14 +812,14 @@
      "key": "m.bitrate",
      "label": "a window whose aggregate bit rate limit is not a bit rate: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"aggregateDownlinkBitRateLimit\\\" does not match the validation pattern\",\n\t\"instance\":\t\"/provisionin",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Field \\\"aggregateDownlinkBitRateLimit\\\" does not match the validation pattern\",\n\t\"instance\":\t\"/provisionin",
      "rows": []
     },
     {
      "key": "m.exclusive",
      "label": "bdtPolicyId and bdtSpecification together (mutually exclusive): 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"bdtPolicyId and bdtSpecification are mutually exclusive\",\n\t\"instance\":\t\"/provisioning-s",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"bdtPolicyId and bdtSpecification are mutually exclusive\",\n\t\"instance\":\t\"/provisioning-s",
      "rows": [
       "c108786d1941"
      ]
@@ -828,14 +828,14 @@
      "key": "m.syntax",
      "label": "a body that is not JSON: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"The request body is not valid JSON\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"The request body is not valid JSON\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c376",
      "rows": []
     },
     {
      "key": "m.media-type",
      "label": "a body of another media type than application/json: 415 (Unsupported Media Type) with an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provisioni",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provisioni",
      "rows": []
     },
     {
@@ -861,7 +861,7 @@
    "clauses": "5.3.3.2 and 7.1.7 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.3,
+   "seconds": 0.8,
    "rows": [
     "95a9eeefb84d",
     "2bd889a2538c",
@@ -873,7 +873,7 @@
      "key": "n.no-session",
      "label": "a request without sessionId: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"sessionId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"sessionId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9ea-04b2-41f2-ba84-",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -882,7 +882,7 @@
      "key": "n.no-template",
      "label": "a request without policyTemplateId: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"policyTemplateId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/c72a6c7c-02f7-41f",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"policyTemplateId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/7742c9ea-04b2-41f",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -891,7 +891,7 @@
      "key": "n.unknown-template",
      "label": "a policyTemplateId that names no Policy Template: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template does not exist in the Provisioning Session\",\n\t\"instance",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template does not exist in the Provisioning Session\",\n\t\"instance",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -900,7 +900,7 @@
      "key": "n.no-bindings",
      "label": "an empty applicationFlowBindings array: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"at least one application flow binding is required\",\n\t\"instance\":\t\"/provisio",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"at least one application flow binding is required\",\n\t\"instance\":\t\"/provisio",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -909,7 +909,7 @@
      "key": "n.component",
      "label": "a componentReference that the Policy Template does not have: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the componentReference is not a component of the Policy Template\",\n\t\"instan",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the componentReference is not a component of the Policy Template\",\n\t\"instan",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -918,7 +918,7 @@
      "key": "n.no-flow",
      "label": "a binding without applicationFlowDescription: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"applicationFlowDescription is required\",\n\t\"instance\":\t\"/provisioning-sessio",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"applicationFlowDescription is required\",\n\t\"instance\":\t\"/provisioning-sessio",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -927,7 +927,7 @@
      "key": "n.both",
      "label": "a packetFilter and a domainName together (exactly one shall be populated): 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"exactly one of packetFilter and domainName has to be present\",\n\t\"instance\":",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"exactly one of packetFilter and domainName has to be present\",\n\t\"instance\":",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -936,7 +936,7 @@
      "key": "n.no-qos",
      "label": "a QoS-related Policy Template without qosSpecification in the binding: 400",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template is QoS-related, so qosSpecification has to be present\",",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template is QoS-related, so qosSpecification has to be present\",",
      "rows": [
       "95a9eeefb84d"
      ]
@@ -945,7 +945,7 @@
      "key": "n.above",
      "label": "a requested maximum bit rate above what the Policy Template authorises (5 Mbps): 403 (the Media AF forbids the instantiation)",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the requested bit rate is above the maximum authorised by the Policy Temp",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the requested bit rate is above the maximum authorised by the Policy Temp",
      "rows": [
       "2bd889a2538c"
      ]
@@ -961,7 +961,7 @@
      "key": "n.media-type",
      "label": "a body of another media type than application/json: 415 with an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provis",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provis",
      "rows": []
     },
     {
@@ -977,7 +977,7 @@
      "key": "n.unknown-ue",
      "label": "an acceptable request for a flow of a UE address that the 5G System has no PDU session for: the Media AF is unable to provision the resources: 500 (Internal Server Error) with an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
      "rows": [
       "9e6a40628c2b"
      ]
@@ -1000,7 +1000,7 @@
    "clauses": "5.2.7.3 and 5.3.3.2 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.5,
+   "seconds": 1.4,
    "rows": [
     "cc54ae23e395",
     "820d3639536b",
@@ -1012,7 +1012,7 @@
      "key": "r.bdt",
      "label": "the PCF refuses the Background Data Transfer policy (403: no transfer policy is acceptable for the window): the create operation fails with 500 (Internal Server Error) and an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
      "rows": [
       "cc54ae23e395"
      ]
@@ -1028,7 +1028,7 @@
      "key": "r.bdt.uncreated",
      "label": "the Policy Template remained in an uncreated state in the Media AF: the Service Access Information has no binding for it",
      "ok": true,
-     "detail": "[{'externalReference': 'hd-video-2', 'policyTemplateId': 'c968bdc2-02f7-41f2-ae44-af6826b2910b'}]",
+     "detail": "[{'externalReference': 'hd-video-2', 'policyTemplateId': '7b12108a-04b2-41f2-ba84-b752c3764913'}]",
      "rows": [
       "820d3639536b"
      ]
@@ -1037,7 +1037,7 @@
      "key": "r.qos",
      "label": "the PCF does not accept the AF application session context: the create operation fails with 500 (Internal Server Error) and an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
      "rows": [
       "9e6a40628c2b"
      ]
@@ -1070,7 +1070,7 @@
      "key": "x.bdt",
      "label": "the Media AF is unable to create the Background Data Transfer policy (the PCF does not answer): the create operation fails with 500 and an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/policy-templates -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be created in the PCF\"\n}",
      "rows": [
       "cc54ae23e395"
      ]
@@ -1079,7 +1079,7 @@
      "key": "x.dp",
      "label": "the Media AF is unable to create the AF application session context: the create operation fails with 500 and an error message body",
      "ok": true,
-     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/c72a6c7c-02f7-41f2-ae44-af6826b2910b/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/7742c9ea-04b2-41f2-ba84-b752c3764913/dynamic-policies -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Dynamic Policy Instance.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
      "rows": [
       "9e6a40628c2b"
      ]
@@ -1100,7 +1100,7 @@
    "clauses": "5.3.3.2 of TS 26.510 (the PCC rule in the 5G System)",
    "status": "pass",
    "note": "",
-   "seconds": 3.0,
+   "seconds": 2.5,
    "rows": [
     "1555c5402f27"
    ],
@@ -1236,7 +1236,7 @@
   },
   "aa7695d70818": {
    "checks": [
-    "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)"
+    "desTimeInt of the policy in the PCF is the start time on the occurrence date and the duration of the window (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)"
    ],
    "ok": true,
    "steps": [
@@ -1362,7 +1362,7 @@
   },
   "7dfa0631dc9b": {
    "checks": [
-    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)"
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)"
    ],
    "ok": true,
    "steps": [
@@ -1371,7 +1371,7 @@
   },
   "20403955eba5": {
    "checks": [
-    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)"
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)"
    ],
    "ok": true,
    "steps": [
@@ -1380,7 +1380,7 @@
   },
   "c25245d4a717": {
    "checks": [
-    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-28T21:49:00Z to 2026-12-28T22:49:00Z)"
+    "bdtWindows holds the forward schedule of the template: the window of its bdtSpecification on the day of the occurrence (2026-12-31T02:38:00Z to 2026-12-31T03:38:00Z)"
    ],
    "ok": true,
    "steps": [

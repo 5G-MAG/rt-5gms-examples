@@ -1,0 +1,121 @@
+{
+ "name": "provider-policy-update-post",
+ "feature": "11-dynamic-policy-update",
+ "component": "Media Application Provider",
+ "how": "the update command of the Provider sends its request with the POST method instead of PUT (copy of the Provider, one word changed), so the Media AF does not take it as an update of the Policy Template",
+ "steps": [
+  "template-update"
+ ],
+ "expected checks": [
+  "t.update.exit",
+  "t.update.status"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "template-update",
+   "key": "t.update.exit",
+   "label": "the Provider updates the Policy Template (the command line exits with 0)",
+   "detail": "2 Communication error: [405] Method not allowed.\nMethod [POST] is not allowed for this resource."
+  },
+  {
+   "step": "template-update",
+   "key": "t.update.status",
+   "label": "an update that changes the Policy Template is answered 200 (OK) with a representation of the updated resource",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\""
+  },
+  {
+   "step": "template-update",
+   "key": "t.update.body",
+   "label": "the representation has the property that the update changed (6 Mbps downlink)",
+   "detail": "{}"
+  },
+  {
+   "step": "template-update",
+   "key": "t.update.pending",
+   "label": "the update changed the state of the Policy Template back to PENDING",
+   "detail": "expected 'PENDING', got None"
+  },
+  {
+   "step": "template-update",
+   "key": "t.get",
+   "label": "the Provider retrieves the Policy Template (the command line exits with 0): 200 (OK) with the updated representation, state PENDING",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 200 PolicyTemplate:\n  Policy Template Id: 0a0a735a-04b7-41f2-b299-ff6d20d56336\n  State: READY\n  State Reason:\n    Title: Policy Template ready for use\n   "
+  },
+  {
+   "step": "template-update",
+   "key": "t.instantiate",
+   "label": "an attempt to instantiate the Policy Template, which is PENDING after the update, fails: 403 (Forbidden) and an error message body",
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/dynamic-policies -> 201, application/json, {\n\t\"dynamicPolicyId\":\t\"0a79c5a2-04b7-41f2-b299-ff6d20d56336\",\n\t\"provisioningSessionId\":\t\"09eeb976-04b7-41f2-b299-ff6d20d56336\",\n\t\"sessionId\":\t\"media-delivery-sessi"
+  },
+  {
+   "step": "template-update",
+   "key": "t.instance-update",
+   "label": "an update of the Dynamic Policy Instance that names the Policy Template, which is PENDING after the update, is forbidden: 403 (Forbidden) and an error message body",
+   "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/dynamic-policies/0a10e514-04b7-41f2-b299-ff6d20d56336 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.instance-kept",
+   "label": "the refused request left the instance and the PCF context as they were",
+   "detail": "dict_keys(['1'])"
+  },
+  {
+   "step": "template-update",
+   "key": "t.same",
+   "label": "an update that results in no change to the representation is answered 204 (No Content) with an empty body, and the template stays PENDING",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 405"
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-state",
+   "label": "a PUT that changes the state (READY while PENDING) is rejected with 403 (Forbidden) and an error message body",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-patch",
+   "label": "a PATCH that changes the state is rejected with 403 (Forbidden) and an error message body",
+   "detail": "PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-kept",
+   "label": "the refused requests changed nothing: the Policy Template is as it was, in the PENDING state",
+   "detail": "{'externalReference': 'hd-video', 'policyTemplateId': '0a0a735a-04b7-41f2-b299-ff6d20d56336', 'qoSSpecifications': [{'componentReference': 'video', 'downlinkQosSpecification': {'maximumAuthorisedBitRa"
+  },
+  {
+   "step": "template-update",
+   "key": "t.usable",
+   "label": "the Policy Template can be instantiated again: the update of the instance is accepted (200) and the context at the PCF follows (marBwDl 4 Mbps)",
+   "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/dynamic-policies/0a10e514-04b7-41f2-b299-ff6d20d56336 -> 204 "
+  },
+  {
+   "step": "template-update",
+   "key": "t.conformance",
+   "label": "the update of the Policy Template: every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-templates/0a0a735a-04b7-41f2-b299-ff6d20d56336 -> 405: no operation of the pinned OpenAPI files matches POST /3gpp-maf-provisioning/v1/provisioning-sessions/09eeb976-04b7-41f2-b299-ff6d20d56336/policy-te"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "baseline": "pass",
+  "instance-put": "pending",
+  "instance-patch": "pending",
+  "second-instance": "pending",
+  "instance-refused": "pending",
+  "pcf-refuses": "pending",
+  "template-update": "fail",
+  "template-validation": "pending",
+  "template-states": "pending",
+  "bdt-update": "pending",
+  "session-context": "pending",
+  "n5-pdu-set": "pending",
+  "n5-expedited": "pending",
+  "n5-l4s-qos": "pending",
+  "destroyed": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:11:00 CET"
+}

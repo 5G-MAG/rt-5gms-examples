@@ -1,0 +1,55 @@
+{
+ "name": "na-boost-minimum-too-high",
+ "feature": "10-network-assistance",
+ "component": "Media AF",
+ "how": "the minimum bit rate that a delivery boost asks for is 10 Mbps, above the 5 Mbps that the Policy Template authorises (minDlBitRate in a copy of maf.yaml), so the Media AF refuses every boost",
+ "steps": [
+  "boost"
+ ],
+ "expected checks": [
+  "d.status",
+  "d.pcf"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "boost",
+   "key": "d.status",
+   "label": "the delivery boost request is answered 200 (OK)",
+   "detail": "expected 200, got 403"
+  },
+  {
+   "step": "boost",
+   "key": "d.success",
+   "label": "the body is an OperationSuccessResponse that says that the delivery boost was applied to the application flow (success true)",
+   "detail": "{\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The delivery boost is refused.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the delivery boost bit rate is above the maximum authorised by the Policy Template\","
+  },
+  {
+   "step": "boost",
+   "key": "d.pcf",
+   "label": "the boost reaches the PCF: the AF application session context asks for a higher maximum bit rate (marBwDl) than before (4 Mbps) and not above what the Policy Template authorises (5 Mbps)",
+   "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '4 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':"
+  },
+  {
+   "step": "boost",
+   "key": "d.recommendation",
+   "label": "the bit rate recommendation follows the boost: the recommended maximum is higher than before it",
+   "detail": "{'min': '1 Mbps', 'max': '4 Mbps'} -> {'min': '1 Mbps', 'max': '4 Mbps'}"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "provision": "pass",
+  "create": "pass",
+  "retrieve": "pending",
+  "recommendation": "pass",
+  "boost": "fail",
+  "update": "pending",
+  "refusals": "pending",
+  "domain": "pending",
+  "destroy": "pending",
+  "template-destroy": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:09:40 CET"
+}

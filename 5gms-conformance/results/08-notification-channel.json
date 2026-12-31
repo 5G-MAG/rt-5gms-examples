@@ -1,0 +1,571 @@
+{
+ "title": "Feature 8: MQTT notification channel of the Media AF (real Mosquitto broker, Provider, Media AF, Media Session Handler client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "broker",
+   "title": "The real broker is a trusted one for the notification channel: it speaks only TLS 1.3, and it authenticates every client by its token (no token and a wrong token are refused)",
+   "clauses": "10.2.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.1,
+   "rows": [
+    "8dfe13fe3884"
+   ],
+   "checks": [
+    {
+     "key": "b.plain",
+     "label": "the broker gives no MQTT answer to a client that does not use TLS (the CONNECT packet is not accepted on the TLS listener)",
+     "ok": true,
+     "detail": "b''",
+     "rows": []
+    },
+    {
+     "key": "b.tls13",
+     "label": "the broker completes a TLS 1.3 handshake with a certificate of the trusted authority and does not complete a TLS 1.2 handshake",
+     "ok": true,
+     "detail": "Connecting to 127.0.0.30\nCan't use SSL_get_servername\nCONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN= | Connecting to 127.0.0.30\n4007EC14DD780000:error:0A00042E:SSL routines:ssl3_read_bytes:tlsv1 alert protocol version:../ssl/record/rec_layer_s3.c:918:SSL alert nu",
+     "rows": []
+    },
+    {
+     "key": "a.anonymous",
+     "label": "a client that presents no user name and no token is refused by the broker (CONNACK reason code 135, Not authorized)",
+     "ok": true,
+     "detail": "CONNACK 135 ",
+     "rows": [
+      "8dfe13fe3884"
+     ]
+    },
+    {
+     "key": "a.wrong",
+     "label": "a client that presents a wrong token is refused by the broker (CONNACK reason code 135)",
+     "ok": true,
+     "detail": "CONNACK 135 ",
+     "rows": [
+      "8dfe13fe3884"
+     ]
+    },
+    {
+     "key": "a.handler",
+     "label": "a client that presents its own token is accepted by the broker (CONNACK reason code 0)",
+     "ok": true,
+     "detail": "CONNACK 0 ",
+     "rows": [
+      "8dfe13fe3884"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "channel",
+   "title": "The Media AF uses the trusted broker with MQTT over TLS and its token, refuses a plain broker URL, and does not talk to a broker whose certificate it cannot trust",
+   "clauses": "10.2.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "7e0138f13f12",
+    "8dfe13fe3884",
+    "4aa765098f33",
+    "2e2734f37af0"
+   ],
+   "checks": [
+    {
+     "key": "n.af-connected",
+     "label": "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)",
+     "ok": true,
+     "detail": "broker log: [('5', 'maf'), ('5', 'handler')]; Media AF: ['12/31 01:40:49.307: [maf] INFO: notification channel: connected to mqtts://127.0.0.30:8883 (<build>/tmp-e4/mqtt-afd30c82c/srctree/src/mediaaf/mqtt-notify.c:211)']",
+     "rows": [
+      "7e0138f13f12",
+      "8dfe13fe3884",
+      "4aa765098f33",
+      "2e2734f37af0"
+     ]
+    },
+    {
+     "key": "t.plain-refused",
+     "label": "the notification channel is MQTT over TLS: a Media AF that is configured with a plain mqtt:// broker URL refuses to start (it exits with an error and names mqtts://)",
+     "ok": true,
+     "detail": "exit code 255; ['12/31 01:40:40.998: [maf] ERROR: maf.notificationChannel.brokerUrl [mqtt://127.0.0.30:1883] has to be mqtts://host[:port], the notification channel is MQTT over TLS (<build>/tmp-e4/mqtt-afd30c82c/srctree/src/mediaaf/mqtt-notify.c:168)']",
+     "rows": [
+      "4aa765098f33"
+     ]
+    },
+    {
+     "key": "t.untrusted.b",
+     "label": "the Media AF does not use a broker that it cannot trust: the broker with a certificate that another certificate authority issued saw the Media AF connect and no MQTT client ever started a session",
+     "ok": true,
+     "detail": "1 TCP connections, MQTT clients []",
+     "rows": [
+      "2e2734f37af0"
+     ]
+    },
+    {
+     "key": "t.untrusted.c",
+     "label": "the Media AF does not use a broker that it cannot trust: the broker with a certificate for another name saw the Media AF connect and no MQTT client ever started a session",
+     "ok": true,
+     "detail": "1 TCP connections, MQTT clients []",
+     "rows": [
+      "2e2734f37af0"
+     ]
+    },
+    {
+     "key": "t.untrusted.log",
+     "label": "the Media AF that cannot trust the broker keeps running and does not start the channel: its log never says that it is connected",
+     "ok": true,
+     "detail": "['12/31 01:40:41.028: [maf] WARNING: notification channel: connection to the broker lost (Protocol error), reconnecting (<build>/tmp-e4/mqtt-afd30c82c/srctree/src/mediaaf/mqtt-notify.c:204)']",
+     "rows": [
+      "2e2734f37af0"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "sai",
+   "title": "The Service Access Information at M5 carries the URL of the channel that the Media AF nominates",
+   "clauses": "10.2.1 and 9.2.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.3,
+   "rows": [
+    "dc989126745c",
+    "2aa57dfeb16c",
+    "7e0138f13f12",
+    "4aa765098f33"
+   ],
+   "checks": [
+    {
+     "key": "s.session",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "s.url",
+     "label": "the Service Access Information nominates the MQTT endpoint in notificationURL, a URL of the broker that the Media AF uses (mqtts://127.0.0.30:8883)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.notify -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"notificationURL\":\t\"mqtts://127.0.0.30:8883\",\n\t\"provisioningSessionId\":\t\"d4f2a3f8-04b2-41f2-afcf-87c8c9e35989\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\"\n}",
+     "rows": [
+      "dc989126745c",
+      "2aa57dfeb16c",
+      "7e0138f13f12"
+     ]
+    },
+    {
+     "key": "s.url.tls",
+     "label": "the notificationURL is an absolute URL with a TLS scheme (the notification channel is MQTT over TLS)",
+     "ok": true,
+     "detail": "mqtts://127.0.0.30:8883",
+     "rows": [
+      "4aa765098f33"
+     ]
+    },
+    {
+     "key": "s.openapi",
+     "label": "the Service Access Information conforms to the pinned OpenAPI file (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "publish",
+   "title": "A change of the Service Access Information is published to the common topic as a NotificationMessage in an MQTT PUBLISH with the Payload Format Indicator UTF-8, and a client that subscribed receives it",
+   "clauses": "10.2.1 to 10.2.3 of TS 26.510; 7.1.4.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 6.9,
+   "rows": [
+    "eb53550b6e7c",
+    "8be71d0cbb7e",
+    "7e0138f13f12",
+    "8ae986de5f6c",
+    "cbd379fdb4f5",
+    "0c00758523ea",
+    "b967ae1c3bb9",
+    "4e09f5eb2fdf",
+    "aa47b70b9ce9",
+    "360c3e3e01c1",
+    "2455ce864317",
+    "0d61625750ee",
+    "a396eb4b49b5",
+    "9cb14aadd292",
+    "40d26a69c525",
+    "0bdddc81a9f4"
+   ],
+   "checks": [
+    {
+     "key": "m.subscribe",
+     "label": "the Media Session Handler subscribes to the {externalServiceId} topic (and another client to the sub-topics {externalServiceId}/+)",
+     "ok": true,
+     "detail": "CONNACK 0 ",
+     "rows": []
+    },
+    {
+     "key": "m.publish",
+     "label": "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)",
+     "ok": true,
+     "detail": "[('create the Consumption Reporting Configuration', 1), ('update the Consumption Reporting Configuration', 1)]",
+     "rows": [
+      "eb53550b6e7c",
+      "8be71d0cbb7e",
+      "7e0138f13f12",
+      "8ae986de5f6c",
+      "cbd379fdb4f5"
+     ]
+    },
+    {
+     "key": "m.topic",
+     "label": "the Topic of each PUBLISH is the externalServiceId of the Provisioning Session (Topic = externalServiceId; the Service Access Information update is published to the common topic)",
+     "ok": true,
+     "detail": "['org.example.notify', 'org.example.notify']",
+     "rows": [
+      "cbd379fdb4f5",
+      "0c00758523ea",
+      "b967ae1c3bb9",
+      "8be71d0cbb7e"
+     ]
+    },
+    {
+     "key": "m.subtopic",
+     "label": "nothing of the Service Access Information update is published to a sub-topic: the client that subscribed to {externalServiceId}/+ received nothing",
+     "ok": true,
+     "detail": "[]",
+     "rows": [
+      "b967ae1c3bb9"
+     ]
+    },
+    {
+     "key": "m.utf8",
+     "label": "the Payload of each PUBLISH is UTF-8 text that is a JSON object (the NotificationMessage)",
+     "ok": true,
+     "detail": "[b'{\"type\":\"NOTIFICATION_SERVICE_ACCESS_INFORMATION\",\"reason\":\"', b'{\"type\":\"NOTIFICATION_SERVICE_ACCESS_INFORMATION\",\"reason\":\"']",
+     "rows": [
+      "4e09f5eb2fdf",
+      "eb53550b6e7c",
+      "8ae986de5f6c"
+     ]
+    },
+    {
+     "key": "n.pfi",
+     "label": "the Payload Format Indicator property of each PUBLISH indicates UTF-8 encoding of the Payload field (value 1)",
+     "ok": true,
+     "detail": "[[1], [1]]",
+     "rows": [
+      "8ae986de5f6c",
+      "eb53550b6e7c",
+      "aa47b70b9ce9"
+     ]
+    },
+    {
+     "key": "m.schema",
+     "label": "each notification message conforms to the NotificationMessage definition of the pinned OpenAPI file (Annex A.5.1): type and reason present, exactly one of the three resource properties",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "4e09f5eb2fdf",
+      "aa47b70b9ce9"
+     ]
+    },
+    {
+     "key": "m.type",
+     "label": "the type is one of the values of table 10.2.3-2, and it is NOTIFICATION_SERVICE_ACCESS_INFORMATION for a change of the Service Access Information",
+     "ok": true,
+     "detail": "['NOTIFICATION_SERVICE_ACCESS_INFORMATION', 'NOTIFICATION_SERVICE_ACCESS_INFORMATION']",
+     "rows": [
+      "360c3e3e01c1",
+      "2455ce864317"
+     ]
+    },
+    {
+     "key": "m.reason",
+     "label": "the reason is one of the values of table 10.2.3-3 (a change by the Provider is NOTIFICATION_REASON_PROVISIONING_UPDATE)",
+     "ok": true,
+     "detail": "['NOTIFICATION_REASON_PROVISIONING_UPDATE', 'NOTIFICATION_REASON_PROVISIONING_UPDATE']",
+     "rows": [
+      "0d61625750ee",
+      "a396eb4b49b5"
+     ]
+    },
+    {
+     "key": "m.property",
+     "label": "exactly one of serviceAccessInformation, dynamicPolicy and networkAssistanceSession is present, and it is serviceAccessInformation for the type NOTIFICATION_SERVICE_ACCESS_INFORMATION",
+     "ok": true,
+     "detail": "[['entityTag', 'lastModified', 'reason', 'serviceAccessInformation', 'type'], ['entityTag', 'lastModified', 'reason', 'serviceAccessInformation', 'type']]",
+     "rows": [
+      "9cb14aadd292",
+      "aa47b70b9ce9"
+     ]
+    },
+    {
+     "key": "m.etag",
+     "label": "entityTag is the strong entity tag that the Media AF signals in the ETag header at M5 for the same Service Access Information",
+     "ok": true,
+     "detail": "[('\"884e64d4cfabc73c8fcff1cb979c019ad229d2f12bb756ef3545853863946b8c\"', '\"884e64d4cfabc73c8fcff1cb979c019ad229d2f12bb756ef3545853863946b8c\"'), ('\"fa0675a3e268905570a958214a0b46f312841f007894c575827d3fb3a6ee0c8c\"', '\"fa0675a3e268905570a958214a0b46f312841f007894c575827d3fb3a6ee0c8c\"')]",
+     "rows": [
+      "40d26a69c525"
+     ]
+    },
+    {
+     "key": "m.modified",
+     "label": "lastModified is the date-time of the Last-Modified header that the Media AF signals at M5 for the same Service Access Information (the same instant)",
+     "ok": true,
+     "detail": "[('2026-12-31T00:40:52Z', 'Thu, 31 Dec 2026 00:40:52 GMT'), ('2026-12-31T00:40:56Z', 'Thu, 31 Dec 2026 00:40:56 GMT')]",
+     "rows": [
+      "0bdddc81a9f4"
+     ]
+    },
+    {
+     "key": "m.resource",
+     "label": "the serviceAccessInformation of the notification is the Service Access Information that a client reads at M5 after the change (the same representation)",
+     "ok": true,
+     "detail": "[{'clientConsumptionReportingConfiguration': {'accessReporting': False, 'samplePercentage': 100, 'serverAddresses': ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']}, 'locationReporting': False, 'notificationURL': 'mqtts://127.0.0.30:8883', 'provisioningSessionId': 'd4f2a3f8-04b2-41f2-afcf-",
+     "rows": [
+      "9cb14aadd292"
+     ]
+    },
+    {
+     "key": "m.differs",
+     "label": "the two changes gave two different notifications: the second has another entity tag and carries the updated Client Consumption Reporting Configuration (reportingInterval 30)",
+     "ok": true,
+     "detail": "['\"884e64d4cfabc73c8fcff1cb979c019ad229d2f12bb756ef3545853863946b8c\"', '\"fa0675a3e268905570a958214a0b46f312841f007894c575827d3fb3a6ee0c8c\"']",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "8dfe13fe3884": {
+   "checks": [
+    "a client that presents no user name and no token is refused by the broker (CONNACK reason code 135, Not authorized)",
+    "a client that presents a wrong token is refused by the broker (CONNACK reason code 135)",
+    "a client that presents its own token is accepted by the broker (CONNACK reason code 0)",
+    "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)"
+   ],
+   "ok": true,
+   "steps": [
+    "broker",
+    "channel"
+   ]
+  },
+  "7e0138f13f12": {
+   "checks": [
+    "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)",
+    "the Service Access Information nominates the MQTT endpoint in notificationURL, a URL of the broker that the Media AF uses (mqtts://127.0.0.30:8883)",
+    "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)"
+   ],
+   "ok": true,
+   "steps": [
+    "channel",
+    "sai",
+    "publish"
+   ]
+  },
+  "4aa765098f33": {
+   "checks": [
+    "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)",
+    "the notification channel is MQTT over TLS: a Media AF that is configured with a plain mqtt:// broker URL refuses to start (it exits with an error and names mqtts://)",
+    "the notificationURL is an absolute URL with a TLS scheme (the notification channel is MQTT over TLS)"
+   ],
+   "ok": true,
+   "steps": [
+    "channel",
+    "sai"
+   ]
+  },
+  "2e2734f37af0": {
+   "checks": [
+    "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)",
+    "the Media AF does not use a broker that it cannot trust: the broker with a certificate that another certificate authority issued saw the Media AF connect and no MQTT client ever started a session",
+    "the Media AF does not use a broker that it cannot trust: the broker with a certificate for another name saw the Media AF connect and no MQTT client ever started a session",
+    "the Media AF that cannot trust the broker keeps running and does not start the channel: its log never says that it is connected"
+   ],
+   "ok": true,
+   "steps": [
+    "channel"
+   ]
+  },
+  "dc989126745c": {
+   "checks": [
+    "the Service Access Information nominates the MQTT endpoint in notificationURL, a URL of the broker that the Media AF uses (mqtts://127.0.0.30:8883)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "2aa57dfeb16c": {
+   "checks": [
+    "the Service Access Information nominates the MQTT endpoint in notificationURL, a URL of the broker that the Media AF uses (mqtts://127.0.0.30:8883)"
+   ],
+   "ok": true,
+   "steps": [
+    "sai"
+   ]
+  },
+  "eb53550b6e7c": {
+   "checks": [
+    "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)",
+    "the Payload of each PUBLISH is UTF-8 text that is a JSON object (the NotificationMessage)",
+    "the Payload Format Indicator property of each PUBLISH indicates UTF-8 encoding of the Payload field (value 1)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "8be71d0cbb7e": {
+   "checks": [
+    "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)",
+    "the Topic of each PUBLISH is the externalServiceId of the Provisioning Session (Topic = externalServiceId; the Service Access Information update is published to the common topic)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "8ae986de5f6c": {
+   "checks": [
+    "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)",
+    "the Payload of each PUBLISH is UTF-8 text that is a JSON object (the NotificationMessage)",
+    "the Payload Format Indicator property of each PUBLISH indicates UTF-8 encoding of the Payload field (value 1)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "cbd379fdb4f5": {
+   "checks": [
+    "every change of the Service Access Information was published: the subscriber received at least one MQTT PUBLISH after each change (1 and 1)",
+    "the Topic of each PUBLISH is the externalServiceId of the Provisioning Session (Topic = externalServiceId; the Service Access Information update is published to the common topic)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "0c00758523ea": {
+   "checks": [
+    "the Topic of each PUBLISH is the externalServiceId of the Provisioning Session (Topic = externalServiceId; the Service Access Information update is published to the common topic)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "b967ae1c3bb9": {
+   "checks": [
+    "the Topic of each PUBLISH is the externalServiceId of the Provisioning Session (Topic = externalServiceId; the Service Access Information update is published to the common topic)",
+    "nothing of the Service Access Information update is published to a sub-topic: the client that subscribed to {externalServiceId}/+ received nothing"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "4e09f5eb2fdf": {
+   "checks": [
+    "the Payload of each PUBLISH is UTF-8 text that is a JSON object (the NotificationMessage)",
+    "each notification message conforms to the NotificationMessage definition of the pinned OpenAPI file (Annex A.5.1): type and reason present, exactly one of the three resource properties"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "aa47b70b9ce9": {
+   "checks": [
+    "the Payload Format Indicator property of each PUBLISH indicates UTF-8 encoding of the Payload field (value 1)",
+    "each notification message conforms to the NotificationMessage definition of the pinned OpenAPI file (Annex A.5.1): type and reason present, exactly one of the three resource properties",
+    "exactly one of serviceAccessInformation, dynamicPolicy and networkAssistanceSession is present, and it is serviceAccessInformation for the type NOTIFICATION_SERVICE_ACCESS_INFORMATION"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "360c3e3e01c1": {
+   "checks": [
+    "the type is one of the values of table 10.2.3-2, and it is NOTIFICATION_SERVICE_ACCESS_INFORMATION for a change of the Service Access Information"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "2455ce864317": {
+   "checks": [
+    "the type is one of the values of table 10.2.3-2, and it is NOTIFICATION_SERVICE_ACCESS_INFORMATION for a change of the Service Access Information"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "0d61625750ee": {
+   "checks": [
+    "the reason is one of the values of table 10.2.3-3 (a change by the Provider is NOTIFICATION_REASON_PROVISIONING_UPDATE)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "a396eb4b49b5": {
+   "checks": [
+    "the reason is one of the values of table 10.2.3-3 (a change by the Provider is NOTIFICATION_REASON_PROVISIONING_UPDATE)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "9cb14aadd292": {
+   "checks": [
+    "exactly one of serviceAccessInformation, dynamicPolicy and networkAssistanceSession is present, and it is serviceAccessInformation for the type NOTIFICATION_SERVICE_ACCESS_INFORMATION",
+    "the serviceAccessInformation of the notification is the Service Access Information that a client reads at M5 after the change (the same representation)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "40d26a69c525": {
+   "checks": [
+    "entityTag is the strong entity tag that the Media AF signals in the ETag header at M5 for the same Service Access Information"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  },
+  "0bdddc81a9f4": {
+   "checks": [
+    "lastModified is the date-time of the Last-Modified header that the Media AF signals at M5 for the same Service Access Information (the same instant)"
+   ],
+   "ok": true,
+   "steps": [
+    "publish"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "publish",
+   "key": "m.count",
+   "text": "The subscriber received 1 notification(s) for the creation and 1 for the update of the Consumption Reporting Configuration (the Media AF publishes when the Service Access Information it would serve changes)."
+  },
+  {
+   "step": "publish",
+   "key": "m.modified-format",
+   "text": "lastModified is typed DateTime (RFC 3339, whole seconds) and the Last-Modified header is an HTTP-date (RFC 9110, whole seconds); the two cannot be written the same, so the test compares the instants."
+  }
+ ]
+}

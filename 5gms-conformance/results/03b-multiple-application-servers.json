@@ -8,7 +8,7 @@
    "clauses": "5.2.8.2, 5.2.8.3 of TS 26.510; 4.5.4.1 to 4.5.4.4 of TS 26.512; 5.4.2 of TS 26.501",
    "status": "pass",
    "note": "",
-   "seconds": 1.1,
+   "seconds": 1.3,
    "rows": [
     "ed993b90cd70",
     "beed5fc13240",
@@ -40,14 +40,14 @@
      "key": "h.base",
      "label": "the Media AF assigns the service location base URL of the distribution on its canonical domain name",
      "ok": true,
-     "detail": "http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/",
+     "detail": "http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-8de62566-04b2-41f2-9007-bd93bc524dba/",
      "rows": []
     },
     {
      "key": "h.as.create",
      "label": "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body",
      "ok": true,
-     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc', 201)], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc', 201)]}",
+     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba', 201)], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba', 201)]}",
      "rows": [
       "ed993b90cd70",
       "beed5fc13240",
@@ -65,21 +65,21 @@
      "key": "h.as.same",
      "label": "the two Media ASs receive the same Content Hosting Configuration (the ingest configuration, the distribution configurations and the external service identifier)",
      "ok": true,
-     "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132d\", 'as2': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132d\"}",
+     "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-8de62566-04b2-41f2-9007-bd93b\", 'as2': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-8de62566-04b2-41f2-9007-bd93b\"}",
      "rows": []
     },
     {
      "key": "h.as.as1",
      "label": "Media AS as1 (127.0.0.50) holds the Content Hosting Configuration and has it activated: the AF activated it with POST of the boolean true (202 or 204), the Media AS lists it",
      "ok": true,
-     "detail": "[(204, b'true')]; [\"dc995172-02f7-41f2-9ac8-4132da3974fc\"]",
+     "detail": "[(204, b'true')]; [\"8de62566-04b2-41f2-9007-bd93bc524dba\"]",
      "rows": []
     },
     {
      "key": "h.as.as2",
      "label": "Media AS as2 (127.0.0.53) holds the Content Hosting Configuration and has it activated: the AF activated it with POST of the boolean true (202 or 204), the Media AS lists it",
      "ok": true,
-     "detail": "[(204, b'true')]; [\"dc995172-02f7-41f2-9ac8-4132da3974fc\"]",
+     "detail": "[(204, b'true')]; [\"8de62566-04b2-41f2-9007-bd93bc524dba\"]",
      "rows": []
     },
     {
@@ -131,7 +131,7 @@
    "clauses": "5.2.8.6 of TS 26.510; 7.6.4.3 and 4.5.4.9 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 2.2,
+   "seconds": 2.7,
    "rows": [
     "34dc3b62e318",
     "a4c19fc323ce",
@@ -150,7 +150,7 @@
      "key": "p.as.request",
      "label": "the Media AF asks each of the two Media ASs once to purge: POST at the Content Hosting Configuration of that Media AS with the one key-value pair pattern, encoded as application/x-www-form-urlencoded",
      "ok": true,
-     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/purge', b'pattern=.%2A')], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/purge', b'pattern=.%2A')]}",
+     "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba/purge', b'pattern=.%2A')], 'as2': [('/3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba/purge', b'pattern=.%2A')]}",
      "rows": [
       "34dc3b62e318"
      ]
@@ -173,7 +173,7 @@
      "key": "p.sum",
      "label": "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 5)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration/purge -> 200 body '5', the Media ASs purged {'as1': 3, 'as2': 2}",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/8de62566-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration/purge -> 200 body '5', the Media ASs purged {'as1': 3, 'as2': 2}",
      "rows": [
       "a4c19fc323ce",
       "f533e98d758b"
@@ -199,7 +199,7 @@
      "key": "p.none",
      "label": "no entry matched in either Media AS (each answered 204): the answer to the Provider is 204 (No Content) with an empty body",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration/purge -> 204 {'as1': [204], 'as2': [204]}",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/8de62566-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration/purge -> 204 {'as1': [204], 'as2': [204]}",
      "rows": [
       "70faf6e52551"
      ]
@@ -220,7 +220,7 @@
    "clauses": "5.2.8.5 of TS 26.510; 4.5.4.5 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 0.8,
+   "seconds": 1.2,
    "rows": [
     "0f292cb9a624"
    ],
@@ -229,7 +229,7 @@
      "key": "d.status",
      "label": "the destruction is acknowledged with 200 (OK) and an empty body",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 200",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/8de62566-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration -> 200",
      "rows": []
     },
     {
@@ -245,21 +245,21 @@
      "key": "d.as.as1",
      "label": "Media AS as1 no longer holds the configuration (not in the collection, 410 for its identifier) and does not serve the Media Entry Point (127.0.0.50)",
      "ok": true,
-     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/active -> 410; GET /m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/manifest.mpd -> 404",
+     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba/active -> 410; GET /m4d/provisioning-session-8de62566-04b2-41f2-9007-bd93bc524dba/manifest.mpd -> 404",
      "rows": []
     },
     {
      "key": "d.as.as2",
      "label": "Media AS as2 no longer holds the configuration (not in the collection, 410 for its identifier) and does not serve the Media Entry Point (127.0.0.53)",
      "ok": true,
-     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/dc995172-02f7-41f2-9ac8-4132da3974fc/active -> 410; GET /m4d/provisioning-session-dc995172-02f7-41f2-9ac8-4132da3974fc/manifest.mpd -> 404",
+     "detail": "[]; GET /3gpp-mas-configuration/v1/content-hosting-configurations/8de62566-04b2-41f2-9007-bd93bc524dba/active -> 410; GET /m4d/provisioning-session-8de62566-04b2-41f2-9007-bd93bc524dba/manifest.mpd -> 404",
      "rows": []
     },
     {
      "key": "d.m1.gone",
      "label": "a request for the destroyed Content Hosting Configuration is answered with 404 or 410 and an error message body",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/dc995172-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 404",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/8de62566-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration -> 404",
      "rows": []
     },
     {
@@ -278,7 +278,7 @@
    "clauses": "5.2.8.2 of TS 26.510; 5.4.2 of TS 26.501; 4.5.4.2 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 6.4,
+   "seconds": 6.8,
    "rows": [
     "8cfd63772542",
     "0f7124e1e52a",
@@ -296,7 +296,7 @@
      "key": "o.status",
      "label": "the create operation fails with 500 (Internal Server Error) and an error message body (the Media AF cannot provision the Content Hosting Configuration at one of its Application Servers)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"The Application Servers d",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/925e05e6-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration -> 500, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"The Application Servers d",
      "rows": [
       "8cfd63772542"
      ]
@@ -305,7 +305,7 @@
      "key": "o.uncreated",
      "label": "the Content Hosting Configuration remains in an uncreated state in the Media AF: it cannot be retrieved (404 or 410)",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc/content-hosting-configuration -> 404",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/925e05e6-04b2-41f2-9007-bd93bc524dba/content-hosting-configuration -> 404",
      "rows": [
       "0f7124e1e52a"
      ]
@@ -314,7 +314,7 @@
      "key": "o.removed",
      "label": "the configuration that the first Media AS had taken is removed from it again: the Media AS holds no Content Hosting Configuration",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 201), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/active', 204), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/purge', 204), ('DELETE', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 204)]; []",
+     "detail": "[('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba', 201), ('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba/active', 204), ('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba/purge', 204), ('DELETE', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba', 204)]; []",
      "rows": [
       "e0b523a6cd77"
      ]
@@ -323,7 +323,7 @@
      "key": "o.delete",
      "label": "the Media AF removed it with HTTP DELETE, answered 204 (No Content)",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 201), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/active', 204), ('POST', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc/purge', 204), ('DELETE', '/content-hosting-configurations/e064612a-02f7-41f2-9ac8-4132da3974fc', 204)]",
+     "detail": "[('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba', 201), ('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba/active', 204), ('POST', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba/purge', 204), ('DELETE', '/content-hosting-configurations/925e05e6-04b2-41f2-9007-bd93bc524dba', 204)]",
      "rows": [
       "e0b523a6cd77"
      ]
@@ -332,7 +332,7 @@
      "key": "o.alive",
      "label": "the Provisioning Session is intact and the Media AF goes on answering M1 requests",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/e064612a-02f7-41f2-9ac8-4132da3974fc -> 200",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/925e05e6-04b2-41f2-9007-bd93bc524dba -> 200",
      "rows": []
     },
     {

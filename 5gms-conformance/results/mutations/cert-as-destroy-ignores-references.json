@@ -1,0 +1,28 @@
+{
+ "name": "cert-as-destroy-ignores-references",
+ "feature": "14-server-certificate-lifecycle",
+ "component": "Media AS",
+ "how": "the Media AS no longer notices that a Content Hosting Configuration refers to a Server Certificate (the test of a reference in the copy of the Media AS always says no), so it destroys a certificate that is in use",
+ "steps": [
+  "as-m3"
+ ],
+ "expected checks": [
+  "a.del.referenced"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "as-m3",
+   "key": "a.del.referenced",
+   "label": "the destruction of a Server Certificate that a Content Hosting Configuration still refers to is an error: 409 (Conflict) with a ProblemDetails body, and the certificate is still there and still presented",
+   "detail": "DELETE /3gpp-mas-configuration/v1/certificates/930f8626-04b8-41f2-bd01-012aa9d294f0:93eb38e2-04b8-41f2-bd01-012aa9d294f0 -> 204 ; presented ffbc879b6c668777971c334d6f6dfa1179bb565"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "renew": "pass",
+  "as-m3": "fail",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:22:01 CET"
+}

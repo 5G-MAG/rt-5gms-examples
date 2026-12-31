@@ -34,7 +34,7 @@
    "step": "token",
    "key": "o.m1.nothing",
    "label": "the refused requests created nothing: the list of Provisioning Sessions is empty",
-   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 [\"6447bca8-03a2-41f2-bea1-21d33ba5ecab\"]"
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 [\"5e3bc38a-04b6-41f2-82f7-9d7c3f5dd2f3\"]"
   },
   {
    "step": "token",
@@ -57,5 +57,5 @@
   "expiry": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:10:41 CET"
+ "run": "2026-12-31 02:06:11 CET"
 }

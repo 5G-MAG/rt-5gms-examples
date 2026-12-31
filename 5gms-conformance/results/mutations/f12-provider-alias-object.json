@@ -1,0 +1,88 @@
+{
+ "name": "f12-provider-alias-object",
+ "feature": "12-content-hosting-variants",
+ "component": "Provider",
+ "how": "the domain name aliases of a reservation are sent as a JSON object, not as a JSON array of strings (in the copy of the Provider), so the Media AF refuses the reservation",
+ "steps": [
+  "reserve"
+ ],
+ "expected checks": [
+  "r.reserve.request"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "reserve",
+   "key": "r.reserve.request",
+   "label": "the reservation is a POST to the Server Certificates collection of the Provisioning Session with the csr query parameter and the domain name aliases in the body, a JSON array of strings",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates?csr=true -> 400 b'{\"aliases\": [\"www.alias-one.example.test\", \"cdn.alias-two.example.test\"]}'"
+  },
+  {
+   "step": "reserve",
+   "key": "r.reserve.response",
+   "label": "the Media AF answers 201 (Created) with the URL of the reserved Server Certificate in the Location header and a Certificate Signing Request in the body (application/x-pem-file)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates?csr=true -> 400 None application/problem+json"
+  },
+  {
+   "step": "reserve",
+   "key": "r.reserve.san",
+   "label": "the domain name aliases are included in the Certificate Signing Request using the Subject Alternative Name extension",
+   "detail": "SAN []"
+  },
+  {
+   "step": "reserve",
+   "key": "r.reserve.first",
+   "label": "the first Subject Alternative Name is the Common Name (the aliases are additional)",
+   "detail": "CN '', SAN []"
+  },
+  {
+   "step": "reserve",
+   "key": "r.upload.type",
+   "label": "an upload whose Content-Type is not the one that clause 8.4.3.2 gives (application/x-pem-file) is refused with 415 (Unsupported Media Type)",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PUT] is not"
+  },
+  {
+   "step": "reserve",
+   "key": "r.upload.party",
+   "label": "an upload by a party other than the one that reserved the Server Certificate is refused with 403 (Forbidden)",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PUT] is not"
+  },
+  {
+   "step": "reserve",
+   "key": "r.upload.mismatch",
+   "label": "a certificate that does not correspond to the Certificate Signing Request that the Media AF issued for the resource is refused with 403 (Forbidden)",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [PUT] is not"
+  },
+  {
+   "step": "reserve",
+   "key": "r.upload.nothing",
+   "label": "none of the refused uploads populated the resource: it is still without a certificate (204 with an empty body)",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates -> 405"
+  },
+  {
+   "step": "reserve",
+   "key": "r.upload.ok",
+   "label": "the party that reserved the resource uploads the certificate with PUT: 204 (No Content) with an empty response body",
+   "detail": "no upload"
+  },
+  {
+   "step": "reserve",
+   "key": "r.retrieve",
+   "label": "the Provider retrieves the Server Certificate with GET on its identifier: 200 (OK) with the uploaded X.509 certificate (application/x-pem-file) and without a private key",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23f8ed6e-04b7-41f2-a5ed-c1f9fa52d958/certificates/ -> 405"
+  }
+ ],
+ "step results": {
+  "sync": "pending",
+  "reserve": "fail",
+  "owner": "pending",
+  "alias": "pending",
+  "refusals": "pending",
+  "variants": "pending",
+  "geo": "pending",
+  "sai-m5": "pending",
+  "sai-m3d": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:11:43 CET"
+}

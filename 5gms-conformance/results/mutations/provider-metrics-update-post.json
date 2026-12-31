@@ -16,7 +16,7 @@
    "step": "metrics",
    "key": "m.update.request",
    "label": "the update is a PUT to the Metrics Reporting Configuration with a JSON body",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d -> 405"
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/f050983c-04b5-41f2-a0d1-75e18505bc15/metrics-reporting-configurations/f09ab1b0-04b5-41f2-a0d1-75e18505bc15 -> 405"
   },
   {
    "step": "metrics",
@@ -28,7 +28,7 @@
    "step": "metrics",
    "key": "m.update.body",
    "label": "the representation of the current state shows the updated values (reportingInterval 25, samplePercentage 60) and the same identifier",
-   "detail": "{\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d\"\n}"
+   "detail": "{\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/f050983c-04b5-41f2-a0d1-75e18505bc15/metrics-reporting-configurations/f09ab1b0-04b5-41f2-a0d1-75e18505bc15\"\n}"
   },
   {
    "step": "metrics",
@@ -40,7 +40,7 @@
    "step": "metrics",
    "key": "m.openapi",
    "label": "metrics reporting configurations at M1: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e26bc7d/metrics-reporting-configurations/08b46b70-02f8-41f2-b3d0-37089e26bc7d -> 405: no operation of the pinned OpenAPI files matches POST /3gpp-maf-provisioning/v1/provisioning-sessions/0855cda4-02f8-41f2-b3d0-37089e"
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/f050983c-04b5-41f2-a0d1-75e18505bc15/metrics-reporting-configurations/f09ab1b0-04b5-41f2-a0d1-75e18505bc15 -> 405: no operation of the pinned OpenAPI files matches POST /3gpp-maf-provisioning/v1/provisioning-sessions/f050983c-04b5-41f2-a0d1-75e185"
   }
  ],
  "step results": {
@@ -52,5 +52,5 @@
   "metrics-report": "pending",
   "deactivate": "pending"
  },
- "run": "2026-12-28 20:51:14 CET"
+ "run": "2026-12-31 02:03:08 CET"
 }

@@ -8,7 +8,7 @@
    "clauses": "7.1.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.7,
+   "seconds": 0.2,
    "rows": [
     "ceda11fb4042"
    ],
@@ -17,7 +17,7 @@
      "key": "t.m1.tls13",
      "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M1 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
      "ok": true,
-     "detail": "8     Timeout   : 7200 (sec)     Verify return code: 0 (ok)     Extended master secret: no     Max Early Data: 0 --- read R BLOCK Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
      "rows": [
       "ceda11fb4042"
      ]
@@ -26,14 +26,14 @@
      "key": "t.m1.alpn",
      "label": "the Media AF at M1 selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
      "ok": true,
-     "detail": "8     Timeout   : 7200 (sec)     Verify return code: 0 (ok)     Extended master secret: no     Max Early Data: 0 --- read R BLOCK Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
+     "detail": "forbids renegotiation. Compression: NONE Expansion: NONE ALPN protocol: h2 Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 Can't use SSL_get_servername depth=1 CN=Conformance test CA of the Media AF verify return:1 depth=0 CN=maf.conformance.test verify return:1 DONE ",
      "rows": []
     },
     {
      "key": "t.m1.h1",
      "label": "HTTP/1.1 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/1.1",
      "ok": true,
-     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"9ffcc5672430fafcf2e5b4661895b749de7fa0697da3951e7eb1f27d91d0029e\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"9c442aa0766c4418ed8e961f063c2b921a3aa10a2544dc0d6475c34cb43bfcc6\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -42,7 +42,7 @@
      "key": "t.m1.h2",
      "label": "HTTP/2 over TLS 1.3 is answered at M1: the token request is answered 200 with an access token, in HTTP/2",
      "ok": true,
-     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"66eed11372bad5bbefa6451cfab888d6eabdad3ccfdc58b6e1cc6ef3e48cc7f0\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"a7a664c307eb9a7828ff24273f8e8e430afeedf5aae9fbcc307c5b17afbe832d\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -67,7 +67,7 @@
      "key": "t.m5.h1",
      "label": "HTTP/1.1 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/1.1",
      "ok": true,
-     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"98b2047ad9574ec83b5a7dac4cc7e078cc43073becc4ffe216b5f36b2b6551e6\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"4bfad57565dbad169ee6de512e4d474c8aa9b53db26139f60a10f187effc246b\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -76,7 +76,7 @@
      "key": "t.m5.h2",
      "label": "HTTP/2 over TLS 1.3 is answered at M5: the token request is answered 200 with an access token, in HTTP/2",
      "ok": true,
-     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"c38f8c92245b0d8dadd4534cd762d183f94d3cede4f74e0370e592baefcca0a8\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"83a0db2c8792c6d10ceae93a2f323c66bde2e25b7919bd04d3f1353fecdd2926\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -101,7 +101,7 @@
      "key": "t.m3d.h1",
      "label": "HTTP/1.1 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/1.1",
      "ok": true,
-     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"3b7c432892c0a8024c2ab6755a257d8e84f90fbaf1fee04e6ec1f9d7cf24c14d\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/1.1 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"64b1164b3e2dee27041bf75cea122556d853732c1e4173ca029a8a7d6385833e\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -110,7 +110,7 @@
      "key": "t.m3d.h2",
      "label": "HTTP/2 over TLS 1.3 is answered at M3D: the token request is answered 200 with an access token, in HTTP/2",
      "ok": true,
-     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"5a97b5c570ae25d478fb74895d01a6cfffc7c14241a694bac98faf7d551fc9ee\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
+     "detail": "HTTP/2 POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"44dcc33e83b21872359f677e1da347f1531e971b19a1d1ee87de38f69794aab0\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expire",
      "rows": [
       "ceda11fb4042"
      ]
@@ -131,7 +131,7 @@
    "clauses": "7.4.1 and 7.4.2 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 1.4,
+   "seconds": 0.2,
    "rows": [
     "515df5363275",
     "e94feb524cfa",
@@ -144,7 +144,7 @@
      "key": "o.token",
      "label": "the Media Application Provider obtains an access token from the Media AF with the client credentials grant: 200, a Bearer access token and its lifetime in seconds",
      "ok": true,
-     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"d1eed950069f33cbf67ae5e3e2b71433f0e2529e39af2017578047a022540b67\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"*\"\n}",
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"ac20f9f9ce5b5e87792df4b7bd448000c5f253e28b793e466a0509ce1d7ca8a6\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"*\"\n}",
      "rows": [
       "515df5363275",
       "e94feb524cfa",
@@ -212,7 +212,7 @@
      "key": "o.m1.ok",
      "label": "a request at M1 with a valid token that carries the scope of the operation succeeds (201, the Provisioning Session)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 {\n\t\"provisioningSessionId\":\t\"23496a6a-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.secure-raw\",\n\t\"appId\":\t\"conformance.secure\"\n}",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 {\n\t\"provisioningSessionId\":\t\"b643fe84-04b2-41f2-bcdd-b13261ade23f\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"externalServiceId\":\t\"org.example.secure-raw\",\n\t\"appId\":\t\"conformance.secure\"\n}",
      "rows": [
       "5d0c8af7ef65",
       "515df5363275",
@@ -224,14 +224,14 @@
      "key": "o.m1.reuse",
      "label": "the same access token is accepted again before it expires",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 200",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/b643fe84-04b2-41f2-bcdd-b13261ade23f -> 200",
      "rows": []
     },
     {
      "key": "o.m1.method.get",
      "label": "a token with the scope provisioning-session_retrieve is enough to read the Provisioning Session (200)",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 200 ",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/b643fe84-04b2-41f2-bcdd-b13261ade23f -> 200 ",
      "rows": [
       "31a743cfbc02"
      ]
@@ -240,7 +240,7 @@
      "key": "o.m1.method.delete",
      "label": "the same token is not enough to destroy it: the authorization considers the HTTP method (403 insufficient_scope)",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_destroy\"",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/b643fe84-04b2-41f2-bcdd-b13261ade23f -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_destroy\"",
      "rows": [
       "31a743cfbc02"
      ]
@@ -254,7 +254,7 @@
    "clauses": "7.1.1, 7.4.2 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 8.2,
+   "seconds": 2.8,
    "rows": [
     "515df5363275",
     "2a2cc25fdcf1"
@@ -264,7 +264,7 @@
      "key": "p.create",
      "label": "the Provider asks for a token (client credentials, 200) and presents it as a Bearer token over https: the Provisioning Session is created (201)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 provisioning_session_id=23bb054e-03a4-41f2-8593-17d1210ffaa1\n",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 provisioning_session_id=b679a340-04b2-41f2-bcdd-b13261ade23f\n",
      "rows": [
       "515df5363275",
       "2a2cc25fdcf1"
@@ -274,7 +274,7 @@
      "key": "p.hosting",
      "label": "the operations that follow use the token as well: the Content Hosting Configuration is created (201) and the Media AF configures the Media AS over M3",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1/content-hosting-configuration -> 201 xample-secure.ms.as.3gppservices.org'}], 'ingestConfiguration': {'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}, 'name': 'Secure'}\n\n",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/b679a340-04b2-41f2-bcdd-b13261ade23f/content-hosting-configuration -> 201 xample-secure.ms.as.3gppservices.org'}], 'ingestConfiguration': {'baseURL': 'http://127.0.0.51:3344/chan/', 'mode': 'PULL', 'protocol': 'urn:3gpp:5gms:content-protocol:http-pull'}, 'name': 'Secure'}\n\n",
      "rows": []
     },
     {
@@ -304,7 +304,7 @@
      "key": "p.none-else",
      "label": "none of the refused commands created a Provisioning Session: the two sessions of this feature are all there is",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 23496a6a-03a4-41f2-8593-17d1210ffaa1\n23bb054e-03a4-41f2-8593-17d1210ffaa1\n",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions -> 200 b679a340-04b2-41f2-bcdd-b13261ade23f\nb643fe84-04b2-41f2-bcdd-b13261ade23f\n",
      "rows": []
     },
     {
@@ -323,7 +323,7 @@
    "clauses": "7.4.3 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 0.8,
+   "seconds": 0.2,
    "rows": [
     "b757ab73e58c",
     "550fd179e000",
@@ -337,7 +337,7 @@
      "key": "m5.token",
      "label": "the Media AF issues a token at M5 with the client credentials grant: 200, a Bearer access token",
      "ok": true,
-     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"23d44ec6e6f22b5e65e03da0c11e9ab6b28a6b94d44703c5772ae51d9386d0fb\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"f005c59de98178b4361203047ed1245531e42ff3a078d52041b74966b378e0ba\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
      "rows": [
       "b757ab73e58c",
       "550fd179e000",
@@ -370,7 +370,7 @@
      "key": "m5.ok",
      "label": "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M5 (200, a JSON object)",
      "ok": true,
-     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"23bb054e-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"b679a340-04b2-41f2-bcdd-b13261ade23f\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
      "rows": [
       "b757ab73e58c",
       "550fd179e000",
@@ -381,7 +381,7 @@
      "key": "m3d.token",
      "label": "the Media AF issues a token at M3D with the client credentials grant: 200, a Bearer access token",
      "ok": true,
-     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"a162a006c0d3b1a4587cabf2ab659638d7a95b28117a8e332e8a5c8219f9856e\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
+     "detail": "POST /oauth2/token -> 200 {\n\t\"access_token\":\t\"bc843ec5c5877740c7088aa1f2f3a484ceeeea2a9f6704350f340b27f4cbaf38\",\n\t\"token_type\":\t\"Bearer\",\n\t\"expires_in\":\t8,\n\t\"scope\":\t\"service-access-information_retrieve\"\n}",
      "rows": [
       "550fd179e000",
       "58b533c5e607"
@@ -410,7 +410,7 @@
      "key": "m3d.ok",
      "label": "a valid token with the scope service-access-information_retrieve gets the Service Access Information at M3D (200, a JSON object)",
      "ok": true,
-     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"23bb054e-03a4-41f2-8593-17d1210ffaa1\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.secure -> 200 {\n\t\"locationReporting\":\tfalse,\n\t\"provisioningSessionId\":\t\"b679a340-04b2-41f2-bcdd-b13261ade23f\",\n\t\"provisioningSessionType\":\t\"MS_DOWNLINK\",\n\t\"streamingAccess\":\t",
      "rows": [
       "550fd179e000",
       "58b533c5e607"
@@ -420,7 +420,7 @@
      "key": "m5.cross",
      "label": "the token of the client of M5 does not open M1: the same token is refused at M1 with 403 (the targeted resource decides)",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_retrieve\"",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/b679a340-04b2-41f2-bcdd-b13261ade23f -> 403 Bearer realm=\"Media AF\", error=\"insufficient_scope\", scope=\"provisioning-session_retrieve\"",
      "rows": [
       "31a743cfbc02"
      ]
@@ -441,7 +441,7 @@
    "clauses": "7.4.2, 7.4.3 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 9.6,
+   "seconds": 9.5,
    "rows": [],
    "checks": [
     {
@@ -455,7 +455,7 @@
      "key": "e.m1",
      "label": "a token that was valid at M1 is refused after its lifetime (8 s) with 401 and the Bearer challenge with error invalid_token",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/b679a340-04b2-41f2-bcdd-b13261ade23f -> 401 Bearer realm=\"Media AF\", error=\"invalid_token\"",
      "rows": []
     },
     {
@@ -476,7 +476,7 @@
      "key": "e.renew",
      "label": "a new token obtained after the expiry works again (200)",
      "ok": true,
-     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 200",
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/b679a340-04b2-41f2-bcdd-b13261ade23f -> 200",
      "rows": []
     }
    ]
@@ -488,21 +488,21 @@
    "clauses": "5.2.2.6 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 4.5,
+   "seconds": 0.9,
    "rows": [],
    "checks": [
     {
      "key": "x.destroy",
      "label": "the Provider destroys the Provisioning Session over https with a token (204)",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23bb054e-03a4-41f2-8593-17d1210ffaa1 -> 204 Provisioning session deleted\n",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/b679a340-04b2-41f2-bcdd-b13261ade23f -> 204 Provisioning session deleted\n",
      "rows": []
     },
     {
      "key": "x.other",
      "label": "and the Provisioning Session that was made with curl (204)",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/23496a6a-03a4-41f2-8593-17d1210ffaa1 -> 204 Provisioning session deleted\n",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/b643fe84-04b2-41f2-bcdd-b13261ade23f -> 204 Provisioning session deleted\n",
      "rows": []
     },
     {

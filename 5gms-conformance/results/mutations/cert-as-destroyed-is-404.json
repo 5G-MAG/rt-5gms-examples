@@ -1,0 +1,28 @@
+{
+ "name": "cert-as-destroyed-is-404",
+ "feature": "14-server-certificate-lifecycle",
+ "component": "Media AS",
+ "how": "the Media AS answers 404 where it answers 410 for a destroyed resource (copy of the Media AS, one status replaced)",
+ "steps": [
+  "destroy"
+ ],
+ "expected checks": [
+  "d.as.gone"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "destroy",
+   "key": "d.as.gone",
+   "label": "at the Media AS the identifier of a destroyed Server Certificate gets 410 (Gone) for a destroy, a replacement and a creation, and one that never existed gets 404 (Not Found), each with a ProblemDetails body",
+   "detail": "DELETE /3gpp-mas-configuration/v1/certificates/9adc1478-04b8-41f2-b1ca-156650015038:9af909ca-04b8-41f2-b1ca-156650015038 -> 404; PUT /3gpp-mas-configuration/v1/certificates/9adc1478-04b8-41f2-b1ca-156650015038:9af909ca-04b8-41f2-b1ca-156650015038 -> 404; POST /3gpp-mas-configuration/v1/certificates/"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "renew": "pass",
+  "as-m3": "pass",
+  "destroy": "fail"
+ },
+ "run": "2026-12-31 02:22:16 CET"
+}

@@ -22,7 +22,7 @@
    "step": "expiry",
    "key": "e.m1",
    "label": "a token that was valid at M1 is refused after its lifetime (8 s) with 401 and the Bearer challenge with error invalid_token",
-   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/745de81a-03a2-41f2-8712-cbf4d69638dd -> 200 "
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/6144590c-04b6-41f2-b66a-7b6813719a12 -> 200 "
   },
   {
    "step": "expiry",
@@ -45,5 +45,5 @@
   "expiry": "fail",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:11:30 CET"
+ "run": "2026-12-31 02:06:28 CET"
 }

@@ -1,0 +1,28 @@
+{
+ "name": "notify-broker-allows-anonymous",
+ "feature": "08-notification-channel",
+ "component": "MQTT broker (Mosquitto)",
+ "how": "the broker accepts clients that present no user name and no token (allow_anonymous true in a copy of its configuration)",
+ "steps": [
+  "broker"
+ ],
+ "expected checks": [
+  "a.anonymous"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "broker",
+   "key": "a.anonymous",
+   "label": "a client that presents no user name and no token is refused by the broker (CONNACK reason code 135, Not authorized)",
+   "detail": "CONNACK 0 "
+  }
+ ],
+ "step results": {
+  "broker": "fail",
+  "channel": "pending",
+  "sai": "pending",
+  "publish": "pending"
+ },
+ "run": "2026-12-31 02:08:10 CET"
+}

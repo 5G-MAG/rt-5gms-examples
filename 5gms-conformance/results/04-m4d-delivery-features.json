@@ -8,7 +8,7 @@
    "clauses": "5.2.8.2, 5.2.8.3, 8.8.3.1 of TS 26.510; 4.5.4.1 to 4.5.4.4, 6.0.2.2 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 12.5,
+   "seconds": 2.1,
    "rows": [
     "9a39d6a4a10d"
    ],
@@ -38,28 +38,28 @@
      "key": "p.create.status",
      "label": "the creation of a Content Hosting Configuration with one distribution configuration for each delivery feature is answered 201 (Created)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/15c0e520-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 201; {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/\",\n\t\t\t\"distributionId\":\t\"plain\",\n\t\t",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 201; {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/\",\n\t\t\t\"distributionId\":\t\"plain\",\n\t\t",
      "rows": []
     },
     {
      "key": "p.create.names",
      "label": "every distribution configuration is given its canonical domain name {modifiedDistributionId}.{modifiedExternalServiceId}.ms.as.3gppservices.org and a service location base URL on it",
      "ok": true,
-     "detail": "{'plain': 'http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/', 'cache': 'http://cache.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/', 'rewrite': 'http://rewrite.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/', 'sign': 'http://sign.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/', 'secure': 'https://secure.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/'}",
+     "detail": "{'plain': 'http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'cache': 'http://cache.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'cdefault': 'http://cdefault.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'cfilter': 'http://cfilter.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'cttl': 'http://cttl.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'cnomatch': 'http://cnomatch.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'rewrite': 'http://rewrite.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'sign': 'http://sign.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/', 'secure': 'https://secure.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/'}",
      "rows": []
     },
     {
      "key": "p.create.echo",
      "label": "the properties that the Provider provisioned (caching configurations, path rewrite rules, URL signature, certificate reference) are returned in the representation",
      "ok": true,
-     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/\",\n\t\t\t\"distributionId\":\t\"plain\",\n\t\t\t\"entryPoint\":\t{\n\t\t\t\t\"contentType\":\t\"application/dash+xml\",\n\t\t\t\t\"relativePath\":\t\"manifest.mpd\"\n\t\t\t},",
+     "detail": "{\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://plain.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/\",\n\t\t\t\"distributionId\":\t\"plain\",\n\t\t\t\"entryPoint\":\t{\n\t\t\t\t\"contentType\":\t\"application/dash+xml\",\n\t\t\t\t\"relativePath\":\t\"manifest.mpd\"\n\t\t\t},",
      "rows": []
     },
     {
      "key": "p.m3.create",
      "label": "the Media AF creates the Content Hosting Configuration at the Media AS with POST over M3, answered 201 (Created), and activates it",
      "ok": true,
-     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/15c0e520-03a5-41f2-99a4-09315920b87f:16586af8-03a5-41f2-99a4-09315920b87f', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/15c0e520-03a5-41f2-99a4-09315920b87f:16586af8-03a5-41f2-99a4-09315920b87f', 204), ('POST', '/content-hosting-configurations/15c0e520-03a5-41f2-99a4-09315920b87f', 201), ('POST', '/content-hosting-configurations/15c0e520-03a5-41f2-99a4-09315920b87f/active', 204)]",
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa:999695e4-04b2-41f2-8d8c-8d07a5dcf0fa', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa:999695e4-04b2-41f2-8d8c-8d07a5dcf0fa', 204), ('POST', '/content-hosting-configurations/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa', 201), ('POST', '/content-hosting-configurations/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/active', 204)]",
      "rows": []
     },
     {
@@ -73,7 +73,7 @@
      "key": "p.as.active",
      "label": "the Media AS holds the configuration as active (200, JSON true)",
      "ok": true,
-     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/15c0e520-03a5-41f2-99a4-09315920b87f/active -> 200 true",
+     "detail": "GET /3gpp-mas-configuration/v1/content-hosting-configurations/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/active -> 200 true",
      "rows": []
     },
     {
@@ -101,7 +101,7 @@
    "clauses": "7.6.4.2 of TS 26.512; 8.8.3.1 and 7.3.3.13 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 10.7,
+   "seconds": 8.9,
    "rows": [
     "9e77dff0da07",
     "d0fcf7b1c3e4",
@@ -271,12 +271,221 @@
   },
   {
    "number": 3,
+   "key": "caching-default",
+   "title": "A caching configuration whose cachingDirectives leave out noCache: the default is false, so the Media AS keeps the resource for the maxAge and signals the time-to-live instead of marking it not to be cached",
+   "clauses": "7.3.3.13 of TS 26.510; 8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.5,
+   "rows": [
+    "16708585a31f",
+    "c8eb6452f7fa"
+   ],
+   "checks": [
+    {
+     "key": "cd.cached",
+     "label": "a caching configuration with maxAge 90 and no noCache is applied as noCache false: a manifest that the Origin marks no-cache is kept by the Media AS, the Origin is asked for it once",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200)]",
+     "rows": [
+      "16708585a31f",
+      "c8eb6452f7fa"
+     ]
+    },
+    {
+     "key": "cd.signal",
+     "label": "and the Media AS signals the time-to-live of the rule (at most 90 s, not much less) and does not mark the resource no-cache, no-store or max-age=0",
+     "ok": true,
+     "detail": "first 90.0 ('max-age=90'), second 90.0 ('max-age=90')",
+     "rows": [
+      "16708585a31f",
+      "c8eb6452f7fa"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "caching-filter",
+   "title": "The statusCodeFilters of a caching configuration limit its cachingDirectives to those origin status codes: an origin answer with another status code is not given the directives of the rule, the directives of the origin apply to it",
+   "clauses": "7.3.3.13 of TS 26.510; 8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.1,
+   "rows": [
+    "17deae79cfc3",
+    "30118d27cbee"
+   ],
+   "checks": [
+    {
+     "key": "cf.origin",
+     "label": "the Origin marks the media segment cacheable for a long time and the manifest no-cache (the premise of the checks that follow)",
+     "ok": true,
+     "detail": "'public, max-age=31536000, immutable', 'no-cache'",
+     "rows": []
+    },
+    {
+     "key": "cf.200.seg",
+     "label": "a rule with noCache true and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the segment is not marked as not to be cached",
+     "ok": true,
+     "detail": "Cache-Control 'public, max-age=31536000, immutable' and 'public, max-age=31536000, immutable'; Origin 'public, max-age=31536000, immutable'",
+     "rows": [
+      "17deae79cfc3",
+      "30118d27cbee"
+     ]
+    },
+    {
+     "key": "cf.200.seg.kept",
+     "label": "and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the segment is kept by the Media AS: the Origin is asked for it once",
+     "ok": true,
+     "detail": "[('GET', '/chan/chunk-stream0-00002.m4s', 200)]",
+     "rows": []
+    },
+    {
+     "key": "cf.404.seg",
+     "label": "the same rule does apply to an origin answer 404 under that pattern: it is not kept, the Origin is asked every time, and the Media AS marks it so",
+     "ok": true,
+     "detail": "[('GET', '/chan/chunk-stream0-00999.m4s', 404), ('GET', '/chan/chunk-stream0-00999.m4s', 404)]; 'no-cache, no-store, max-age=0'",
+     "rows": [
+      "17deae79cfc3",
+      "30118d27cbee"
+     ]
+    },
+    {
+     "key": "cf.200.mpd",
+     "label": "a rule with noCache false, maxAge 60 and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the time-to-live of the rule is not signalled for the manifest",
+     "ok": true,
+     "detail": "Cache-Control 'no-cache' and 'no-cache'",
+     "rows": [
+      "17deae79cfc3",
+      "30118d27cbee"
+     ]
+    },
+    {
+     "key": "cf.200.mpd.origin",
+     "label": "and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the manifest that the Origin marks no-cache is not kept: the Origin is asked for it twice",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]; Origin 'no-cache'",
+     "rows": []
+    },
+    {
+     "key": "cf.404.mpd",
+     "label": "the same rule does apply to an origin answer 404 under that pattern: the 404 is kept for the maxAge, the Origin is asked once",
+     "ok": true,
+     "detail": "[('GET', '/chan/missing-manifest.mpd', 404)]",
+     "rows": [
+      "17deae79cfc3",
+      "30118d27cbee"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "caching-nomatch",
+   "title": "A distribution configuration that has caching configurations, none of which matches the requested URL: the caching directives that were received from the origin apply",
+   "clauses": "7.6.4.2 of TS 26.512; 8.8.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.6,
+   "rows": [
+    "9e77dff0da07"
+   ],
+   "checks": [
+    {
+     "key": "cn.origin",
+     "label": "the Origin marks the manifest no-cache and the init segment cacheable for a long time (the premise of the checks that follow)",
+     "ok": true,
+     "detail": "'no-cache', 'public, max-age=31536000, immutable'",
+     "rows": []
+    },
+    {
+     "key": "cn.rule",
+     "label": "the one caching configuration of the distribution (maxAge 60 for the segments of stream 1) is in force: such a segment is kept and its time-to-live is signalled (at most 60 s, not much less)",
+     "ok": true,
+     "detail": "[('GET', '/chan/chunk-stream1-00002.m4s', 200)]; 60.0 60.0",
+     "rows": [
+      "9e77dff0da07"
+     ]
+    },
+    {
+     "key": "cn.manifest",
+     "label": "a manifest that no caching configuration of the distribution matches gets the directives of the Origin (no-cache): it is not kept by the Media AS, the Origin is asked for it twice, and the time-to-live of the other rule (60 s) is not signalled for it",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200), ('GET', '/chan/manifest.mpd', 200)]; Cache-Control 'no-cache' and 'no-cache'; Origin 'no-cache'",
+     "rows": [
+      "9e77dff0da07"
+     ]
+    },
+    {
+     "key": "cn.segment",
+     "label": "a segment that no caching configuration matches gets the directives of the Origin (cacheable for a year): it is kept, the Origin is asked for it once, and the maxAge of the rule that matches other URLs (60 s) is not signalled for it",
+     "ok": true,
+     "detail": "[('GET', '/chan/init-stream0.m4s', 200)]; Cache-Control 'public, max-age=31536000, immutable' and 'public, max-age=31536000, immutable'; Origin 'public, max-age=31536000, immutable'",
+     "rows": [
+      "9e77dff0da07"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "caching-ttl",
+   "title": "The maxAge of a caching configuration counts from the time the Media AS ingested the resource, not from the last access: an access at 0.6 times the maxAge does not extend the period, and the time-to-live that the Media AS signals goes down",
+   "clauses": "8.8.3.1 of TS 26.510; 7.6.4.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 10.1,
+   "rows": [
+    "25ee675d996d"
+   ],
+   "checks": [
+    {
+     "key": "ct.hit",
+     "label": "a resource with maxAge 8 is served from the cache of the Media AS at 0.6 times the maxAge after its ingest: the Origin has been asked for it once",
+     "ok": true,
+     "detail": "[('GET', '/chan/chunk-stream1-00002.m4s', 200)]; maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s)",
+     "rows": [
+      "25ee675d996d"
+     ]
+    },
+    {
+     "key": "ct.signal.down",
+     "label": "the time-to-live that the Media AS signals is relative to the ingest: it is the maxAge at the ingest and lower, by about the time that has passed, in the answer at 0.6 times the maxAge",
+     "ok": true,
+     "detail": "maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s); first 8.0 ('max-age=8'), second 3.0 ('max-age=3')",
+     "rows": [
+      "25ee675d996d"
+     ]
+    },
+    {
+     "key": "ct.stale",
+     "label": "at 1.2 times the maxAge after the ingest, which is 0.6 times the maxAge after the last access, the resource is stale and the Origin is asked again (the period was not extended by the access in between)",
+     "ok": true,
+     "detail": "[('GET', '/chan/chunk-stream1-00002.m4s', 200), ('GET', '/chan/chunk-stream1-00002.m4s', 200)]; maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s)",
+     "rows": [
+      "25ee675d996d"
+     ]
+    },
+    {
+     "key": "ct.signal.restart",
+     "label": "the new ingest starts a new period: the answer that the Origin was asked for signals a time-to-live near the maxAge again, higher than that of the answer before it",
+     "ok": true,
+     "detail": "maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s); third 8.0 ('max-age=8')",
+     "rows": [
+      "25ee675d996d"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 7,
    "key": "rewrite",
    "title": "Request path rewrite at M4d: the path rewrite rules are applied in order to the path after the distribution base URL, the first matching rule applies, the mapped path replaces the matched portion, the leaf is kept and the Origin is asked for the rewritten path",
    "clauses": "8.2 of TS 26.512; 8.8.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 3.7,
+   "seconds": 3.1,
    "rows": [
     "b3f9ddd64eb9"
    ],
@@ -285,21 +494,21 @@
      "key": "w.mapped",
      "label": "the portion of the request path that requestPathPattern matches (/video/) is replaced with mappedPath (/): the Origin is asked for the ingest base URL and the leaf, and the media resource reaches the client",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/video/chunk-stream1-00002.m4s -> 200 [('GET', '/chan/chunk-stream1-00002.m4s', 200)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/video/chunk-stream1-00002.m4s -> 200 [('GET', '/chan/chunk-stream1-00002.m4s', 200)]",
      "rows": []
     },
     {
      "key": "w.leaf",
      "label": "any leaf path element of the original request is kept after the mapped path: the manifest requested below /video/ is the manifest of the Origin",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/video/manifest.mpd -> 200 [('GET', '/chan/manifest.mpd', 200)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/video/manifest.mpd -> 200 [('GET', '/chan/manifest.mpd', 200)]",
      "rows": []
     },
     {
      "key": "w.first",
      "label": "when two rules match the path only the first one, in the order of the array, is applied: /both/ is mapped to / and not to /nowhere/",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/both/chunk-stream1-00003.m4s -> 200 [('GET', '/chan/chunk-stream1-00003.m4s', 200)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/both/chunk-stream1-00003.m4s -> 200 [('GET', '/chan/chunk-stream1-00003.m4s', 200)]",
      "rows": [
       "b3f9ddd64eb9"
      ]
@@ -308,21 +517,21 @@
      "key": "w.deeper",
      "label": "a mapped path with several segments (/a/b/) is concatenated with the ingest base URL: the Origin is asked for /chan/a/b/ and the leaf, and its 404 reaches the client",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/deep/chunk-stream0-00001.m4s -> 404 [('GET', '/chan/a/b/chunk-stream0-00001.m4s', 404)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/deep/chunk-stream0-00001.m4s -> 404 [('GET', '/chan/a/b/chunk-stream0-00001.m4s', 404)]",
      "rows": []
     },
     {
      "key": "w.none",
      "label": "a request path that no rule matches is mapped by the replacement of the base URL alone: the Origin is asked for the same path below the ingest base URL",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/chunk-stream0-00002.m4s -> 200 [('GET', '/chan/chunk-stream0-00002.m4s', 200)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/chunk-stream0-00002.m4s -> 200 [('GET', '/chan/chunk-stream0-00002.m4s', 200)]",
      "rows": []
     },
     {
      "key": "w.none.dir",
      "label": "and so is a path in a directory that no rule matches (/other/ is requested as it is, the Origin has nothing there: 404)",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/other/chunk-stream0-00002.m4s -> 404 [('GET', '/chan/other/chunk-stream0-00002.m4s', 404)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/other/chunk-stream0-00002.m4s -> 404 [('GET', '/chan/other/chunk-stream0-00002.m4s', 404)]",
      "rows": []
     },
     {
@@ -337,27 +546,36 @@
    ]
   },
   {
-   "number": 4,
+   "number": 8,
    "key": "signing",
    "title": "URL signing at M4d: a URL with a valid token and expiry is served, a URL with an absent, malformed, expired or wrong token is refused with 403 before the Origin is asked, and with useIPAddress the token is bound to the address of the client",
    "clauses": "7.6.4.5 of TS 26.512; 8.8.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 7.9,
+   "seconds": 2.2,
    "rows": [
+    "24d14214b895",
     "77bee4c17daa",
     "780f9dab71e5",
     "583c0eaa7ecf",
     "21940561b621",
     "108225e304f7",
     "888a22d5b177",
-    "24d14214b895",
     "c2ecef10fd81",
     "6ac64cc3e535",
     "84364f927fb0",
     "96c14ef9bb57"
    ],
    "checks": [
+    {
+     "key": "u.signer.formula",
+     "label": "the token that the signer of the Provider makes is the one that the clause describes (SHA-512 over the URL, the expiry, the address when the address is used and the passphrase, each with its parameter name, base64url), calculated again here without the Provider, with and without the address",
+     "ok": true,
+     "detail": "URL http://sign.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s",
+     "rows": [
+      "24d14214b895"
+     ]
+    },
     {
      "key": "u.refused.absent",
      "label": "a request with no query at all is answered with 403 (Forbidden)",
@@ -458,7 +676,7 @@
      "key": "u.valid",
      "label": "a request with the expiry and the token calculated as the clause says (SHA-512 over the URL, the expiry and the passphrase with their parameter names, base64url) is answered 200 (OK) with the media resource",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562423&tok=iULfiHMeJlWHfN-aoq58Ptef5PUGHEmDRDGARmX74fedVpZYLSoODo9xaE_Hq9bYAk_PwW423FHCTo_KLm4ZnA== -> 200 [('GET', '/chan/init-stream1.m4s?exp=1798562423&tok=iULfiHMeJlWHfN-aoq58Ptef5PUGHEmDRDGARmX74fedVpZYLSoODo9xaE_Hq9bYAk_PwW423FHCTo_KLm4ZnA==', 200)]",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678181&tok=lUJV6yYs4lmgc730FtrHGTaJpHWaUVWLU19QnlLMxgldH-krVfegko2KK5qZlcRaUxfpu1sJRtEGUHg-2INENQ== -> 200 [('GET', '/chan/init-stream1.m4s?exp=1798678181&tok=lUJV6yYs4lmgc730FtrHGTaJpHWaUVWLU19QnlLMxgldH-krVfegko2KK5qZlcRaUxfpu1sJRtEGUHg-2INENQ==', 200)]",
      "rows": [
       "888a22d5b177",
       "24d14214b895",
@@ -472,7 +690,7 @@
      "key": "u.valid.error",
      "label": "a valid token for a resource that the Media AS cannot serve gets the error of the resource (404 for a resource that the Origin does not have), not 403",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/chunk-stream1-00009.m4s?exp=1798562424&tok=XpJwtarXIsrgsacZo_-QvnudG8Rh14B-6E1iCTPEX2cZ-zZ1BGfOoD1yo_tlIAUaKtKBqWrd3Yi3nLKzuYXfYQ== -> 404",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/chunk-stream1-00009.m4s?exp=1798678182&tok=ssMOhyUggP7Q1Ux0T-hyJWOQrxW7mrtNTonSipAK0DSFR6Sc0-TUroxDv8lfCFRZ6uogzMX8Tmp6EvKPARDmNQ== -> 404",
      "rows": [
       "888a22d5b177"
      ]
@@ -481,7 +699,7 @@
      "key": "u.reuse",
      "label": "the same signed URL can be used again before it expires (the token is not a one-time value)",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562423&tok=iULfiHMeJlWHfN-aoq58Ptef5PUGHEmDRDGARmX74fedVpZYLSoODo9xaE_Hq9bYAk_PwW423FHCTo_KLm4ZnA== -> 200",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678181&tok=lUJV6yYs4lmgc730FtrHGTaJpHWaUVWLU19QnlLMxgldH-krVfegko2KK5qZlcRaUxfpu1sJRtEGUHg-2INENQ== -> 200",
      "rows": [
       "888a22d5b177"
      ]
@@ -490,14 +708,14 @@
      "key": "u.ip.provision",
      "label": "the Provider creates a Content Hosting Configuration whose URL signing uses the IP address (useIPAddress true with ipAddressName): 201",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/27cca45c-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://signip.org-example-m4d-ip.ms.as.3gppservices.org/m4d/provisioning-session-27cca45c-03a5-41f2-99a4-0931",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://signip.org-example-m4d-ip.ms.as.3gppservices.org/m4d/provisioning-session-ab0f6f44-04b2-41f2-8d8c-8d07",
      "rows": []
     },
     {
      "key": "u.ip.valid",
      "label": "with useIPAddress true a token calculated with the public IP address of the client (ipAddressName in the string) is accepted from that address (200)",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-27cca45c-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562430&tok=m0D6pXiszSm7QwVt_qCDB_rq3ICF-hmJH_J1AHtscLsFVlMV9S5LBWNOx1odHlhPKF0bO6nvGrL-4er3I2H0bA== -> 200",
+     "detail": "GET /m4d/provisioning-session-ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678182&tok=avVC4CvxcMWpMwNeazbI7JFbHrPyZjR31h3KSRTa9Dixg-pXUIAcJckSdphYme0OSTyLQTP6GBc7T42YBNsSuQ== -> 200",
      "rows": [
       "24d14214b895",
       "108225e304f7",
@@ -510,7 +728,7 @@
      "key": "u.ip.other",
      "label": "the same URL and token presented from another address are refused with 403 (the address is part of the token calculation)",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-27cca45c-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562430&tok=m0D6pXiszSm7QwVt_qCDB_rq3ICF-hmJH_J1AHtscLsFVlMV9S5LBWNOx1odHlhPKF0bO6nvGrL-4er3I2H0bA== -> 403",
+     "detail": "GET /m4d/provisioning-session-ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678182&tok=avVC4CvxcMWpMwNeazbI7JFbHrPyZjR31h3KSRTa9Dixg-pXUIAcJckSdphYme0OSTyLQTP6GBc7T42YBNsSuQ== -> 403",
      "rows": [
       "108225e304f7",
       "96c14ef9bb57"
@@ -520,7 +738,7 @@
      "key": "u.ip.missing",
      "label": "a token calculated without the address is refused with 403 when useIPAddress is true",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-27cca45c-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562430&tok=Wpxwbn9ieGBRWRkv-9ClA46jzScLp4tWkET6GEUCObyMZNR00fRBNbs1kYsw25FVAweUQsjUnjqvb02nPjcbyQ== -> 403",
+     "detail": "GET /m4d/provisioning-session-ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678183&tok=ndPJOBL5XLDth9QF48im8B4Zvq9jjWrmmvrhU_I8Ad_7oLZatyJPIrr7Gfm9WvX4ULX3K_4eMB_Q0_aKjw5EuA== -> 403",
      "rows": [
       "108225e304f7",
       "96c14ef9bb57",
@@ -531,7 +749,7 @@
      "key": "u.ip.wrong",
      "label": "a token calculated with the address of another client is refused with 403",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-27cca45c-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562430&tok=vPT_6ZdrigzBcxu58bFoH28fJ00v32X29Wt0RjPWswZv2grj6J-DSzS7pif46v4OvKy6SCHOXOAF4QACWCCZEA== -> 403",
+     "detail": "GET /m4d/provisioning-session-ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678183&tok=gXcck2Fusy4lyh4ADByBGCkJT7uY-4vQeTVHKFMO3xBQJnSExv1cAbKPoSL0aZFnb5BgdOthCm_T20ytso0K9Q== -> 403",
      "rows": [
       "108225e304f7",
       "96c14ef9bb57"
@@ -541,7 +759,7 @@
      "key": "u.ip.unused",
      "label": "with useIPAddress false the token does not depend on the address of the client: the signed URL of the first client is served to another one",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/init-stream1.m4s?exp=1798562423&tok=iULfiHMeJlWHfN-aoq58Ptef5PUGHEmDRDGARmX74fedVpZYLSoODo9xaE_Hq9bYAk_PwW423FHCTo_KLm4ZnA== -> 200",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/init-stream1.m4s?exp=1798678181&tok=lUJV6yYs4lmgc730FtrHGTaJpHWaUVWLU19QnlLMxgldH-krVfegko2KK5qZlcRaUxfpu1sJRtEGUHg-2INENQ== -> 200",
      "rows": [
       "108225e304f7"
      ]
@@ -549,13 +767,13 @@
    ]
   },
   {
-   "number": 5,
+   "number": 9,
    "key": "siblings",
    "title": "Two distribution configurations of one Content Hosting Configuration with different URL signatures: each one enforces its own passphrase",
    "clauses": "7.6.4.5 of TS 26.512; 8.8.3.1 of TS 26.510",
-   "status": "fail",
+   "status": "pass",
    "note": "",
-   "seconds": 8.2,
+   "seconds": 2.3,
    "rows": [
     "3274d08114c6",
     "d09408cf062e"
@@ -565,14 +783,14 @@
      "key": "v.provision",
      "label": "the Provider creates a Content Hosting Configuration with two distribution configurations, each with its own URL signature (own passphrase and parameter names): 201",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/2a95fba2-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://siga.org-example-m4d-sib.ms.as.3gppservices.org/m4d/provisioning-session-2a95fba2-03a5-41f2-99a4-09315",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/abb6d95a-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"http://siga.org-example-m4d-sib.ms.as.3gppservices.org/m4d/provisioning-session-abb6d95a-04b2-41f2-8d8c-8d07a",
      "rows": []
     },
     {
      "key": "v.own",
      "label": "every request is validated against the URL signature of its own distribution configuration: the signature of the distribution is accepted and that of the sibling is refused with 403 (60 pairs of requests)",
-     "ok": false,
-     "detail": "30 of 60 pairs wrong, for example ['sigb: own signature 403, the signature of the other distribution 200', 'sigb: own signature 403, the signature of the other distribution 200', 'sigb: own signature 403, the signature of the other distribution 200']",
+     "ok": true,
+     "detail": "0 of 60 pairs wrong, for example []",
      "rows": [
       "3274d08114c6",
       "d09408cf062e"
@@ -581,13 +799,13 @@
    ]
   },
   {
-   "number": 6,
+   "number": 10,
    "key": "invalid",
    "title": "The Provider offers delivery feature configurations that the clauses forbid: the Media AF refuses them at M1 and names the property, while the limits themselves are accepted",
    "clauses": "8.8.3.1 of TS 26.510; 7.6.4.2, 7.6.4.5, 8.2 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 27.3,
+   "seconds": 4.5,
    "rows": [
     "17deae79cfc3",
     "30118d27cbee",
@@ -600,14 +818,14 @@
      "key": "n.caching-empty",
      "label": "cachingConfigurations present with no member is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/2edad340-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/ad0c03d4-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": []
     },
     {
      "key": "n.status-empty",
      "label": "statusCodeFilters present with no item is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/2f740cae-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/ad40ee78-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": [
       "17deae79cfc3",
       "30118d27cbee"
@@ -617,7 +835,7 @@
      "key": "n.rewrite-empty",
      "label": "pathRewriteRules present with no member is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/34714776-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/ad7b6332-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": [
       "b3f9ddd64eb9"
      ]
@@ -626,7 +844,7 @@
      "key": "n.pass-short",
      "label": "a passphrase of 5 characters is refused with 400 and the property is named (the clause says between 6 and 50 characters)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/366b78da-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/adba68ca-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": [
       "f41c4f81a6a9"
      ]
@@ -635,7 +853,7 @@
      "key": "n.pass-long",
      "label": "a passphrase of 51 characters is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/37aa3006-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/adff9f08-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": [
       "f41c4f81a6a9"
      ]
@@ -644,7 +862,7 @@
      "key": "n.pass-bounds",
      "label": "passphrases of 6 and of 50 characters are accepted (201 for both)",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/3861c356-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 201; POST /3gpp-maf-provisioning/v1/provisioning-sessions/3a8172ee-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 201",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/ae3e511c-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 201; POST /3gpp-maf-provisioning/v1/provisioning-sessions/aec9a97e-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 201",
      "rows": [
       "f41c4f81a6a9"
      ]
@@ -653,7 +871,7 @@
      "key": "n.pattern-bad",
      "label": "a urlPatternFilter that is not a regular expression is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/3c20f110-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/af44b29a-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": [
       "791ad5a8a58e"
      ]
@@ -662,7 +880,7 @@
      "key": "n.rewrite-bad",
      "label": "a requestPathPattern that is not a regular expression is refused with 400 and the property is named",
      "ok": true,
-     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/3ceb6d28-03a5-41f2-99a4-09315920b87f/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/af7ec2dc-04b2-41f2-8d8c-8d07a5dcf0fa/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Configuration failed for the Prov",
      "rows": []
     },
     {
@@ -675,13 +893,13 @@
    ]
   },
   {
-   "number": 7,
+   "number": 11,
    "key": "transport",
    "title": "Transport at M4d: the distribution with a Server Certificate answers a TLS handshake with that certificate, HTTP/1.1 is exposed on the default ports with and without TLS, and the content types of the entry point and of the segments are those of the configuration and of the Origin",
    "clauses": "6.0.2.2, 6.2.1.2 of TS 26.512; 8.8.3.1 of TS 26.510",
    "status": "pass",
    "note": "",
-   "seconds": 1.8,
+   "seconds": 0.2,
    "rows": [
     "9a39d6a4a10d"
    ],
@@ -690,7 +908,7 @@
      "key": "t.scheme",
      "label": "the service location base URL of the distribution that refers to a Server Certificate is an https URL on its canonical domain name",
      "ok": true,
-     "detail": "https://secure.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/",
+     "detail": "https://secure.org-example-m4d.ms.as.3gppservices.org/m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/",
      "rows": []
     },
     {
@@ -727,7 +945,7 @@
      "key": "t.h1.plain",
      "label": "HTTP/1.1 is exposed on the default port of HTTP (80): the entry point of a distribution without a certificate is served in cleartext",
      "ok": true,
-     "detail": "GET /m4d/provisioning-session-15c0e520-03a5-41f2-99a4-09315920b87f/manifest.mpd -> 200",
+     "detail": "GET /m4d/provisioning-session-99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/manifest.mpd -> 200",
      "rows": [
       "9a39d6a4a10d"
      ]
@@ -749,13 +967,13 @@
    ]
   },
   {
-   "number": 8,
+   "number": 12,
    "key": "destroy",
    "title": "The Provider destroys the Provisioning Session: the Media AS serves none of the distributions any more, signed or not",
    "clauses": "5.2.2.6, 5.2.8.5 of TS 26.510; 4.5.4.6 of TS 26.512",
    "status": "pass",
    "note": "",
-   "seconds": 22.5,
+   "seconds": 5.1,
    "rows": [],
    "checks": [
     {
@@ -769,21 +987,21 @@
      "key": "x.destroy",
      "label": "the Provider destroys the Provisioning Session (204)",
      "ok": true,
-     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/15c0e520-03a5-41f2-99a4-09315920b87f -> 204",
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa -> 204",
      "rows": []
     },
     {
      "key": "x.m3",
      "label": "the Media AF removes the Content Hosting Configuration and the Server Certificate from the Media AS",
      "ok": true,
-     "detail": "[('POST', '/content-hosting-configurations/15c0e520-03a5-41f2-99a4-09315920b87f/purge', 200), ('DELETE', '/content-hosting-configurations/15c0e520-03a5-41f2-99a4-09315920b87f', 204), ('DELETE', '/certificates/15c0e520-03a5-41f2-99a4-09315920b87f:16586af8-03a5-41f2-99a4-09315920b87f', 204)]",
+     "detail": "[('POST', '/content-hosting-configurations/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa/purge', 200), ('DELETE', '/content-hosting-configurations/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa', 204), ('DELETE', '/certificates/99677bd8-04b2-41f2-8d8c-8d07a5dcf0fa:999695e4-04b2-41f2-8d8c-8d07a5dcf0fa', 204)]",
      "rows": []
     },
     {
      "key": "x.others",
      "label": "the Provider destroys the Provisioning Sessions that hold the further Content Hosting Configurations of the feature (204 each)",
      "ok": true,
-     "detail": "['DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/27cca45c-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/2a95fba2-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/2edad340-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/2f740cae-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/34714776-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/366b78da-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/37aa3006-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/3861c356-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/3a8172ee-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/3c20f110-03a5-41f2-99a4-09315920b87f -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/3ceb6d28-03a5-41f2-99a4-09315920b87f -> 204']",
+     "detail": "['DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ab0f6f44-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/abb6d95a-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ad0c03d4-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ad40ee78-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ad7b6332-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/adba68ca-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/adff9f08-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/ae3e511c-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/aec9a97e-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/af44b29a-04b2-41f2-8d8c-8d07a5dcf0fa -> 204', 'DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/af7ec2dc-04b2-41f2-8d8c-8d07a5dcf0fa -> 204']",
      "rows": []
     },
     {
@@ -812,11 +1030,15 @@
   "9e77dff0da07": {
    "checks": [
     "with no caching configuration the directives of the upstream ingest source apply: a manifest that the Origin marks no-cache is not kept, so the Origin is asked for it again",
-    "with no caching configuration an object that the Origin marks as cacheable for a year is cached: the Origin is asked for it once"
+    "with no caching configuration an object that the Origin marks as cacheable for a year is cached: the Origin is asked for it once",
+    "the one caching configuration of the distribution (maxAge 60 for the segments of stream 1) is in force: such a segment is kept and its time-to-live is signalled (at most 60 s, not much less)",
+    "a manifest that no caching configuration of the distribution matches gets the directives of the Origin (no-cache): it is not kept by the Media AS, the Origin is asked for it twice, and the time-to-live of the other rule (60 s) is not signalled for it",
+    "a segment that no caching configuration matches gets the directives of the Origin (cacheable for a year): it is kept, the Origin is asked for it once, and the maxAge of the rule that matches other URLs (60 s) is not signalled for it"
    ],
    "ok": true,
    "steps": [
-    "caching"
+    "caching",
+    "caching-nomatch"
    ]
   },
   "d0fcf7b1c3e4": {
@@ -868,21 +1090,27 @@
    "checks": [
     "a URL that two patterns match gets the directives of the first one (noCache, listed before the one with maxAge 120): the Origin is asked for it twice",
     "a media resource with noCache true is served with a Cache-Control header that tells downstream clients not to cache it (no-cache, no-store or max-age=0)",
-    "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time"
+    "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time",
+    "a caching configuration with maxAge 90 and no noCache is applied as noCache false: a manifest that the Origin marks no-cache is kept by the Media AS, the Origin is asked for it once",
+    "and the Media AS signals the time-to-live of the rule (at most 90 s, not much less) and does not mark the resource no-cache, no-store or max-age=0"
    ],
    "ok": true,
    "steps": [
-    "caching"
+    "caching",
+    "caching-default"
    ]
   },
   "c8eb6452f7fa": {
    "checks": [
     "a URL that two patterns match gets the directives of the first one (noCache, listed before the one with maxAge 120): the Origin is asked for it twice",
-    "a media resource with noCache true is served with a Cache-Control header that tells downstream clients not to cache it (no-cache, no-store or max-age=0)"
+    "a media resource with noCache true is served with a Cache-Control header that tells downstream clients not to cache it (no-cache, no-store or max-age=0)",
+    "a caching configuration with maxAge 90 and no noCache is applied as noCache false: a manifest that the Origin marks no-cache is kept by the Media AS, the Origin is asked for it once",
+    "and the Media AS signals the time-to-live of the rule (at most 90 s, not much less) and does not mark the resource no-cache, no-store or max-age=0"
    ],
    "ok": true,
    "steps": [
-    "caching"
+    "caching",
+    "caching-default"
    ]
   },
   "6e046ce18c01": {
@@ -952,11 +1180,16 @@
     "directives with statusCodeFilters [404] apply to an origin response with status 404 (maxAge 60: cached, the Origin is asked once; the status reaches the client)",
     "directives without statusCodeFilters apply to every origin response status code: the 404 of the Origin is cached for the maxAge too (asked once)",
     "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time",
+    "a rule with noCache true and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the segment is not marked as not to be cached",
+    "the same rule does apply to an origin answer 404 under that pattern: it is not kept, the Origin is asked every time, and the Media AS marks it so",
+    "a rule with noCache false, maxAge 60 and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the time-to-live of the rule is not signalled for the manifest",
+    "the same rule does apply to an origin answer 404 under that pattern: the 404 is kept for the maxAge, the Origin is asked once",
     "statusCodeFilters present with no item is refused with 400 and the property is named"
    ],
    "ok": true,
    "steps": [
     "caching",
+    "caching-filter",
     "invalid"
    ]
   },
@@ -965,22 +1198,32 @@
     "directives with statusCodeFilters [404] apply to an origin response with status 404 (maxAge 60: cached, the Origin is asked once; the status reaches the client)",
     "directives without statusCodeFilters apply to every origin response status code: the 404 of the Origin is cached for the maxAge too (asked once)",
     "noCache with statusCodeFilters [404] keeps the 404 of the Origin out of the cache: the Origin is asked every time",
+    "a rule with noCache true and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the segment is not marked as not to be cached",
+    "the same rule does apply to an origin answer 404 under that pattern: it is not kept, the Origin is asked every time, and the Media AS marks it so",
+    "a rule with noCache false, maxAge 60 and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the time-to-live of the rule is not signalled for the manifest",
+    "the same rule does apply to an origin answer 404 under that pattern: the 404 is kept for the maxAge, the Origin is asked once",
     "statusCodeFilters present with no item is refused with 400 and the property is named"
    ],
    "ok": true,
    "steps": [
     "caching",
+    "caching-filter",
     "invalid"
    ]
   },
   "25ee675d996d": {
    "checks": [
     "a media resource with maxAge 3 is cached for at least that period: the Origin is asked once for two requests one second apart, and the time-to-live signalled is at most 3",
-    "after ingest time plus maxAge the resource is stale and is not served from the cache of the Media AS: the Origin is asked again (clause says \"should not\")"
+    "after ingest time plus maxAge the resource is stale and is not served from the cache of the Media AS: the Origin is asked again (clause says \"should not\")",
+    "a resource with maxAge 8 is served from the cache of the Media AS at 0.6 times the maxAge after its ingest: the Origin has been asked for it once",
+    "the time-to-live that the Media AS signals is relative to the ingest: it is the maxAge at the ingest and lower, by about the time that has passed, in the answer at 0.6 times the maxAge",
+    "at 1.2 times the maxAge after the ingest, which is 0.6 times the maxAge after the last access, the resource is stale and the Origin is asked again (the period was not extended by the access in between)",
+    "the new ingest starts a new period: the answer that the Origin was asked for signals a time-to-live near the maxAge again, higher than that of the answer before it"
    ],
    "ok": true,
    "steps": [
-    "caching"
+    "caching",
+    "caching-ttl"
    ]
   },
   "cd0ebe82c942": {
@@ -1002,6 +1245,17 @@
    "steps": [
     "rewrite",
     "invalid"
+   ]
+  },
+  "24d14214b895": {
+   "checks": [
+    "the token that the signer of the Provider makes is the one that the clause describes (SHA-512 over the URL, the expiry, the address when the address is used and the passphrase, each with its parameter name, base64url), calculated again here without the Provider, with and without the address",
+    "a request with the expiry and the token calculated as the clause says (SHA-512 over the URL, the expiry and the passphrase with their parameter names, base64url) is answered 200 (OK) with the media resource",
+    "with useIPAddress true a token calculated with the public IP address of the client (ipAddressName in the string) is accepted from that address (200)"
+   ],
+   "ok": true,
+   "steps": [
+    "signing"
    ]
   },
   "77bee4c17daa": {
@@ -1078,16 +1332,6 @@
     "signing"
    ]
   },
-  "24d14214b895": {
-   "checks": [
-    "a request with the expiry and the token calculated as the clause says (SHA-512 over the URL, the expiry and the passphrase with their parameter names, base64url) is answered 200 (OK) with the media resource",
-    "with useIPAddress true a token calculated with the public IP address of the client (ipAddressName in the string) is accepted from that address (200)"
-   ],
-   "ok": true,
-   "steps": [
-    "signing"
-   ]
-  },
   "c2ecef10fd81": {
    "checks": [
     "a request with the expiry and the token calculated as the clause says (SHA-512 over the URL, the expiry and the passphrase with their parameter names, base64url) is answered 200 (OK) with the media resource",
@@ -1133,7 +1377,7 @@
    "checks": [
     "every request is validated against the URL signature of its own distribution configuration: the signature of the distribution is accepted and that of the sibling is refused with 403 (60 pairs of requests)"
    ],
-   "ok": false,
+   "ok": true,
    "steps": [
     "siblings"
    ]
@@ -1142,7 +1386,7 @@
    "checks": [
     "every request is validated against the URL signature of its own distribution configuration: the signature of the distribution is accepted and that of the sibling is refused with 403 (60 pairs of requests)"
    ],
-   "ok": false,
+   "ok": true,
    "steps": [
     "siblings"
    ]
@@ -1159,15 +1403,13 @@
    ]
   }
  },
- "defects": [
-  {
-   "step": "siblings",
-   "key": "as-shared-access-rules",
-   "clause": "TS 26.510 V19.2.0 table 8.8.3.1-1: \"When present, only correctly signed and valid URLs are permitted to access the content resources within the scope of the enclosing distribution configuration.\"; TS 26.510 V19.2.0 table 8.8.3.1-1: \"A string of between 6 and 50 characters to be used as the shared secret between the Media Application Provider and the Media AS for this DistributionConfiguration.\"; TS 26.512 V19.3.0 clause 7.6.4.5: \"If the two values differ, the 5GMSd AS shall respond with a 403 (Forbidden) error response message and terminate further processing of the M4d request.\"",
-   "evidence": "The Media AS decodes the access rules of a service location (URL signature, geofence, CORS aliases) once per worker process under an identifier made of the provisioning session token and the path prefix (m4daccess.cfg in src/rt_5gms_as/proxies/m4daccess.lua). The Media AF gives every distribution configuration of one Content Hosting Configuration the same path prefix, so the rules of the first location that a worker evaluates apply to its siblings in that worker: 30 of 60 pairs of requests were answered against the signature of the sibling distribution, for example ['sigb: own signature 403, the signature of the other distribution 200', 'sigb: own signature 403, the signature of the other distribution 200', 'sigb: own signature 403, the signature of the other distribution 200']."
-  }
- ],
+ "defects": [],
  "observations": [
+  {
+   "step": "caching-default",
+   "key": "cd.m3",
+   "text": "the Media AS received the caching directives [{\"maxAge\": 90}] over M3 for the distribution whose rule leaves out noCache"
+  },
   {
    "step": "transport",
    "key": "t.h2.version",

@@ -1,0 +1,34 @@
+{
+ "name": "f12-as-keeps-destroyed-certificate",
+ "feature": "12-content-hosting-variants",
+ "component": "Media AS",
+ "how": "the Media AS answers 204 to the destroy of a Server Certificate and keeps it (in the copy of the Media AS), so the stale certificate is still there after the Media AF has destroyed it",
+ "steps": [
+  "sync"
+ ],
+ "expected checks": [
+  "y.synced"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "sync",
+   "key": "y.synced",
+   "label": "afterwards the Media AS holds the Server Certificate that M1 has and no longer the one that M1 does not hold",
+   "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"74814611-86b5-45a0-b017-95a5f5d80b4f:stale\",\"f12-foreign-certificate\",\"29814862-04b7-41f2-9a88-5f16c5b7fe37:29a35290-04b7-41f2-9a88-5f16c5b7fe37\"]"
+  }
+ ],
+ "step results": {
+  "sync": "fail",
+  "reserve": "pending",
+  "owner": "pending",
+  "alias": "pending",
+  "refusals": "pending",
+  "variants": "pending",
+  "geo": "pending",
+  "sai-m5": "pending",
+  "sai-m3d": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:11:53 CET"
+}

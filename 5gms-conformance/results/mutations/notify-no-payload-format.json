@@ -1,0 +1,28 @@
+{
+ "name": "notify-no-payload-format",
+ "feature": "08-notification-channel",
+ "component": "Media AF",
+ "how": "the Media AF leaves the Payload Format Indicator out of the PUBLISH packet (a preloaded library replaces the libmosquitto function that adds the property; the daemon is not edited or rebuilt)",
+ "steps": [
+  "publish"
+ ],
+ "expected checks": [
+  "n.pfi"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "publish",
+   "key": "n.pfi",
+   "label": "the Payload Format Indicator property of each PUBLISH indicates UTF-8 encoding of the Payload field (value 1)",
+   "detail": "[[None], [None]]"
+  }
+ ],
+ "step results": {
+  "broker": "pass",
+  "channel": "pass",
+  "sai": "pass",
+  "publish": "fail"
+ },
+ "run": "2026-12-31 02:07:48 CET"
+}

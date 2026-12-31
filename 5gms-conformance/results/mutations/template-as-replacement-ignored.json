@@ -1,0 +1,37 @@
+{
+ "name": "template-as-replacement-ignored",
+ "feature": "15-content-preparation-templates",
+ "component": "Media AS",
+ "how": "the Media AS keeps the template that it holds when it is given a replacement (the store is given the previous template, copy of the Media AS), so the answer says that nothing changed and the client is served with the old processing",
+ "steps": [
+  "update"
+ ],
+ "expected checks": [
+  "u.m3.put",
+  "u.served"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "update",
+   "key": "u.m3.put",
+   "label": "the Media AF replaces the template at the Media AS with PUT, the replacement as the request body, and the Media AS answers 200 (OK) with an empty response body",
+   "detail": "[('PUT', '/3gpp-mas-configuration/v1/content-preparation-templates/ca0244fc-04b8-41f2-9384-27ad878ebab4', 204)]"
+  },
+  {
+   "step": "update",
+   "key": "u.served",
+   "label": "the distribution configuration that refers to the template is served with the processing of the replacement from then on (computed here from the replacement)",
+   "detail": "GET /m4d/provisioning-session-c9df4e3e-04b8-41f2-9384-27ad878ebab4/manifest.mpd -> 200 <?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\n\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\n\txsi:schemaLocation"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "hosting": "pass",
+  "serve": "pass",
+  "update": "fail",
+  "references": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:25:35 CET"
+}

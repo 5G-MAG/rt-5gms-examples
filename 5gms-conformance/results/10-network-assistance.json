@@ -1,0 +1,1363 @@
+{
+ "title": "Feature 10: AF-based Network Assistance (Provider, Media AF, real PCF of an Open5GS core)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "core",
+   "title": "The 5G core is up: the PCF is registered at the NRF and knows the PDU session of the UE; the Media AF is registered and finds the PCF",
+   "clauses": "5.5.1, 5.5.4 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.1,
+   "rows": [],
+   "checks": [
+    {
+     "key": "c.pcf",
+     "label": "the PCF of the core answers at its SBI (an unknown BDT policy is a 404 ProblemDetails with the cause BDT_POLICY_NOT_FOUND)",
+     "ok": true,
+     "detail": "GET /npcf-bdtpolicycontrol/v1/bdtpolicies/1 -> 404 {\"type\":\"/npcf-bdtpolicycontrol/v1\",\"title\":\"Not found\",\"status\":404,\"detail\":\"/npcf-bdtpolicycontrol/v1/bdtpolicies/1\",",
+     "rows": []
+    },
+    {
+     "key": "c.ue",
+     "label": "the UE of the gNB test program has an IPv4 address of the PDU session in the core (10.45.0.2)",
+     "ok": true,
+     "detail": "10.45.0.2",
+     "rows": []
+    },
+    {
+     "key": "c.sessions",
+     "label": "the PCF holds the session policy of that UE and no AF application session context yet",
+     "ok": true,
+     "detail": "SM policy associations: 1.0",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "provision",
+   "title": "The Provider provisions a session and Policy Templates; the Service Access Information at M5 offers Network Assistance at the Media AF addresses",
+   "clauses": "5.3.2.3, 5.3.4.1, 9.2.3.1 and 9.4.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.9,
+   "rows": [
+    "b89a807350cc",
+    "075036cbb43f"
+   ],
+   "checks": [
+    {
+     "key": "p.session",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.template.video",
+     "label": "the Provider creates the Policy Template na-video (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.template.low",
+     "label": "the Provider creates the Policy Template na-low (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.template.pending",
+     "label": "the Provider creates the Policy Template na-pending (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.template.stranger",
+     "label": "the Provider creates the Policy Template na-stranger (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "p.sai.status",
+     "label": "the client reads the Service Access Information: 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": []
+    },
+    {
+     "key": "p.sai.config",
+     "label": "the Service Access Information has a networkAssistanceConfiguration, because the Media AF offers AF-based Network Assistance",
+     "ok": true,
+     "detail": "{'dynamicPolicyInvocationConfiguration': {'policyTemplateBindings': [{'externalReference': 'na-video', 'policyTemplateId': 'def855c8-04b2-41f2-b6a1-033232de8a36'}, {'externalReference': 'na-low', 'policyTemplateId': 'df316f02-04b2-41f2-b6a1-033232de8a36'}, {'externalReference': 'na-stranger', 'polic",
+     "rows": [
+      "b89a807350cc"
+     ]
+    },
+    {
+     "key": "p.sai.address",
+     "label": "every serverAddresses entry is an opaque URL of the Media AF up to and including the apiVersion path element ({apiRoot}/3gpp-maf-session-handling/v1)",
+     "ok": true,
+     "detail": "['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']",
+     "rows": [
+      "075036cbb43f"
+     ]
+    },
+    {
+     "key": "p.sai.reach",
+     "label": "the address that the Service Access Information lists reaches the Network Assistance API: it names the M5 address of the Media AF (127.0.0.24:17781)",
+     "ok": true,
+     "detail": "['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']",
+     "rows": [
+      "075036cbb43f"
+     ]
+    },
+    {
+     "key": "p.conformance",
+     "label": "the Service Access Information: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "b89a807350cc"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "create",
+   "title": "A Network Assistance Session is created: 201 with the resource, and the Media AF creates the AF application session context in the real PCF",
+   "clauses": "5.3.4.2, 5.5.4 and 9.4.3.1 of TS 26.510; clause 4.2.2 of TS 29.514",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.2,
+   "rows": [
+    "788fae717453",
+    "f9e05a2ec316",
+    "255ab742e7a7",
+    "c9384f7e1960",
+    "5f009c6eb87f",
+    "c0fbeab58faa",
+    "8b955be4f394"
+   ],
+   "checks": [
+    {
+     "key": "n.status",
+     "label": "the creation returns 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "788fae717453",
+      "f9e05a2ec316",
+      "255ab742e7a7"
+     ]
+    },
+    {
+     "key": "n.location",
+     "label": "the URL of the new Network Assistance Session, including its resource identifier, is the value of the Location header",
+     "ok": true,
+     "detail": "http://127.0.0.24:17781/3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36",
+     "rows": [
+      "788fae717453"
+     ]
+    },
+    {
+     "key": "n.body",
+     "label": "the response body is the current state of the resource, including the properties that the Media AF assigns: naSessionId, provisioningSessionId, and the sent properties as they were sent",
+     "ok": true,
+     "detail": "{'naSessionId': 'dfc3fa3e-04b2-41f2-b6a1-033232de8a36', 'provisioningSessionId': 'debf285c-04b2-41f2-b6a1-033232de8a36', 'sessionId': 'na-delivery-session-1', 'policyTemplateId': 'def855c8-04b2-41f2-b6a1-033232de8a36', 'componentReference': 'video', 'applicationFlowDescription': {'filterMethod': '5_TUPLE', 'mediaType': 'VIDEO', 'packetFilter': {'destinationAddress': {'ipv4Addr': '192.0.2.10'}, 'de",
+     "rows": [
+      "c9384f7e1960"
+     ]
+    },
+    {
+     "key": "n.recommended",
+     "label": "the Media AF assigns recommendedQoS, the network policy that it currently recommends (a read-only property)",
+     "ok": true,
+     "detail": "{'naSessionId': 'dfc3fa3e-04b2-41f2-b6a1-033232de8a36', 'provisioningSessionId': 'debf285c-04b2-41f2-b6a1-033232de8a36', 'sessionId': 'na-delivery-session-1', 'policyTemplateId': 'def855c8-04b2-41f2-b6a1-033232de8a36', 'componentReference': 'video', 'applicationFlowDescription': {'filterMethod': '5_",
+     "rows": []
+    },
+    {
+     "key": "n.pcf.count",
+     "label": "the PCF holds one AF application session context for the first Network Assistance Session (created with Npcf_PolicyAuthorization_Create)",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": []
+    },
+    {
+     "key": "n.pcf.pdu",
+     "label": "the context is for the PDU session of the UE: the PCF found the binding of the UE address 10.45.0.2 through the BSF and holds the context with that address (ueIpv4)",
+     "ok": true,
+     "detail": "ueIpv4 '10.45.0.2'",
+     "rows": [
+      "5f009c6eb87f"
+     ]
+    },
+    {
+     "key": "n.pcf.flow",
+     "label": "the flow description in the PCF is the Service Data Flow template of the application flow: the 5-tuple (TCP, 192.0.2.10 port 443, UE 10.45.0.2 port 50000)",
+     "ok": true,
+     "detail": "['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443']",
+     "rows": [
+      "5f009c6eb87f",
+      "c0fbeab58faa"
+     ]
+    },
+    {
+     "key": "n.pcf.qos",
+     "label": "the context is derived from the Policy Template and the requested QoS: the QoS reference of the component of the template and the requested maximum bit rates (4 Mbps downlink, 1 Mbps uplink)",
+     "ok": true,
+     "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '4 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':",
+     "rows": [
+      "5f009c6eb87f"
+     ]
+    },
+    {
+     "key": "n.pcf.pduset",
+     "label": "the PDU Set QoS parameters (pduSetQosDl, pduSetQosUl) of the media component are not populated by the Media AF",
+     "ok": true,
+     "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '4 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':",
+     "rows": []
+    },
+    {
+     "key": "n.pcf.events",
+     "label": "the Media AF subscribed to the PCF notifications on the context: Service Data Flow QoS notification control and resources allocation outcome (successful and failed)",
+     "ok": true,
+     "detail": "{'events': [{'event': 'FAILED_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'QOS_NOTIF', 'notifMethod': 'EVENT_DETECTION'}, {'event': 'SUCCESSFUL_RESOURCES_ALLOCATION', 'notifMethod': 'EVENT_DETECTION'}], 'notifUri': 'http://127.0.0.1:33825/npcf-policyauthorization/v1/app-sessi",
+     "rows": []
+    },
+    {
+     "key": "n.pcf.conformance",
+     "label": "the context as the PCF holds it: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "5f009c6eb87f"
+     ]
+    },
+    {
+     "key": "n.conformance",
+     "label": "the creation of the Network Assistance Session: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "8b955be4f394",
+      "c9384f7e1960"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "retrieve",
+   "title": "The session is retrieved: 200 with the representation; the operations of the table answer only the methods of the table",
+   "clauses": "5.3.4.3, 9.4.2 and table 9.4.2-1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "bbdd1bf3d726",
+    "be2d7abb746d",
+    "32e859a5182f",
+    "491d73de082e",
+    "f38a4740ffea",
+    "f9e05a2ec316",
+    "c88b7b252f90",
+    "18c7d7d072f8",
+    "37c297c541d5",
+    "fb7505cfaf6a",
+    "a0d2dd0f1579"
+   ],
+   "checks": [
+    {
+     "key": "r.status",
+     "label": "the client retrieves the session: 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "bbdd1bf3d726",
+      "be2d7abb746d",
+      "32e859a5182f",
+      "491d73de082e",
+      "f38a4740ffea"
+     ]
+    },
+    {
+     "key": "r.body",
+     "label": "the body is a representation of the requested resource: the session as it was created, with its identifier",
+     "ok": true,
+     "detail": "{\n\t\"naSessionId\":\t\"dfc3fa3e-04b2-41f2-b6a1-033232de8a36\",\n\t\"provisioningSessionId\":\t\"debf285c-04b2-41f2-b6a1-033232de8a36\",\n\t\"sessionId\":\t\"na-delivery-session-1\",\n\t\"policyTemplateId\":\t\"def855c8-04b2-41f2-b6a1-033232de8a36\",\n\t\"componentReference\":\t\"video\",\n\t\"applicationFlowDescription\":\t{\n\t\t\"filterMe",
+     "rows": [
+      "bbdd1bf3d726",
+      "be2d7abb746d"
+     ]
+    },
+    {
+     "key": "r.collection",
+     "label": "the collection of Network Assistance Sessions offers POST only: a GET is 405 (Method Not Allowed) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [GET] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c-",
+     "rows": [
+      "f9e05a2ec316",
+      "c88b7b252f90"
+     ]
+    },
+    {
+     "key": "r.collection.allow",
+     "label": "the 405 answer lists the method that is allowed (POST) in the Allow header",
+     "ok": true,
+     "detail": "POST",
+     "rows": [
+      "f9e05a2ec316"
+     ]
+    },
+    {
+     "key": "r.session",
+     "label": "the session offers GET, PUT, PATCH and DELETE: a POST is 405 with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c",
+     "rows": [
+      "f38a4740ffea",
+      "c88b7b252f90"
+     ]
+    },
+    {
+     "key": "r.session.allow",
+     "label": "the 405 answer lists the methods that are allowed in the Allow header",
+     "ok": true,
+     "detail": "GET, PUT, PATCH, DELETE",
+     "rows": [
+      "f38a4740ffea"
+     ]
+    },
+    {
+     "key": "r.recommendation",
+     "label": "the bit rate recommendation request offers GET only: a POST is 405 with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36/recommendation -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [POST] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c",
+     "rows": [
+      "18c7d7d072f8",
+      "37c297c541d5",
+      "c88b7b252f90"
+     ]
+    },
+    {
+     "key": "r.boost",
+     "label": "the delivery boost request offers POST only: a GET is 405 with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36/boost-request -> 405, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Method not allowed.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"Method [GET] is not allowed for this resource.\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c-",
+     "rows": [
+      "fb7505cfaf6a",
+      "a0d2dd0f1579",
+      "c88b7b252f90"
+     ]
+    },
+    {
+     "key": "r.unknown",
+     "label": "a sub-resource that the table does not have is 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36/no-such-operation -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Resource not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Resource [/3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8",
+     "rows": []
+    },
+    {
+     "key": "r.conformance",
+     "label": "retrieve: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "bbdd1bf3d726"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "recommendation",
+   "title": "A bit rate recommendation is requested: 200 with a ClientPolicySpecification that is populated as the clause says",
+   "clauses": "5.3.4.4 and 9.4.2 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "2b91480f6e7f",
+    "18c7d7d072f8",
+    "37c297c541d5",
+    "491d73de082e",
+    "ba1681c2e9f8"
+   ],
+   "checks": [
+    {
+     "key": "b.status",
+     "label": "the Media AF answers the bit rate recommendation request with 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "2b91480f6e7f",
+      "18c7d7d072f8",
+      "37c297c541d5",
+      "491d73de082e"
+     ]
+    },
+    {
+     "key": "b.downlink",
+     "label": "for a downlink media delivery session the recommended minimum and maximum downlink bit rates are indicated in minimumRequestedBitRate and in the maximum of the downlinkBitRates object",
+     "ok": true,
+     "detail": "{'downlinkBitRates': {'maximumRequestedBitRate': '4 Mbps', 'minimumRequestedBitRate': '1 Mbps'}, 'uplinkBitRates': {'maximumRequestedBitRate': '1 Mbps', 'minimumRequestedBitRate': '1 Mbps'}}",
+     "rows": []
+    },
+    {
+     "key": "b.order",
+     "label": "the recommended minimum is not above the recommended maximum, and a unique recommended bit rate is set identically in both properties",
+     "ok": true,
+     "detail": "{'maximumRequestedBitRate': '4 Mbps', 'minimumRequestedBitRate': '1 Mbps'}",
+     "rows": []
+    },
+    {
+     "key": "b.omitted",
+     "label": "minimumDesiredBitRate, desiredPacketLatency and desiredPacketLoss are not included in the ClientPolicySpecification object",
+     "ok": true,
+     "detail": "{'downlinkBitRates': {'maximumRequestedBitRate': '4 Mbps', 'minimumRequestedBitRate': '1 Mbps'}, 'uplinkBitRates': {'maximumRequestedBitRate': '1 Mbps', 'minimumRequestedBitRate': '1 Mbps'}}",
+     "rows": [
+      "ba1681c2e9f8"
+     ]
+    },
+    {
+     "key": "b.uplink",
+     "label": "the object also carries the mandatory uplinkBitRates, which the invoker ignores for a downlink session",
+     "ok": true,
+     "detail": "{'downlinkBitRates': {'maximumRequestedBitRate': '4 Mbps', 'minimumRequestedBitRate': '1 Mbps'}, 'uplinkBitRates': {'maximumRequestedBitRate': '1 Mbps', 'minimumRequestedBitRate': '1 Mbps'}}",
+     "rows": []
+    },
+    {
+     "key": "b.bounds",
+     "label": "the recommendation lies within what the session may have: not above the maximum that the Policy Template authorises (5 Mbps) and, with a requested QoS, not above the requested maximum (4 Mbps)",
+     "ok": true,
+     "detail": "{'maximumRequestedBitRate': '4 Mbps', 'minimumRequestedBitRate': '1 Mbps'}",
+     "rows": []
+    },
+    {
+     "key": "b.in-session",
+     "label": "the property recommendedQoS of the session is the recommendation that the operation returned",
+     "ok": true,
+     "detail": "{\n\t\"naSessionId\":\t\"dfc3fa3e-04b2-41f2-b6a1-033232de8a36\",\n\t\"provisioningSessionId\":\t\"debf285c-04b2-41f2-b6a1-033232de8a36\",\n\t\"sessionId\":\t\"na-delivery-session-1\",\n\t\"policyTemplateId\":\t\"def855c8-04b2-41f2-b6a1-033232de8a36\",\n\t\"componentReference\":\t\"video\",\n\t\"applicationFlowDescription\":\t{\n\t\t\"filterMe",
+     "rows": []
+    },
+    {
+     "key": "b.conformance",
+     "label": "the recommendation: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "2b91480f6e7f"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "boost",
+   "title": "A delivery boost is requested: the Media AF asks the PCF for the higher bit rate, the recommendation follows, and the boost is temporary",
+   "clauses": "5.3.4.5 and 5.5.4 of TS 26.510; clause 4.0.5 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 20.2,
+   "rows": [
+    "47bc7663b36a",
+    "fb7505cfaf6a",
+    "a0d2dd0f1579",
+    "491d73de082e"
+   ],
+   "checks": [
+    {
+     "key": "d.status",
+     "label": "the delivery boost request is answered 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "47bc7663b36a",
+      "fb7505cfaf6a",
+      "a0d2dd0f1579",
+      "491d73de082e"
+     ]
+    },
+    {
+     "key": "d.success",
+     "label": "the body is an OperationSuccessResponse that says that the delivery boost was applied to the application flow (success true)",
+     "ok": true,
+     "detail": "{\n\t\"success\":\ttrue\n}",
+     "rows": [
+      "47bc7663b36a"
+     ]
+    },
+    {
+     "key": "d.pcf",
+     "label": "the boost reaches the PCF: the AF application session context asks for a higher maximum bit rate (marBwDl) than before (4 Mbps) and not above what the Policy Template authorises (5 Mbps)",
+     "ok": true,
+     "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '5 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':",
+     "rows": [
+      "47bc7663b36a"
+     ]
+    },
+    {
+     "key": "d.recommendation",
+     "label": "the bit rate recommendation follows the boost: the recommended maximum is higher than before it",
+     "ok": true,
+     "detail": "{'min': '1 Mbps', 'max': '4 Mbps'} -> {'min': '1000000 bps', 'max': '5 Mbps'}",
+     "rows": []
+    },
+    {
+     "key": "d.low.status",
+     "label": "a session on the Policy Template that authorises 512 kbps is created without a requested QoS (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "d.refused",
+     "label": "a boost that the Media AF refuses (more than the Policy Template authorises) fails with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfda54c8-04b2-41f2-b6a1-033232de8a36/boost-request -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The delivery boost is refused.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the delivery boost bit rate is above the maximum authorised by the Policy Template\",",
+     "rows": []
+    },
+    {
+     "key": "d.temporary",
+     "label": "the boost is temporary: after the boost period (20 s, an option of the Media AF) the context in the PCF asks for the bit rate of the session again (4 Mbps)",
+     "ok": true,
+     "detail": "marBwDl after 20 s: 4000000.0",
+     "rows": []
+    },
+    {
+     "key": "d.restored",
+     "label": "the recommendation is the one of before the boost again",
+     "ok": true,
+     "detail": "{'min': '1 Mbps', 'max': '4 Mbps'} -> {'min': '1 Mbps', 'max': '4 Mbps'}",
+     "rows": []
+    },
+    {
+     "key": "d.conformance",
+     "label": "the delivery boost exchange conforms to the pinned OpenAPI file (the path is boost there, boost-request in table 9.4.2-1; recorded under the inconsistencies)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "key": "update",
+   "title": "The session is updated with PUT and PATCH: the PCF follows, a refused update leaves the session as it was, read-only properties are refused",
+   "clauses": "5.3.4.6 and 5.5.4 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "656d53924bf6",
+    "fa3a55db6823",
+    "dcd1eda79bd3",
+    "f38a4740ffea",
+    "189923622864"
+   ],
+   "checks": [
+    {
+     "key": "u.status",
+     "label": "a successful update returns 200 (OK)",
+     "ok": true,
+     "detail": "expected 200, got 200",
+     "rows": [
+      "656d53924bf6",
+      "fa3a55db6823",
+      "dcd1eda79bd3",
+      "f38a4740ffea"
+     ]
+    },
+    {
+     "key": "u.body",
+     "label": "the response body is the current state of the resource: the new requested QoS (3 Mbps), the identifiers unchanged",
+     "ok": true,
+     "detail": "{\n\t\"naSessionId\":\t\"dfc3fa3e-04b2-41f2-b6a1-033232de8a36\",\n\t\"provisioningSessionId\":\t\"debf285c-04b2-41f2-b6a1-033232de8a36\",\n\t\"sessionId\":\t\"na-delivery-session-1\",\n\t\"policyTemplateId\":\t\"def855c8-04b2-41f2-b6a1-033232de8a36\",\n\t\"componentReference\":\t\"video\",\n\t\"applicationFlowDescription\":\t{\n\t\t\"filterMe",
+     "rows": []
+    },
+    {
+     "key": "u.pcf",
+     "label": "the update reaches the PCF: the maximum bit rate of the media component in the AF application session context is the new one (3 Mbps)",
+     "ok": true,
+     "detail": "{'qosReference': 'test-video', 'fStatus': 'ENABLED', 'marBwDl': '3 Mbps', 'marBwUl': '1 Mbps', 'medCompN': 1, 'medSubComps': {'1': {'fNum': 1, 'fDescs': ['permit out tcp from 192.0.2.10 443 to 10.45.0.2 50000', 'permit in tcp from 10.45.0.2 50000 to 192.0.2.10 443'], 'fStatus': 'ENABLED', 'marBwDl':",
+     "rows": [
+      "dcd1eda79bd3"
+     ]
+    },
+    {
+     "key": "u.recommendation",
+     "label": "the bit rate recommendation follows the update: the recommended maximum is 3 Mbps",
+     "ok": true,
+     "detail": "{'min': '1 Mbps', 'max': '3 Mbps'}",
+     "rows": []
+    },
+    {
+     "key": "u.nochange",
+     "label": "an acceptable update that results in no change to the representation is answered 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 204 ",
+     "rows": []
+    },
+    {
+     "key": "u.patch",
+     "label": "PATCH is accepted as an update: 200 (OK) with the new requested maximum (2 Mbps), which the PCF holds as well",
+     "ok": true,
+     "detail": "PATCH /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 200 {\n\t\"naSessionId\":\t\"dfc3fa3e-04b2-41f2-b6a1-033232de8a36\",\n\t\"provisioningSessionId\":\t\"debf285c-04b2-41f2-b6a1-033232de8a36\",\n\t\"sessionId\":\t\"na-delivery-session-1\",\n\t\"policyTemplateId\":\t\"def855c8-04b2-4",
+     "rows": [
+      "656d53924bf6",
+      "fa3a55db6823",
+      "f38a4740ffea"
+     ]
+    },
+    {
+     "key": "u.refused",
+     "label": "an update that is not acceptable (a requested maximum above the 5 Mbps that the cited Policy Template authorises) fails with 400 (Bad Request) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the requested bit rate is above the maximum authorised by the Policy Tem",
+     "rows": []
+    },
+    {
+     "key": "u.kept",
+     "label": "the session remained in the state immediately prior to the update operation, in the Media AF and at the PCF",
+     "ok": true,
+     "detail": "{'naSessionId': 'dfc3fa3e-04b2-41f2-b6a1-033232de8a36', 'provisioningSessionId': 'debf285c-04b2-41f2-b6a1-033232de8a36', 'sessionId': 'na-delivery-session-1', 'policyTemplateId': 'def855c8-04b2-41f2-b6a1-033232de8a36', 'componentReference': 'video', 'applicationFlowDescription': {'filterMethod': '5_",
+     "rows": [
+      "189923622864"
+     ]
+    },
+    {
+     "key": "u.read-only",
+     "label": "an attempt to modify a read-only property (naSessionId) is rejected with 403 (Forbidden) and an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Read-only property.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the property is read-only\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232",
+     "rows": []
+    },
+    {
+     "key": "u.forbidden",
+     "label": "the Media AF forbids the use of the referenced Policy Template (the UE is not permitted in its charging specification): 403 (Forbidden) with an error message body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Network Assistance Session is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the UE is not permitted by the charging specification of the Policy Te",
+     "rows": []
+    },
+    {
+     "key": "u.forbidden.kept",
+     "label": "the session remained in the state immediately prior to the update operation",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "189923622864"
+     ]
+    },
+    {
+     "key": "u.conformance",
+     "label": "the updates (the response of the PATCH, and the PUT): every request and response body conforms to the pinned OpenAPI files (2 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "fa3a55db6823"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "key": "refusals",
+   "title": "Network Assistance Sessions that are not acceptable or are forbidden are refused and leave no session and no context in the PCF",
+   "clauses": "5.3.4.2 and 7.1.7 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.9,
+   "rows": [
+    "eb6d22291437",
+    "255ab742e7a7",
+    "4bcc03167b52"
+   ],
+   "checks": [
+    {
+     "key": "x.transport",
+     "label": "a Network Assistance Session with mediaTransportParameters (the property shall be omitted): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"mediaTransportParameters have to be omitted in a Network Assistance Sess",
+     "rows": [
+      "eb6d22291437"
+     ]
+    },
+    {
+     "key": "x.above",
+     "label": "a requested QoS outside the limits of the referenced Policy Template (9 Mbps above 5 Mbps): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the requested bit rate is above the maximum authorised by the Policy Tem",
+     "rows": [
+      "255ab742e7a7"
+     ]
+    },
+    {
+     "key": "x.no-session",
+     "label": "a request without sessionId: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"sessionId\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c-04b2-41f2-b6a1-",
+     "rows": []
+    },
+    {
+     "key": "x.no-flow",
+     "label": "a request without applicationFlowDescription: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Required field \\\"applicationFlowDescription\\\" not found\",\n\t\"instance\":\t\"/provisioning-sessions/debf285",
+     "rows": []
+    },
+    {
+     "key": "x.both",
+     "label": "a packetFilter and a domainName together (exactly one shall be populated): 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"exactly one of packetFilter and domainName has to be present\",\n\t\"instanc",
+     "rows": []
+    },
+    {
+     "key": "x.component",
+     "label": "a componentReference that the Policy Template does not have: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the componentReference is not a component of the Policy Template\",\n\t\"ins",
+     "rows": []
+    },
+    {
+     "key": "x.unknown-template",
+     "label": "a policyTemplateId that names no Policy Template: 400",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"the Policy Template does not exist in the Provisioning Session\",\n\t\"insta",
+     "rows": []
+    },
+    {
+     "key": "x.stranger",
+     "label": "a Policy Template whose charging specification does not permit the UE: 403 (Forbidden)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Network Assistance Session is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the UE is not permitted by the charging specification of the Policy Te",
+     "rows": []
+    },
+    {
+     "key": "x.no-ps",
+     "label": "a session for a Provisioning Session that does not exist: 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/00000000-0000-4000-8000-000000000000/network-assistance-sessions -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Provisioning Session does not exist.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Provisioning Session [00000000-0000-4000-8000-000000000000] does not exist.\",\n",
+     "rows": []
+    },
+    {
+     "key": "x.media-type",
+     "label": "a body of another media type than application/json: 415 with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 415, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Unsupported Media Type.\",\n\t\"status\":\t415,\n\t\"detail\":\t\"Unsupported Media Type: the request body has to be application/json\",\n\t\"instance\":\t\"/provis",
+     "rows": []
+    },
+    {
+     "key": "x.syntax",
+     "label": "a body that is not JSON: 400 with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 400, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Bad request.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"The request body is not valid JSON\",\n\t\"instance\":\t\"/provisioning-sessions/debf285c-04b2-41f2-b6a1-0332",
+     "rows": []
+    },
+    {
+     "key": "x.pcf",
+     "label": "none of the refused requests created an AF application session context in the PCF",
+     "ok": true,
+     "detail": "contexts: ['1']",
+     "rows": [
+      "4bcc03167b52"
+     ]
+    },
+    {
+     "key": "x.unknown-ue",
+     "label": "an acceptable request for a flow of a UE address that the 5G System has no PDU session for: the Media AF is unable to provision the resources: 500 (Internal Server Error) with an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Network Assistance Session.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "rows": []
+    },
+    {
+     "key": "x.pcf-refuses",
+     "label": "the PCF does not accept the AF application session context: the create operation fails with 500 (Internal Server Error) and an error message body",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 500, application/problem+json, {\n\t\"title\":\t\"Unable to provision the Network Assistance Session.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the AF application session context cannot be created in the PCF\"\n}",
+     "rows": []
+    },
+    {
+     "key": "x.pcf-none",
+     "label": "the refused creations left no AF application session context in the PCF",
+     "ok": true,
+     "detail": "contexts: ['1']",
+     "rows": [
+      "4bcc03167b52"
+     ]
+    },
+    {
+     "key": "x.uncreated",
+     "label": "the refused sessions remained uncreated: an acceptable session for the same UE is created afterwards (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "key": "domain",
+   "title": "A flow described by the domain name of a Media AS: the context in the PCF carries the Application Identifier of the Provisioning Session, not a flow description",
+   "clauses": "5.3.4.2 and 5.5.4 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.0,
+   "rows": [
+    "c0fbeab58faa"
+   ],
+   "checks": [
+    {
+     "key": "f.status",
+     "label": "a Network Assistance Session whose flow is described by a domain name is created (201) when the address of the UE is known",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "f.appid",
+     "label": "the AF application session context carries the Application Identifier of the Provisioning Session (conformance.network-assistance) as the reference to the PFD of the domain name",
+     "ok": true,
+     "detail": "components with an afAppId: [{'afAppId': 'conformance.network-assistance', 'fStatus': 'ENABLED', 'medCompN': 4, 'medSubComps': {'1': {'fNum': 1, 'fStatus': 'ENABLED'}}, 'medType': 'VIDEO'}]",
+     "rows": [
+      "c0fbeab58faa"
+     ]
+    },
+    {
+     "key": "f.noflow",
+     "label": "the media component of the domain name flow has no flow description (the domain name is not an IP flow template)",
+     "ok": true,
+     "detail": "[{'afAppId': 'conformance.network-assistance', 'fStatus': 'ENABLED', 'medCompN': 4, 'medSubComps': {'1': {'fNum': 1, 'fStatus': 'ENABLED'}}, 'medType': 'VIDEO'}]",
+     "rows": [
+      "c0fbeab58faa"
+     ]
+    },
+    {
+     "key": "f.conformance",
+     "label": "the domain name flow: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "key": "destroy",
+   "title": "The sessions are destroyed: 204, the context leaves the PCF with the last session, and the destroyed session is gone",
+   "clauses": "5.3.4.7 and 5.5.4 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.8,
+   "rows": [
+    "841577581f16",
+    "66f237ec1bba",
+    "f38a4740ffea",
+    "fec590b94cc5"
+   ],
+   "checks": [
+    {
+     "key": "y.shared",
+     "label": "a session that is destroyed while another one of the same media delivery session exists leaves the AF application session context in the PCF",
+     "ok": true,
+     "detail": "contexts: ['1']",
+     "rows": []
+    },
+    {
+     "key": "y.status",
+     "label": "destroying the Network Assistance Session returns 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "expected (204, b''), got (204, b'')",
+     "rows": [
+      "841577581f16",
+      "66f237ec1bba",
+      "f38a4740ffea"
+     ]
+    },
+    {
+     "key": "y.pcf",
+     "label": "the AF application session context is destroyed in the PCF (the last session of the media delivery session is gone)",
+     "ok": true,
+     "detail": "contexts at the PCF: []",
+     "rows": [
+      "841577581f16"
+     ]
+    },
+    {
+     "key": "y.gone",
+     "label": "a later operation on the destroyed session gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 404, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Network Assistance Session does not exist.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Network Assistance Session [dfc3fa3e-04b2-41f2-b6a1-033232de8a36] does n",
+     "rows": [
+      "fec590b94cc5"
+     ]
+    },
+    {
+     "key": "y.twice",
+     "label": "destroying it again gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36 -> 404",
+     "rows": [
+      "fec590b94cc5"
+     ]
+    },
+    {
+     "key": "y.recommendation",
+     "label": "a bit rate recommendation for the destroyed session gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/dfc3fa3e-04b2-41f2-b6a1-033232de8a36/recommendation -> 404",
+     "rows": [
+      "fec590b94cc5"
+     ]
+    },
+    {
+     "key": "y.conformance",
+     "label": "destroy: every request and response body conforms to the pinned OpenAPI files (1 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "key": "template-destroy",
+   "title": "Destroying a Policy Template reverts the sessions that use it: the context leaves the PCF",
+   "clauses": "5.2.7.6 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.4,
+   "rows": [],
+   "checks": [
+    {
+     "key": "t.created",
+     "label": "a session on the Policy Template is created (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": []
+    },
+    {
+     "key": "t.held",
+     "label": "the PCF holds the context of that session",
+     "ok": true,
+     "detail": "['3']",
+     "rows": []
+    },
+    {
+     "key": "t.status",
+     "label": "destroying the Policy Template returns 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/policy-templates/def855c8-04b2-41f2-b6a1-033232de8a36 -> 204",
+     "rows": []
+    },
+    {
+     "key": "t.pcf",
+     "label": "the active session reverts to the default network QoS: the AF application session context is gone from the PCF",
+     "ok": true,
+     "detail": "contexts at the PCF: []",
+     "rows": []
+    },
+    {
+     "key": "t.gone",
+     "label": "the session that cited the destroyed Policy Template no longer exists: 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions/ecf75142-04b2-41f2-b6a1-033232de8a36 -> 404",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "key": "n2",
+   "title": "The held UE is released: what the 5G core did with the policy towards the gNB is recorded",
+   "clauses": "5.5.4 of TS 26.510 (the PCC rule in the 5G System)",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.0,
+   "rows": [],
+   "checks": [
+    {
+     "key": "z.released",
+     "label": "the gNB and UE of the test program ended and recorded what they received (the 5G core stayed up until the end)",
+     "ok": true,
+     "detail": "PDUSessionResourceModifyRequest: 10, other N2 messages: 0",
+     "rows": []
+    },
+    {
+     "key": "z.n2",
+     "label": "the 5G System acted on the Network Assistance Sessions: the gNB received PDU Session Resource Modify requests for the QoS flow of the PDU session (the PCC rule created by the PCF reached the SMF and the AMF)",
+     "ok": true,
+     "detail": "PDUSessionResourceModifyRequest: 10, other N2 messages: 0",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "b89a807350cc": {
+   "checks": [
+    "the Service Access Information has a networkAssistanceConfiguration, because the Media AF offers AF-based Network Assistance",
+    "the Service Access Information: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "075036cbb43f": {
+   "checks": [
+    "every serverAddresses entry is an opaque URL of the Media AF up to and including the apiVersion path element ({apiRoot}/3gpp-maf-session-handling/v1)",
+    "the address that the Service Access Information lists reaches the Network Assistance API: it names the M5 address of the Media AF (127.0.0.24:17781)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "788fae717453": {
+   "checks": [
+    "the creation returns 201 (Created)",
+    "the URL of the new Network Assistance Session, including its resource identifier, is the value of the Location header"
+   ],
+   "ok": true,
+   "steps": [
+    "create"
+   ]
+  },
+  "f9e05a2ec316": {
+   "checks": [
+    "the creation returns 201 (Created)",
+    "the collection of Network Assistance Sessions offers POST only: a GET is 405 (Method Not Allowed) with an error message body",
+    "the 405 answer lists the method that is allowed (POST) in the Allow header"
+   ],
+   "ok": true,
+   "steps": [
+    "create",
+    "retrieve"
+   ]
+  },
+  "255ab742e7a7": {
+   "checks": [
+    "the creation returns 201 (Created)",
+    "a requested QoS outside the limits of the referenced Policy Template (9 Mbps above 5 Mbps): 400"
+   ],
+   "ok": true,
+   "steps": [
+    "create",
+    "refusals"
+   ]
+  },
+  "c9384f7e1960": {
+   "checks": [
+    "the response body is the current state of the resource, including the properties that the Media AF assigns: naSessionId, provisioningSessionId, and the sent properties as they were sent",
+    "the creation of the Network Assistance Session: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "create"
+   ]
+  },
+  "5f009c6eb87f": {
+   "checks": [
+    "the context is for the PDU session of the UE: the PCF found the binding of the UE address 10.45.0.2 through the BSF and holds the context with that address (ueIpv4)",
+    "the flow description in the PCF is the Service Data Flow template of the application flow: the 5-tuple (TCP, 192.0.2.10 port 443, UE 10.45.0.2 port 50000)",
+    "the context is derived from the Policy Template and the requested QoS: the QoS reference of the component of the template and the requested maximum bit rates (4 Mbps downlink, 1 Mbps uplink)",
+    "the context as the PCF holds it: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "create"
+   ]
+  },
+  "c0fbeab58faa": {
+   "checks": [
+    "the flow description in the PCF is the Service Data Flow template of the application flow: the 5-tuple (TCP, 192.0.2.10 port 443, UE 10.45.0.2 port 50000)",
+    "the AF application session context carries the Application Identifier of the Provisioning Session (conformance.network-assistance) as the reference to the PFD of the domain name",
+    "the media component of the domain name flow has no flow description (the domain name is not an IP flow template)"
+   ],
+   "ok": true,
+   "steps": [
+    "create",
+    "domain"
+   ]
+  },
+  "8b955be4f394": {
+   "checks": [
+    "the creation of the Network Assistance Session: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "create"
+   ]
+  },
+  "bbdd1bf3d726": {
+   "checks": [
+    "the client retrieves the session: 200 (OK)",
+    "the body is a representation of the requested resource: the session as it was created, with its identifier",
+    "retrieve: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve"
+   ]
+  },
+  "be2d7abb746d": {
+   "checks": [
+    "the client retrieves the session: 200 (OK)",
+    "the body is a representation of the requested resource: the session as it was created, with its identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve"
+   ]
+  },
+  "32e859a5182f": {
+   "checks": [
+    "the client retrieves the session: 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve"
+   ]
+  },
+  "491d73de082e": {
+   "checks": [
+    "the client retrieves the session: 200 (OK)",
+    "the Media AF answers the bit rate recommendation request with 200 (OK)",
+    "the delivery boost request is answered 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "recommendation",
+    "boost"
+   ]
+  },
+  "f38a4740ffea": {
+   "checks": [
+    "the client retrieves the session: 200 (OK)",
+    "the session offers GET, PUT, PATCH and DELETE: a POST is 405 with an error message body",
+    "the 405 answer lists the methods that are allowed in the Allow header",
+    "a successful update returns 200 (OK)",
+    "PATCH is accepted as an update: 200 (OK) with the new requested maximum (2 Mbps), which the PCF holds as well",
+    "destroying the Network Assistance Session returns 204 (No Content) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "update",
+    "destroy"
+   ]
+  },
+  "c88b7b252f90": {
+   "checks": [
+    "the collection of Network Assistance Sessions offers POST only: a GET is 405 (Method Not Allowed) with an error message body",
+    "the session offers GET, PUT, PATCH and DELETE: a POST is 405 with an error message body",
+    "the bit rate recommendation request offers GET only: a POST is 405 with an error message body",
+    "the delivery boost request offers POST only: a GET is 405 with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve"
+   ]
+  },
+  "18c7d7d072f8": {
+   "checks": [
+    "the bit rate recommendation request offers GET only: a POST is 405 with an error message body",
+    "the Media AF answers the bit rate recommendation request with 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "recommendation"
+   ]
+  },
+  "37c297c541d5": {
+   "checks": [
+    "the bit rate recommendation request offers GET only: a POST is 405 with an error message body",
+    "the Media AF answers the bit rate recommendation request with 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "recommendation"
+   ]
+  },
+  "fb7505cfaf6a": {
+   "checks": [
+    "the delivery boost request offers POST only: a GET is 405 with an error message body",
+    "the delivery boost request is answered 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "boost"
+   ]
+  },
+  "a0d2dd0f1579": {
+   "checks": [
+    "the delivery boost request offers POST only: a GET is 405 with an error message body",
+    "the delivery boost request is answered 200 (OK)"
+   ],
+   "ok": true,
+   "steps": [
+    "retrieve",
+    "boost"
+   ]
+  },
+  "2b91480f6e7f": {
+   "checks": [
+    "the Media AF answers the bit rate recommendation request with 200 (OK)",
+    "the recommendation: every request and response body conforms to the pinned OpenAPI files (1 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "recommendation"
+   ]
+  },
+  "ba1681c2e9f8": {
+   "checks": [
+    "minimumDesiredBitRate, desiredPacketLatency and desiredPacketLoss are not included in the ClientPolicySpecification object"
+   ],
+   "ok": true,
+   "steps": [
+    "recommendation"
+   ]
+  },
+  "47bc7663b36a": {
+   "checks": [
+    "the delivery boost request is answered 200 (OK)",
+    "the body is an OperationSuccessResponse that says that the delivery boost was applied to the application flow (success true)",
+    "the boost reaches the PCF: the AF application session context asks for a higher maximum bit rate (marBwDl) than before (4 Mbps) and not above what the Policy Template authorises (5 Mbps)"
+   ],
+   "ok": true,
+   "steps": [
+    "boost"
+   ]
+  },
+  "656d53924bf6": {
+   "checks": [
+    "a successful update returns 200 (OK)",
+    "PATCH is accepted as an update: 200 (OK) with the new requested maximum (2 Mbps), which the PCF holds as well"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "fa3a55db6823": {
+   "checks": [
+    "a successful update returns 200 (OK)",
+    "PATCH is accepted as an update: 200 (OK) with the new requested maximum (2 Mbps), which the PCF holds as well",
+    "the updates (the response of the PATCH, and the PUT): every request and response body conforms to the pinned OpenAPI files (2 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "dcd1eda79bd3": {
+   "checks": [
+    "a successful update returns 200 (OK)",
+    "the update reaches the PCF: the maximum bit rate of the media component in the AF application session context is the new one (3 Mbps)"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "189923622864": {
+   "checks": [
+    "the session remained in the state immediately prior to the update operation, in the Media AF and at the PCF",
+    "the session remained in the state immediately prior to the update operation"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "eb6d22291437": {
+   "checks": [
+    "a Network Assistance Session with mediaTransportParameters (the property shall be omitted): 400"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "4bcc03167b52": {
+   "checks": [
+    "none of the refused requests created an AF application session context in the PCF",
+    "the refused creations left no AF application session context in the PCF"
+   ],
+   "ok": true,
+   "steps": [
+    "refusals"
+   ]
+  },
+  "841577581f16": {
+   "checks": [
+    "destroying the Network Assistance Session returns 204 (No Content) with an empty body",
+    "the AF application session context is destroyed in the PCF (the last session of the media delivery session is gone)"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "66f237ec1bba": {
+   "checks": [
+    "destroying the Network Assistance Session returns 204 (No Content) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "fec590b94cc5": {
+   "checks": [
+    "a later operation on the destroyed session gets 410 (Gone) or else 404 (Not Found) with an error message body",
+    "destroying it again gets 410 (Gone) or else 404 (Not Found) with an error message body",
+    "a bit rate recommendation for the destroyed session gets 410 (Gone) or else 404 (Not Found) with an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "provision",
+   "key": "sai-slash",
+   "text": "the clause says that each address is an opaque URL up to and including the apiVersion path element; it does not say whether a slash may follow it. The Media AF gives ['http://127.0.0.24:17781/3gpp-maf-session-handling/v1/']; the sub-resource paths of table 9.4.2-1 have no leading slash, so such an address followed by a sub-resource path is a correct URL."
+  },
+  {
+   "step": "create",
+   "key": "alt-qos",
+   "text": "the AF application session context in the PCF holds no alternative QoS references (altSerReqs); the Policy Templates of this run all use the one QoS reference test-video"
+  },
+  {
+   "step": "refusals",
+   "key": "pending",
+   "text": "the Network Assistance clauses do not say that a Policy Template must be READY before a session may cite it (clause 5.3.4.2 names the forbidden use of a template, with the UE that the charging specification does not permit as an example). The Media AF answered POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 403 to a session that cites a template in the state PENDING (it keeps the rule of clause 5.3.3.2 of the Dynamic Policy API)."
+  },
+  {
+   "step": "domain",
+   "key": "domain-no-address",
+   "text": "the clauses do not say where the UE of a flow described by a domain name comes from. Without the header that a trusted proxy fills (X-Forwarded-For, maf.ueAddressHeader) the Media AF answered POST /3gpp-maf-session-handling/v1/provisioning-sessions/debf285c-04b2-41f2-b6a1-033232de8a36/network-assistance-sessions -> 500"
+  },
+  {
+   "step": "n2",
+   "key": "n2",
+   "text": "N2 messages that the gNB of the test program received from the core after the UE registered: PDUSessionResourceModifyRequest: 10, other N2 messages: 0"
+  }
+ ]
+}

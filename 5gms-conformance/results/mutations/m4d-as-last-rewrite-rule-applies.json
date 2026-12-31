@@ -15,12 +15,16 @@
    "step": "rewrite",
    "key": "w.first",
    "label": "when two rules match the path only the first one, in the order of the array, is applied: /both/ is mapped to / and not to /nowhere/",
-   "detail": "GET /m4d/provisioning-session-e4ab550e-03a1-41f2-b1cc-03bf3c47506d/both/chunk-stream1-00003.m4s -> 404 [('GET', '/chan/nowhere/chunk-stream1-00003.m4s', 404)]"
+   "detail": "GET /m4d/provisioning-session-213350de-04b6-41f2-9be1-715e967cdde2/both/chunk-stream1-00003.m4s -> 404 [('GET', '/chan/nowhere/chunk-stream1-00003.m4s', 404)]"
   }
  ],
  "step results": {
   "provision": "pass",
   "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
   "rewrite": "fail",
   "signing": "pending",
   "siblings": "pending",
@@ -28,5 +32,5 @@
   "transport": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:07:24 CET"
+ "run": "2026-12-31 02:04:33 CET"
 }

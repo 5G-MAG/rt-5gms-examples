@@ -1,0 +1,64 @@
+{
+ "name": "af-cannot-keep-session-handler-reports",
+ "feature": "09-session-handler-m5",
+ "component": "Media AF",
+ "how": "the Media AF cannot write the reports that it accepts (dataCollectionDir points to a directory that does not exist, in a copy of maf.yaml)",
+ "steps": [
+  "consumption",
+  "metrics"
+ ],
+ "expected checks": [
+  "c.stored",
+  "m.stored"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "consumption",
+   "key": "c.post.status",
+   "label": "the Media AF acknowledges each report with 200 (OK) and an empty body (a report that was in flight when the Provider destroyed the configuration is judged by c.post.flight)",
+   "detail": "[(500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-ma"
+  },
+  {
+   "step": "consumption",
+   "key": "c.stored",
+   "label": "the Media AF keeps every report that it accepted and nothing else: one file per submission with the bytes that the Media Session Handler sent (leaving out a report that it refused with 403 after the destruction of the configuration)",
+   "detail": "0 files, 11 submissions, 0 of them refused after the destruction"
+  },
+  {
+   "step": "consumption",
+   "key": "c.post.flight",
+   "label": "a report that reaches the Media AF within a second of the destruction of the configuration, or after it and before the Media Session Handler has found it, is acknowledged with 200 (OK) if it came first, otherwise refused with 403 (Forbidden) and a problem details body, and then it is not kept (1 reports in flight, 0 refused)",
+   "detail": "[(500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"title\":\\t\"Data storage error\",\\n\\t\"status\":\\t500,\\n\\t\"detail\":\\t\"Failed to store ')]"
+  },
+  {
+   "step": "consumption",
+   "key": "c.notified",
+   "label": "the application is told of each accepted report with NEW_CONSUMPTION_REPORT",
+   "detail": "0 notifications, 11 accepted reports"
+  },
+  {
+   "step": "metrics",
+   "key": "m.post.status",
+   "label": "the Media AF acknowledges each report with 200 (OK) and an empty body",
+   "detail": "[(500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl'), (500, b'{\\n\\t\"type\":\\t\"/3gpp-maf-session-handling/v1\",\\n\\t\"titl')]"
+  },
+  {
+   "step": "metrics",
+   "key": "m.stored",
+   "label": "the Media AF keeps every report that it accepted, with the bytes that the Media Session Handler sent",
+   "detail": "0 files, 3 submissions"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "pass",
+  "consumption": "fail",
+  "metrics": "fail",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 03:02:23 CET"
+}

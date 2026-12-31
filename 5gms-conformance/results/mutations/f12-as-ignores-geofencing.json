@@ -1,0 +1,34 @@
+{
+ "name": "f12-as-ignores-geofencing",
+ "feature": "12-content-hosting-variants",
+ "component": "Media AS",
+ "how": "the Media AS lets every client in whatever the locators of the geo-fencing are (in the copy of the Media AS), so a client outside the listed zones is served",
+ "steps": [
+  "geo"
+ ],
+ "expected checks": [
+  "g.deny"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "geo",
+   "key": "g.deny",
+   "label": "a distribution configuration that lists other zones (FR, GB-ENG) does not serve the same client: access is refused (a 4xx status) and the media is not served",
+   "detail": "GET /m4d/provisioning-session-2c11ab62-04b7-41f2-ab21-07392c315a87/manifest.mpd -> 200 <?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n\tx"
+  }
+ ],
+ "step results": {
+  "sync": "pending",
+  "reserve": "pending",
+  "owner": "pending",
+  "alias": "pending",
+  "refusals": "pending",
+  "variants": "pending",
+  "geo": "fail",
+  "sai-m5": "pending",
+  "sai-m3d": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:11:57 CET"
+}

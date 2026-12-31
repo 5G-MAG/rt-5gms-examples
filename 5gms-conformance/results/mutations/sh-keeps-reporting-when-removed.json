@@ -1,0 +1,45 @@
+{
+ "name": "sh-keeps-reporting-when-removed",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "consumption reporting stays active when the Client Consumption Reporting Configuration has been removed from the Service Access Information (copy of the Media Session Handler, the timer is not stopped on removal)",
+ "steps": [
+  "reconfigure"
+ ],
+ "expected checks": [
+  "x.remove.stopped",
+  "x.remove.quiet"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "reconfigure",
+   "key": "x.remove.stopped",
+   "label": "the consumption reporting procedure is deactivated for the running session: the application is told with CONSUMPTION_REPORTING_STOPPED",
+   "detail": "[]"
+  },
+  {
+   "step": "reconfigure",
+   "key": "x.remove.quiet",
+   "label": "no consumption report is asked for during the eight seconds after the Media Session Handler has the change (four reporting intervals)",
+   "detail": "{'t': 1798682462952, 'kind': 'after-removal', 'asksAtTheRemoval': 9, 'asksEightSecondsLater': 11}"
+  },
+  {
+   "step": "reconfigure",
+   "key": "x.add.activated",
+   "label": "the consumption reporting procedure is activated for the running session: the application is told with CONSUMPTION_REPORTING_ACTIVATED",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "pass",
+  "consumption": "pending",
+  "metrics": "pending",
+  "update": "pending",
+  "reconfigure": "fail",
+  "end": "pending"
+ },
+ "run": "2026-12-31 03:01:12 CET"
+}

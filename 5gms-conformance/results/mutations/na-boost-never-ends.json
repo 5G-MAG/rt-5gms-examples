@@ -1,0 +1,43 @@
+{
+ "name": "na-boost-never-ends",
+ "feature": "10-network-assistance",
+ "component": "Media AF",
+ "how": "the delivery boost lasts 600 s instead of 20 s (boostPeriod in a copy of maf.yaml), so the PCF keeps the raised bit rate past the period that the test waits for",
+ "steps": [
+  "boost"
+ ],
+ "expected checks": [
+  "d.temporary",
+  "d.restored"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "boost",
+   "key": "d.temporary",
+   "label": "the boost is temporary: after the boost period (20 s, an option of the Media AF) the context in the PCF asks for the bit rate of the session again (4 Mbps)",
+   "detail": "marBwDl after 50 s: 5000000.0"
+  },
+  {
+   "step": "boost",
+   "key": "d.restored",
+   "label": "the recommendation is the one of before the boost again",
+   "detail": "{'min': '1 Mbps', 'max': '4 Mbps'} -> {'min': '1000000 bps', 'max': '5 Mbps'}"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "provision": "pass",
+  "create": "pass",
+  "retrieve": "pending",
+  "recommendation": "pass",
+  "boost": "fail",
+  "update": "pending",
+  "refusals": "pending",
+  "domain": "pending",
+  "destroy": "pending",
+  "template-destroy": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:10:41 CET"
+}

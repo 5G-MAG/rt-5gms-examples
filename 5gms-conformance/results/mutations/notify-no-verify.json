@@ -1,0 +1,41 @@
+{
+ "name": "notify-no-verify",
+ "feature": "08-notification-channel",
+ "component": "Media AF",
+ "how": "the Media AF does not verify the certificate of the broker (a preloaded library changes the libmosquitto call that asks for verification into one that does not), so it uses brokers that it cannot trust",
+ "steps": [
+  "channel"
+ ],
+ "expected checks": [
+  "t.untrusted.b",
+  "t.untrusted.c"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "channel",
+   "key": "t.untrusted.b",
+   "label": "the Media AF does not use a broker that it cannot trust: the broker with a certificate that another certificate authority issued saw the Media AF connect and no MQTT client ever started a session",
+   "detail": "1 TCP connections, MQTT clients [('5', 'maf')]"
+  },
+  {
+   "step": "channel",
+   "key": "t.untrusted.c",
+   "label": "the Media AF does not use a broker that it cannot trust: the broker with a certificate for another name saw the Media AF connect and no MQTT client ever started a session",
+   "detail": "1 TCP connections, MQTT clients [('5', 'maf')]"
+  },
+  {
+   "step": "channel",
+   "key": "t.untrusted.log",
+   "label": "the Media AF that cannot trust the broker keeps running and does not start the channel: its log never says that it is connected",
+   "detail": "['12/31 02:07:49.516: [maf] INFO: notification channel: connected to mqtts://127.0.0.31:8883 (<build>/tmp-e4/mqtt-afd30c82c/srctree/src/mediaaf/mqtt-notify.c:211)']"
+  }
+ ],
+ "step results": {
+  "broker": "pass",
+  "channel": "fail",
+  "sai": "pending",
+  "publish": "pending"
+ },
+ "run": "2026-12-31 02:07:59 CET"
+}

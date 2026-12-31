@@ -1,6 +1,6 @@
 # Feature 3b: two Media ASs behind one Media AF (Provider, Media AF, two Media ASs, Origin, client)
 
-Written by `run.sh` from the real run of 2026-12-28 20:50:10 CET (16 s). Nothing in this file is typed in by hand.
+Written by `run.sh` from the real run of 2026-12-31 01:39:07 CET (19 s). Nothing in this file is typed in by hand.
 
 ## What was tested
 
@@ -10,22 +10,22 @@ Written by `run.sh` from the real run of 2026-12-28 20:50:10 CET (16 s). Nothing
 | TS 26.512 | V19.3.0 (M3, M4, ingest, cache purging) |
 | TS 26.501 | V19.4.0 (procedure of content hosting provisioning with several Application Servers) |
 | TS 29.571 | V19.8.0 (ProblemDetails, OpenAPI) |
-| Media Application Provider | work/bugs4-prov f1c501f64601 |
-| Media AF | 095a738 (the pushed tip named in the brief; the daemons are a copy of wt/multias-maf/build made on 2026-12-28) |
-| Media AS | work/bugs4-as 98f50cb57309 |
-| Origin | work/origin2 abc8ce05524b |
-| conformance tests | work/e2e-2 49919cc20de8 |
+| Media Application Provider | work/rev-prov 68183fa95296 |
+| Media AF | d30c82c (the daemons are a copy of wt/fix-bind/build at d30c82c, made on 2026-12-31, with the service consumers at ae4fd0d; open5gs-mafd relinked with the mqtt option: libmosquitto 2.0.22, all other objects from the same build) |
+| Media AS | work/rev-as2 fb3b30fcfa25 |
+| Origin | work/rev-origin 0b7f82a7ba79 |
+| conformance tests | work/integrate c281a6aca89e (uncommitted changes) |
 | OpenResty | nginx version: openresty/1.31.9.1 |
 
 ## Steps
 
 | Step | What the specification demands | Clauses | Checks | Result | Rows proven | Commit |
 |---|---|---|---|---|---|---|
-| 1 | The Provider creates a Content Hosting Configuration: the Media AF configures both Media ASs over M3 and confirms the creation to the Provider only when both have taken it | 5.2.8.2, 5.2.8.3 of TS 26.510; 4.5.4.1 to 4.5.4.4 of TS 26.512; 5.4.2 of TS 26.501 | 10 of 10 | pass | `ed993b90cd70`, `beed5fc13240`, `b95337933f86` | 49919cc20de8 |
-| 2 | A client reads from each Media AS separately: each pulls from the Origin on its own and keeps its own cache | 4.6.1, 8.2, 10.1 of TS 26.512 | 3 of 3 | pass | - | 49919cc20de8 |
-| 3 | The Provider purges the cache: the Media AF has both Media ASs purge, and the answer is the total of the cache entries that both purged | 5.2.8.6 of TS 26.510; 7.6.4.3 and 4.5.4.9 of TS 26.512 | 9 of 9 | pass | `34dc3b62e318`, `a4c19fc323ce`, `f533e98d758b`, `70faf6e52551` | 49919cc20de8 |
-| 4 | The Provider destroys the Content Hosting Configuration: the Media AF removes it from both Media ASs, and neither serves the content any more | 5.2.8.5 of TS 26.510; 4.5.4.5 of TS 26.512 | 6 of 6 | pass | `0f292cb9a624` | 49919cc20de8 |
-| 5 | One Media AS is not there when a Content Hosting Configuration is created: the creation fails with 500 and an error message body, and nothing is left in the Media AF or in the other Media AS | 5.2.8.2 of TS 26.510; 5.4.2 of TS 26.501; 4.5.4.2 of TS 26.512 | 7 of 7 | pass | `8cfd63772542`, `0f7124e1e52a`, `e0b523a6cd77` | 49919cc20de8 |
+| 1 | The Provider creates a Content Hosting Configuration: the Media AF configures both Media ASs over M3 and confirms the creation to the Provider only when both have taken it | 5.2.8.2, 5.2.8.3 of TS 26.510; 4.5.4.1 to 4.5.4.4 of TS 26.512; 5.4.2 of TS 26.501 | 10 of 10 | pass | `ed993b90cd70`, `beed5fc13240`, `b95337933f86` | c281a6aca89e |
+| 2 | A client reads from each Media AS separately: each pulls from the Origin on its own and keeps its own cache | 4.6.1, 8.2, 10.1 of TS 26.512 | 3 of 3 | pass | - | c281a6aca89e |
+| 3 | The Provider purges the cache: the Media AF has both Media ASs purge, and the answer is the total of the cache entries that both purged | 5.2.8.6 of TS 26.510; 7.6.4.3 and 4.5.4.9 of TS 26.512 | 9 of 9 | pass | `34dc3b62e318`, `a4c19fc323ce`, `f533e98d758b`, `70faf6e52551` | c281a6aca89e |
+| 4 | The Provider destroys the Content Hosting Configuration: the Media AF removes it from both Media ASs, and neither serves the content any more | 5.2.8.5 of TS 26.510; 4.5.4.5 of TS 26.512 | 6 of 6 | pass | `0f292cb9a624` | c281a6aca89e |
+| 5 | One Media AS is not there when a Content Hosting Configuration is created: the creation fails with 500 and an error message body, and nothing is left in the Media AF or in the other Media AS | 5.2.8.2 of TS 26.510; 5.4.2 of TS 26.501; 4.5.4.2 of TS 26.512 | 7 of 7 | pass | `8cfd63772542`, `0f7124e1e52a`, `e0b523a6cd77` | c281a6aca89e |
 
 ## Checks that failed
 
@@ -37,17 +37,17 @@ A row is proven when every check that names it passed in this run. Row ids, card
 
 | Row | Card | Level | Audit verdict | Requirement (cut) | Step | Result | Commit |
 |---|---|---|---|---|---|---|---|
-| `b95337933f86` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to create a new Content Hosting Configuration resource in the target... | 1 | pass | 49919cc20de8 |
-| `beed5fc13240` | 6 | shall | implemented | **Create Content Hosting Configuration {afResourceId}.** “Operation: Create Content Hosting Configuration /... | 1 | pass | 49919cc20de8 |
-| `ed993b90cd70` | 9 | may | implemented | The steps are as follows: 3: Configure 5GMSd AS instance(s): The 5GMSd AF configures the related 5GMSd AS i... | 1 | pass | 49919cc20de8 |
-| `34dc3b62e318` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to purge one or more content items from the 5GMSd AS cache associate... | 3 | pass | 49919cc20de8 |
-| `70faf6e52551` | 9 | shall | implemented | If the procedure is successful, the Media AF shall return one of the following response messages: - 204 (No... | 3 | pass | 49919cc20de8 |
-| `a4c19fc323ce` | 76 | shall | implemented | If the procedure is successful, the Media AF shall return one of the following response messages: - 200 (OK... | 3 | pass | 49919cc20de8 |
-| `f533e98d758b` | 9 | should | implemented | The resource body should indicate the total number of cache entries purged encoded as a positive JSON integer. | 3 | pass | 49919cc20de8 |
-| `0f292cb9a624` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to destroy a Content Hosting Configuration resource in the target 5G... | 4 | pass | 49919cc20de8 |
-| `0f7124e1e52a` | 9 | shall | implemented | In this case, the Content Hosting Configuration resource shall remain in an uncreated state in the Media AF. | 5 | pass | 49919cc20de8 |
-| `8cfd63772542` | 6 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 5 | pass | 49919cc20de8 |
-| `e0b523a6cd77` | 9 | shall | not-applicable | The steps are as follows: In case of partial failure, the configuration shall be removed from all 5GMSd AS... | 5 | pass | 49919cc20de8 |
+| `b95337933f86` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to create a new Content Hosting Configuration resource in the target... | 1 | pass | c281a6aca89e |
+| `beed5fc13240` | 6 | shall | implemented | **Create Content Hosting Configuration {afResourceId}.** “Operation: Create Content Hosting Configuration /... | 1 | pass | c281a6aca89e |
+| `ed993b90cd70` | 9 | may | implemented | The steps are as follows: 3: Configure 5GMSd AS instance(s): The 5GMSd AF configures the related 5GMSd AS i... | 1 | pass | c281a6aca89e |
+| `34dc3b62e318` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to purge one or more content items from the 5GMSd AS cache associate... | 3 | pass | c281a6aca89e |
+| `70faf6e52551` | 9 | shall | implemented | If the procedure is successful, the Media AF shall return one of the following response messages: - 204 (No... | 3 | pass | c281a6aca89e |
+| `a4c19fc323ce` | 76 | shall | implemented | If the procedure is successful, the Media AF shall return one of the following response messages: - 200 (OK... | 3 | pass | c281a6aca89e |
+| `f533e98d758b` | 9 | should | implemented | The resource body should indicate the total number of cache entries purged encoded as a positive JSON integer. | 3 | pass | c281a6aca89e |
+| `0f292cb9a624` | 6 | describes | implemented | This procedure is used by the 5GMSd AF to destroy a Content Hosting Configuration resource in the target 5G... | 4 | pass | c281a6aca89e |
+| `0f7124e1e52a` | 9 | shall | implemented | In this case, the Content Hosting Configuration resource shall remain in an uncreated state in the Media AF. | 5 | pass | c281a6aca89e |
+| `8cfd63772542` | 6 | shall | implemented | If the request is acceptable but the Media AF is unable to provision the resources required by the supplied... | 5 | pass | c281a6aca89e |
+| `e0b523a6cd77` | 9 | shall | implemented | The steps are as follows: In case of partial failure, the configuration shall be removed from all 5GMSd AS... | 5 | pass | c281a6aca89e |
 
 ## Observations that no sentence of the pinned clauses demands
 

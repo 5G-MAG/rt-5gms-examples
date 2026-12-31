@@ -1,0 +1,39 @@
+{
+ "name": "sh-consumption-interval-doubled",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "the interval timer of consumption reporting counts twice the reportingInterval of the configuration (copy of the Media Session Handler, `* 1000L` changed to `* 2000L` in ConsumptionReportingController)",
+ "steps": [
+  "consumption"
+ ],
+ "expected checks": [
+  "c.interval",
+  "c.reset"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "consumption",
+   "key": "c.interval",
+   "label": "a consumption report is asked for at every reporting interval of the configuration (2 s): the requests of the first part of the session are 2 to 3.9 s apart (the interval restarts when a report arrives)",
+   "detail": "gaps [4.41, 4.41, 4.41]"
+  },
+  {
+   "step": "consumption",
+   "key": "c.reset",
+   "label": "whenever a consumption report is produced the interval timer is reset and counts down again: the next request comes one interval (2 s) after the report, not one interval after the previous request (the player takes 0.4 s to answer)",
+   "detail": "time from the report to the next request: [3.99, 4.0, 4.0]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "pass",
+  "consumption": "fail",
+  "metrics": "pending",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 02:49:57 CET"
+}

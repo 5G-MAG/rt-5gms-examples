@@ -1,0 +1,58 @@
+{
+ "name": "http-no-etag",
+ "feature": "06-af-http-conventions",
+ "component": "Media AF",
+ "how": "the Media AF puts no ETag header into any response (a preloaded library replaces the function that stores a header in the response, and drops the header named ETag; the daemon is not edited or rebuilt)",
+ "steps": [
+  "headers"
+ ],
+ "expected checks": [
+  "h.m1",
+  "h.m5",
+  "h.m3d",
+  "h.created"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "headers",
+   "key": "h.m1",
+   "label": "at M1 every answer with a resource body (Provisioning Session and its collection, Content Hosting Configuration, Server Certificate, Consumption Reporting Configuration) in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+   "detail": "m1 Provisioning Session h1: ETag '' is not a strong entity tag; m1 Provisioning Session h2: ETag '' is not a strong entity tag; m1 the collection of Provisioning Sessions h1: ETag '' is not a strong entity tag; m1 the collection of Provisioning Sessions h2: ETag '' is not a strong entity tag; m1 Con"
+  },
+  {
+   "step": "headers",
+   "key": "h.m5",
+   "label": "at M5 the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+   "detail": "m5 Service Access Information h1: ETag '' is not a strong entity tag; m5 Service Access Information h2: ETag '' is not a strong entity tag"
+  },
+  {
+   "step": "headers",
+   "key": "h.m3d",
+   "label": "at M3d the Service Access Information in HTTP/1.1 and HTTP/2 has a strong ETag, a Last-Modified HTTP-date not later than Date, a Cache-Control max-age, a Content-Type and a consistent Content-Length",
+   "detail": "m3d Service Access Information h1: ETag '' is not a strong entity tag; m3d Service Access Information h2: ETag '' is not a strong entity tag"
+  },
+  {
+   "step": "headers",
+   "key": "h.created",
+   "label": "the answers to the requests that create a resource (Provisioning Session, Content Hosting Configuration, Consumption Reporting Configuration) carry the same three validators",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201: ETag '', Last-Modified 'Thu, 31 Dec 2026 01:06:41 GMT', Cache-Control 'max-age=60'; POST /3gpp-maf-provisioning/v1/provisioning-sessions/70442504-04b6-41f2-b6dc-c57831c08526/content-hosting-configuration -> 201: ETag '', Last-Modified 'Thu"
+  },
+  {
+   "step": "headers",
+   "key": "h.error-validators",
+   "label": "the answers that carry an error message body (404 and 405 here) also carry a strong entity tag and a Last-Modified HTTP-date (clause 7.1.1: all responses that carry a message body)",
+   "detail": "ETag None, Last-Modified 'Thu, 31 Dec 2026 01:06:43 GMT'; ETag None, Last-Modified 'Thu, 31 Dec 2026 01:06:43 GMT'"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "m3d": "pending",
+  "m3d-refused": "pending",
+  "m3-version": "pending",
+  "versions": "pending",
+  "headers": "fail",
+  "conditional": "pending"
+ },
+ "run": "2026-12-31 02:06:43 CET"
+}

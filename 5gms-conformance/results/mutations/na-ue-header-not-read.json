@@ -1,0 +1,49 @@
+{
+ "name": "na-ue-header-not-read",
+ "feature": "10-network-assistance",
+ "component": "Media AF",
+ "how": "the Media AF reads the address of the UE from another header than the one that the proxy of the test fills (ueAddressHeader names X-Other-Address in a copy of maf.yaml), so a flow described by a domain name has no UE",
+ "steps": [
+  "domain"
+ ],
+ "expected checks": [
+  "f.status",
+  "f.appid"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "domain",
+   "key": "f.status",
+   "label": "a Network Assistance Session whose flow is described by a domain name is created (201) when the address of the UE is known",
+   "detail": "expected 201, got 500"
+  },
+  {
+   "step": "domain",
+   "key": "f.appid",
+   "label": "the AF application session context carries the Application Identifier of the Provisioning Session (conformance.network-assistance) as the reference to the PFD of the domain name",
+   "detail": "components with an afAppId: []"
+  },
+  {
+   "step": "domain",
+   "key": "f.noflow",
+   "label": "the media component of the domain name flow has no flow description (the domain name is not an IP flow template)",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "provision": "pass",
+  "create": "pass",
+  "retrieve": "pending",
+  "recommendation": "pending",
+  "boost": "pending",
+  "update": "pending",
+  "refusals": "pending",
+  "domain": "fail",
+  "destroy": "pending",
+  "template-destroy": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:10:51 CET"
+}

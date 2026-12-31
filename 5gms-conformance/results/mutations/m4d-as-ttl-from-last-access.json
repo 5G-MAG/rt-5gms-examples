@@ -1,0 +1,42 @@
+{
+ "name": "m4d-as-ttl-from-last-access",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the time-to-live that the Media AS signals counts from the last access and not from the ingest: every answer from the cache restarts the period (copy of the Media AS, Lua file, the stored ingest time is renewed on each answer)",
+ "steps": [
+  "caching-ttl"
+ ],
+ "expected checks": [
+  "ct.signal.down"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching-ttl",
+   "key": "ct.signal.down",
+   "label": "the time-to-live that the Media AS signals is relative to the ingest: it is the maxAge at the ingest and lower, by about the time that has passed, in the answer at 0.6 times the maxAge",
+   "detail": "maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s); first 8.0 ('max-age=8'), second 8.0 ('max-age=8')"
+  },
+  {
+   "step": "caching-ttl",
+   "key": "ct.signal.restart",
+   "label": "the new ingest starts a new period: the answer that the Origin was asked for signals a time-to-live near the maxAge again, higher than that of the answer before it",
+   "detail": "maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s); third 8.0 ('max-age=8')"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "fail",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:05:23 CET"
+}

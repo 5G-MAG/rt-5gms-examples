@@ -1,0 +1,28 @@
+{
+ "name": "cmcd-provider-drops-metrics-list",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media Application Provider",
+ "how": "the Provider leaves the metrics property out of the Metrics Reporting Configuration that it creates (copy of the Provider), so the Service Access Information that the Media AS reads carries no key list",
+ "steps": [
+  "sai"
+ ],
+ "expected checks": [
+  "s.configs"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "sai",
+   "key": "s.configs",
+   "label": "each configuration reaches the Media AS as it was provisioned (scheme, sampling period, sample percentage, reporting interval, start offset, duration, metrics, URL filters) with the address of the Media AF to report to",
+   "detail": "object-window.metrics: None not ['urn:3gpp:5gms:event-exposure:common-media-client-data#object/ot', 'urn:3gpp:5gms:event-exposure:common-media-client-data#object/br']"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "fail",
+  "report": "pending",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:47:25 CET"
+}

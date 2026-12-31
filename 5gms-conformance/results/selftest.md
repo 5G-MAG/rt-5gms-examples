@@ -22,6 +22,8 @@ The checker that validates every request and response of M1 and M3 is a part of 
 | create a Content Hosting Configuration at M1 | an entry point without its content type | a problem | POST /3gpp-maf-provisioning/{apiVersion}/provisioning-sessions/{provisioningSessionId}/content-hosting-configuration (TS26510_Maf_Provisioni | reported |
 | create a Content Hosting Configuration at M3 | right request | no problem | none | pass |
 | create a Content Hosting Configuration at M3 | the external service identifier missing | a problem | POST /3gpp-mas-configuration/{apiVersion}/content-hosting-configurations/{afResourceId} (TS26512_Mas_Configuration_ContentHosting.yaml): req | reported |
+| create a Content Preparation Template at M1 (the OpenAPI file lists the media range of any type) | right request | no problem | none | pass |
+| create a Content Preparation Template at M1 (the OpenAPI file lists the media range of any type) | a method that the path does not have | a problem | no operation of the pinned OpenAPI files matches DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/7f0d2c64-0000-4000-8000-000000000001 | reported |
 | purge response at M1 | right response | no problem | none | pass |
 | purge response at M1 | a count below the minimum (0) | a problem | POST /3gpp-maf-provisioning/{apiVersion}/provisioning-sessions/{provisioningSessionId}/content-hosting-configuration/purge (TS26510_Maf_Prov | reported |
 | purge response at M1 | a count that is not an integer | a problem | POST /3gpp-maf-provisioning/{apiVersion}/provisioning-sessions/{provisioningSessionId}/content-hosting-configuration/purge (TS26510_Maf_Prov | reported |

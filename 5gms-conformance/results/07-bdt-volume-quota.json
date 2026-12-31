@@ -1,0 +1,293 @@
+{
+ "title": "Feature 7: quota of a Background Data Transfer window (Provider, Media AF, real PCF of an Open5GS core)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "core",
+   "title": "The 5G core is up: the PCF answers at its SBI and holds the PDU session of the UE, and it holds no Background Data Transfer policy yet",
+   "clauses": "5.5.1, 5.5.3.1 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.2,
+   "rows": [],
+   "checks": [
+    {
+     "key": "k.pcf",
+     "label": "the PCF of the core answers at its SBI (an unknown BDT policy is a 404 ProblemDetails with the cause BDT_POLICY_NOT_FOUND)",
+     "ok": true,
+     "detail": "GET /npcf-bdtpolicycontrol/v1/bdtpolicies/1 -> 404 {\"type\":\"/npcf-bdtpolicycontrol/v1\",\"title\":\"Not found\",\"status\":404,\"detail\":\"/npcf-bdtpolicycontrol/v1/bdtpolicies/1\",",
+     "rows": []
+    },
+    {
+     "key": "k.ue",
+     "label": "the UE of the gNB test program has an IPv4 address of the PDU session in the core (10.45.0.2)",
+     "ok": true,
+     "detail": "10.45.0.2",
+     "rows": []
+    },
+    {
+     "key": "k.empty",
+     "label": "the PCF holds no Background Data Transfer policy before the Provider provisions a template",
+     "ok": true,
+     "detail": "[]",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "templates",
+   "title": "The Provider provisions two Policy Templates with different numbers of UEs and volumes per UE; the Media AF passes the numbers of each window to the real PCF",
+   "clauses": "5.2.7.1, 5.2.7.2, 5.5.2, 8.7.3.1 of TS 26.510; clause 5.3.2 of TS 29.554",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.3,
+   "rows": [
+    "13526eb697a7"
+   ],
+   "checks": [
+    {
+     "key": "q.session",
+     "label": "the Provider creates a Provisioning Session (the command line exits with 0)",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "q.bdt-large.created",
+     "label": "the Provider creates the Policy Template of the first template with numberOfUes 3 and estimatedDataVolumePerUe 2000000 (201)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/policy-templates -> 201 {\n\t\"bdtSpecification\":\t{\n\t\t\"windows\":\t[{\n\t\t\t\t\"aggregateDownlinkBitRateLimit\":\t\"6 Mbps\",\n\t\t\t\t\"aggregateUplinkBitRateLimit\":\t\"2 Mbps\",\n\t\t\t\t\"duration\":\t60,\n\t\t\t\t\"es",
+     "rows": []
+    },
+    {
+     "key": "q.bdt-large.count",
+     "label": "the PCF holds one new Background Data Transfer policy for the window of the first template",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": []
+    },
+    {
+     "key": "q.bdt-small.created",
+     "label": "the Provider creates the Policy Template of the second template with numberOfUes 2 and estimatedDataVolumePerUe 500000 (201)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/policy-templates -> 201 {\n\t\"bdtSpecification\":\t{\n\t\t\"windows\":\t[{\n\t\t\t\t\"aggregateDownlinkBitRateLimit\":\t\"6 Mbps\",\n\t\t\t\t\"aggregateUplinkBitRateLimit\":\t\"2 Mbps\",\n\t\t\t\t\"duration\":\t60,\n\t\t\t\t\"es",
+     "rows": []
+    },
+    {
+     "key": "q.bdt-small.count",
+     "label": "the PCF holds one new Background Data Transfer policy for the window of the second template",
+     "ok": true,
+     "detail": "expected 1, got 1",
+     "rows": []
+    },
+    {
+     "key": "q.pcf.ues.bdt-large",
+     "label": "the PCF holds numOfUes 3 for the window of the first template (the numberOfUes of the template)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T02:40:00Z', 'stopTime': '2026-12-31T03:40:00Z'}, 'numOfUes': 3, 'volPerUe': {'totalVolume': 2000000}}",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.pcf.vol.bdt-large",
+     "label": "the PCF holds volPerUe with totalVolume 2000000 for the window of the first template (the estimatedDataVolumePerUe of the template)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T02:40:00Z', 'stopTime': '2026-12-31T03:40:00Z'}, 'numOfUes': 3, 'volPerUe': {'totalVolume': 2000000}}",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.pcf.window.bdt-large",
+     "label": "the policy of the first template is for its own window (2026-12-31T02:40:00Z to 2026-12-31T03:40:00Z)",
+     "ok": true,
+     "detail": "{'startTime': '2026-12-31T02:40:00Z', 'stopTime': '2026-12-31T03:40:00Z'}",
+     "rows": []
+    },
+    {
+     "key": "q.pcf.ues.bdt-small",
+     "label": "the PCF holds numOfUes 2 for the window of the second template (the numberOfUes of the template)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T03:40:00Z', 'stopTime': '2026-12-31T04:40:00Z'}, 'numOfUes': 2, 'volPerUe': {'totalVolume': 500000}}",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.pcf.vol.bdt-small",
+     "label": "the PCF holds volPerUe with totalVolume 500000 for the window of the second template (the estimatedDataVolumePerUe of the template)",
+     "ok": true,
+     "detail": "{'aspId': 'asp.example', 'desTimeInt': {'startTime': '2026-12-31T03:40:00Z', 'stopTime': '2026-12-31T04:40:00Z'}, 'numOfUes': 2, 'volPerUe': {'totalVolume': 500000}}",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.pcf.window.bdt-small",
+     "label": "the policy of the second template is for its own window (2026-12-31T03:40:00Z to 2026-12-31T04:40:00Z)",
+     "ok": true,
+     "detail": "{'startTime': '2026-12-31T03:40:00Z', 'stopTime': '2026-12-31T04:40:00Z'}",
+     "rows": []
+    },
+    {
+     "key": "q.pcf.product",
+     "label": "the maximum aggregate volume of a window (numOfUes times volPerUe) at the PCF is 6000000 for the first window and 1000000 for the second: the two quotas differ and follow the templates",
+     "ok": true,
+     "detail": "{'bdt-large': 6000000, 'bdt-small': 1000000}",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.bdt-large.ready",
+     "label": "the operator moves the Policy Template of the first template to READY (204)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "q.bdt-small.ready",
+     "label": "the operator moves the Policy Template of the second template to READY (204)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "q.sai.bdt-large",
+     "label": "the Service Access Information offers the window of the first template (2026-12-31T02:40:00Z to 2026-12-31T03:40:00Z)",
+     "ok": true,
+     "detail": "[{'maximumDownlinkBitRate': '6000000 bps', 'maximumUplinkBitRate': '2000000 bps', 'timeWindow': {'startTime': '2026-12-31T02:40:00Z', 'stopTime': '2026-12-31T03:40:00Z'}}]",
+     "rows": []
+    },
+    {
+     "key": "q.sai.bdt-small",
+     "label": "the Service Access Information offers the window of the second template (2026-12-31T03:40:00Z to 2026-12-31T04:40:00Z)",
+     "ok": true,
+     "detail": "[{'maximumDownlinkBitRate': '6000000 bps', 'maximumUplinkBitRate': '2000000 bps', 'timeWindow': {'startTime': '2026-12-31T03:40:00Z', 'stopTime': '2026-12-31T04:40:00Z'}}]",
+     "rows": []
+    },
+    {
+     "key": "q.conformance",
+     "label": "the Policy Templates and the Service Access Information: every request and response body conforms to the pinned OpenAPI files (4 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "admission",
+   "title": "Dynamic Policy Instances are admitted for a window until its quota is used, and the next one is forbidden (403); the room of a destroyed instance is free again",
+   "clauses": "5.2.7.1, 5.3.3.2 and 5.3.3.5 of TS 26.510",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.3,
+   "rows": [
+    "13526eb697a7"
+   ],
+   "checks": [
+    {
+     "key": "q.admit.bdt-large",
+     "label": "the window of the first template admits 3 instances, one for each UE of its quota, each created with 201 (Created)",
+     "ok": true,
+     "detail": "['POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 201', 'POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 201', 'POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 201']",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.exceeded.bdt-large",
+     "label": "the instance beyond the quota of the first template is forbidden: 403 (Forbidden) with an error message body (the quota for Background Data Transfers has been exceeded)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the window has no room for another UE\",\n\t\"instance\":\t\"/provisioning-sessi",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.admit.bdt-small",
+     "label": "the window of the second template admits 2 instances, one for each UE of its quota, each created with 201 (Created)",
+     "ok": true,
+     "detail": "['POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 201', 'POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 201']",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.exceeded.bdt-small",
+     "label": "the instance beyond the quota of the second template is forbidden: 403 (Forbidden) with an error message body (the quota for Background Data Transfers has been exceeded)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/cc0ad5bc-04b2-41f2-8404-7dbd28c3ce8c/dynamic-policies -> 403, application/problem+json, {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"The Dynamic Policy Instance is forbidden.\",\n\t\"status\":\t403,\n\t\"detail\":\t\"the window has no room for another UE\",\n\t\"instance\":\t\"/provisioning-sessi",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.pcf.unchanged",
+     "label": "the Media AF used the Background Data Transfer policies that the templates already have in the PCF: the instances created no new policy",
+     "ok": true,
+     "detail": "['1', '2']",
+     "rows": []
+    },
+    {
+     "key": "q.release.destroy",
+     "label": "destroying a Dynamic Policy Instance returns 204 (No Content)",
+     "ok": true,
+     "detail": "expected 204, got 204",
+     "rows": []
+    },
+    {
+     "key": "q.release.create",
+     "label": "the room of the destroyed instance is free again: the next instance of the first window is created (201)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "13526eb697a7"
+     ]
+    },
+    {
+     "key": "q.release.separate",
+     "label": "the quota of the second window was not changed by the instances of the first: it is still full (403 for one more)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "13526eb697a7"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "13526eb697a7": {
+   "checks": [
+    "the PCF holds numOfUes 3 for the window of the first template (the numberOfUes of the template)",
+    "the PCF holds volPerUe with totalVolume 2000000 for the window of the first template (the estimatedDataVolumePerUe of the template)",
+    "the PCF holds numOfUes 2 for the window of the second template (the numberOfUes of the template)",
+    "the PCF holds volPerUe with totalVolume 500000 for the window of the second template (the estimatedDataVolumePerUe of the template)",
+    "the maximum aggregate volume of a window (numOfUes times volPerUe) at the PCF is 6000000 for the first window and 1000000 for the second: the two quotas differ and follow the templates",
+    "the window of the first template admits 3 instances, one for each UE of its quota, each created with 201 (Created)",
+    "the instance beyond the quota of the first template is forbidden: 403 (Forbidden) with an error message body (the quota for Background Data Transfers has been exceeded)",
+    "the window of the second template admits 2 instances, one for each UE of its quota, each created with 201 (Created)",
+    "the instance beyond the quota of the second template is forbidden: 403 (Forbidden) with an error message body (the quota for Background Data Transfers has been exceeded)",
+    "the room of the destroyed instance is free again: the next instance of the first window is created (201)",
+    "the quota of the second window was not changed by the instances of the first: it is still full (403 for one more)"
+   ],
+   "ok": true,
+   "steps": [
+    "templates",
+    "admission"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "admission",
+   "key": "q.volume",
+   "text": "A client that estimates 6000000 bytes for its window (the estimatedDataVolumePerUe of the template is 2000000, the product with numberOfUes 3 is 6000000) was answered 201 by the Media AF. The Media AF admits by the number of UEs and the bit rates; the clause calls estimatedDataVolumePerUe an average volume and the product an estimate of the maximum, not a limit that an instance is compared with."
+  }
+ ]
+}

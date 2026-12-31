@@ -40,7 +40,7 @@
    "step": "purge",
    "key": "p.sum",
    "label": "the answer to the Provider is 200 (OK) and its body is the total number of cache entries purged in all Media AS instances (the sum of the two answers: 0)",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1e65a9fc-02f8-41f2-8636-39d543a189de/content-hosting-configuration/purge -> 400 body '{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n\\t\"title\":\\t\"Bad reque', the Media ASs purged {'as1': None, 'as2': None}"
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/02a45b40-04b6-41f2-a934-7716a4f4b71e/content-hosting-configuration/purge -> 400 body '{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n\\t\"title\":\\t\"Bad reque', the Media ASs purged {'as1': None, 'as2': None}"
   },
   {
    "step": "purge",
@@ -58,7 +58,7 @@
    "step": "purge",
    "key": "p.none",
    "label": "no entry matched in either Media AS (each answered 204): the answer to the Provider is 204 (No Content) with an empty body",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1e65a9fc-02f8-41f2-8636-39d543a189de/content-hosting-configuration/purge -> 400 {'as1': [], 'as2': []}"
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/02a45b40-04b6-41f2-a934-7716a4f4b71e/content-hosting-configuration/purge -> 400 {'as1': [], 'as2': []}"
   }
  ],
  "step results": {
@@ -68,5 +68,5 @@
   "destroy": "pending",
   "one-down": "pending"
  },
- "run": "2026-12-28 20:51:53 CET"
+ "run": "2026-12-31 02:03:42 CET"
 }

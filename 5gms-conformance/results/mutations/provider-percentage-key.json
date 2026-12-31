@@ -14,18 +14,6 @@
  "failed checks": [
   {
    "step": "consumption",
-   "key": "c.create.bad",
-   "label": "a Consumption Reporting Configuration that is not supported is refused with 400 (Bad Request) and an error message body",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/061f2986-02f8-41f2-bb13-a39580e77719/consumption-reporting-configuration -> 201, application/json, {\n}"
-  },
-  {
-   "step": "consumption",
-   "key": "c.create.uncreated",
-   "label": "the refused creation left the Consumption Reporting Configuration in an uncreated state",
-   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/061f2986-02f8-41f2-bb13-a39580e77719/consumption-reporting-configuration -> 200"
-  },
-  {
-   "step": "consumption",
    "key": "c.update.body",
    "label": "the response body is a representation of the current state: all three parameters are updated (reportingInterval 30, samplePercentage 50.5, accessReporting true)",
    "detail": "{\n\t\"reportingInterval\":\t30,\n\t\"accessReporting\":\ttrue\n}"
@@ -46,5 +34,5 @@
   "metrics-report": "pending",
   "deactivate": "pending"
  },
- "run": "2026-12-28 20:51:09 CET"
+ "run": "2026-12-31 02:03:04 CET"
 }

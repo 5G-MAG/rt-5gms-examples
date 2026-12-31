@@ -1,0 +1,40 @@
+{
+ "name": "cert-as-replace-keeps-bundle",
+ "feature": "14-server-certificate-lifecycle",
+ "component": "Media AS",
+ "how": "the replacement of a Server Certificate at M3 stores the bundle that was there before instead of the one in the request (copy of the Media AS), so the answer is no-op and the TLS client still sees the old certificate",
+ "steps": [
+  "as-m3"
+ ],
+ "expected checks": [
+  "a.put.changed"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "as-m3",
+   "key": "a.put.changed",
+   "label": "a replacement bundle for a Server Certificate that exists is answered 200 (OK) with an empty body, the resource is the one named in the request URL, and the TLS client then sees the new certificate at the service location that refers to it",
+   "detail": "PUT /3gpp-mas-configuration/v1/certificates/96e6b4fe-04b8-41f2-b77e-4b3a4e17618a:97b50fa2-04b8-41f2-b77e-4b3a4e17618a -> 204; presented 7687427866bed48d6d61d9bcdeb1722a3dba8454"
+  },
+  {
+   "step": "as-m3",
+   "key": "a.put.refused",
+   "label": "a body that is not a PEM-encoded X.509 certificate bundle that includes the private key (what clause 4.5.2.5 says the AF shall provide) is refused with 400 (Bad Request, the status that the OpenAPI definition of the operation gives; the text names no status for it) and a ProblemDetails body, and the certificate in use is the one before",
+   "detail": "PUT /3gpp-mas-configuration/v1/certificates/96e6b4fe-04b8-41f2-b77e-4b3a4e17618a:97b50fa2-04b8-41f2-b77e-4b3a4e17618a -> 400 {\"title\":\"Bad Request\",\"detail\":\"The PEM bundle has to contain an X.509 certificate\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/certificates/; PUT /3gpp-mas"
+  },
+  {
+   "step": "as-m3",
+   "key": "a.del.referenced",
+   "label": "the destruction of a Server Certificate that a Content Hosting Configuration still refers to is an error: 409 (Conflict) with a ProblemDetails body, and the certificate is still there and still presented",
+   "detail": "DELETE /3gpp-mas-configuration/v1/certificates/96e6b4fe-04b8-41f2-b77e-4b3a4e17618a:97b50fa2-04b8-41f2-b77e-4b3a4e17618a -> 409 {\"title\":\"Certificate still in use\",\"detail\":\"Certificate still in use by a ContentHostingConfiguration or a ContentPublishingConfiguration, refusing to delete\"; presented "
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "renew": "pass",
+  "as-m3": "fail",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:22:08 CET"
+}

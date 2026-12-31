@@ -1,0 +1,67 @@
+{
+ "name": "af-without-l4s-support",
+ "feature": "11-dynamic-policy-update",
+ "component": "Media AF",
+ "how": "the Media AF is told that the Application Servers do not support ECN marking for L4S (mediaAsSupportsL4s set to false, in a copy of maf.yaml), so a Policy Template that prefers L4S is refused",
+ "steps": [
+  "n5-l4s-qos"
+ ],
+ "expected checks": [
+  "l.template",
+  "l.instance"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "n5-l4s-qos",
+   "key": "l.template",
+   "label": "a Policy Template that prefers ECN marking for L4S (l4SEnablementPreference true) is created (201) for an Application Server that supports it",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1b8667a6-04b7-41f2-943e-515596884588/policy-templates -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Policy Template not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"ECN marking for L4S functionality is not supported by the Media AS\",\n\t\"in"
+  },
+  {
+   "step": "n5-l4s-qos",
+   "key": "l.instance",
+   "label": "the instance that requires L4S, for the template that prefers it, is created (201)",
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/1b8667a6-04b7-41f2-943e-515596884588/dynamic-policies -> 400 {\n\t\"type\":\t\"/3gpp-maf-session-handling/v1\",\n\t\"title\":\t\"Dynamic Policy Instance not acceptable.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"policyTemplateId is required\",\n\t\"instance\":\t\"/provisionin"
+  },
+  {
+   "step": "n5-l4s-qos",
+   "key": "l.pcf",
+   "label": "the media components at the PCF ask for ECN marking for L4S in the direction of the flow: l4sInd UL_DL for the bidirectional flow, DL for the downlink flow",
+   "detail": "l4sInd None and None"
+  },
+  {
+   "step": "n5-l4s-qos",
+   "key": "l.joined-events",
+   "label": "the context subscribes to the L4S enablement (the event L4S_SUPP) although it was made for an earlier instance of the Provisioning Session that did not ask for ECN marking for L4S",
+   "detail": "events []"
+  },
+  {
+   "step": "n5-l4s-qos",
+   "key": "l.own-pcf",
+   "label": "the instance that makes its own context has l4sInd UL_DL in the media component and the context subscribes to the L4S enablement (the event L4S_SUPP)",
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/1bd41082-04b7-41f2-943e-515596884588/dynamic-policies -> 400 l4sInd None events []"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "baseline": "pending",
+  "instance-put": "pending",
+  "instance-patch": "pending",
+  "second-instance": "pending",
+  "instance-refused": "pending",
+  "pcf-refuses": "pending",
+  "template-update": "pending",
+  "template-validation": "pending",
+  "template-states": "pending",
+  "bdt-update": "pending",
+  "session-context": "pending",
+  "n5-pdu-set": "pending",
+  "n5-expedited": "pending",
+  "n5-l4s-qos": "fail",
+  "destroyed": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:11:30 CET"
+}

@@ -1,0 +1,32 @@
+{
+ "name": "sh-recheck-without-condition",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "the check for updated Service Access Information does not cite the entity tag of its copy under If-None-Match (copy of the Media Session Handler, the header name changed in IServiceAccessInformationApi)",
+ "steps": [
+  "session"
+ ],
+ "expected checks": [
+  "s.recheck"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "session",
+   "key": "s.recheck",
+   "label": "while the Service Access Information is unchanged the Media Session Handler checks for an update with a conditional GET that cites the entity tag and the modification time of its copy, and the Media AF answers 304 (Not Modified)",
+   "detail": "etag '\"581bb93e770e2d5cfe8dbfe72081dc54c7b9a20856025d9abe250b6315687bc6\"', [(None, 'Thu, 31 Dec 2026 01:53:35 GMT', 304), (None, 'Thu, 31 Dec 2026 01:53:35 GMT', 304), (None, 'Thu, 31 Dec 2026 01:53:35 GMT', 304)]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "fail",
+  "consumption": "pending",
+  "metrics": "pending",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 02:54:24 CET"
+}

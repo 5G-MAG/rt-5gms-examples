@@ -1,0 +1,48 @@
+{
+ "name": "na-not-offered",
+ "feature": "10-network-assistance",
+ "component": "Media AF",
+ "how": "the Media AF does not offer Network Assistance (offerNetworkAssistance set to false in a copy of maf.yaml), so the Service Access Information has no networkAssistanceConfiguration",
+ "steps": [
+  "provision"
+ ],
+ "expected checks": [
+  "p.sai.config"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "provision",
+   "key": "p.sai.config",
+   "label": "the Service Access Information has a networkAssistanceConfiguration, because the Media AF offers AF-based Network Assistance",
+   "detail": "{'dynamicPolicyInvocationConfiguration': {'policyTemplateBindings': [{'externalReference': 'na-video', 'policyTemplateId': 'd4f8473c-04b6-41f2-ba4d-43cfbc7f3a88'}, {'externalReference': 'na-stranger', 'policyTemplateId': 'd55f58b4-04b6-41f2-ba4d-43cfbc7f3a88'}, {'externalReference': 'na-low', 'polic"
+  },
+  {
+   "step": "provision",
+   "key": "p.sai.address",
+   "label": "every serverAddresses entry is an opaque URL of the Media AF up to and including the apiVersion path element ({apiRoot}/3gpp-maf-session-handling/v1)",
+   "detail": "[]"
+  },
+  {
+   "step": "provision",
+   "key": "p.sai.reach",
+   "label": "the address that the Service Access Information lists reaches the Network Assistance API: it names the M5 address of the Media AF (127.0.0.24:17781)",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "provision": "fail",
+  "create": "pending",
+  "retrieve": "pending",
+  "recommendation": "pending",
+  "boost": "pending",
+  "update": "pending",
+  "refusals": "pending",
+  "domain": "pending",
+  "destroy": "pending",
+  "template-destroy": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:09:31 CET"
+}

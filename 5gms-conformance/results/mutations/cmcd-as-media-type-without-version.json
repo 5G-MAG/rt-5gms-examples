@@ -1,0 +1,28 @@
+{
+ "name": "cmcd-as-media-type-without-version",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS submits its reports with the media type application/3gpp-media-delivery-metrics-report+json and no version parameter (copy of the Media AS, the parameter removed)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "r.type"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "r.type",
+   "label": "every report is submitted with the media type application/3gpp-media-delivery-metrics-report+json whose version parameter is Rel19, by POST",
+   "detail": "{'application/3gpp-media-delivery-metrics-report+json'}"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:45:39 CET"
+}

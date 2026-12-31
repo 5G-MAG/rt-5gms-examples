@@ -1,0 +1,91 @@
+{
+ "name": "af-update-validates-automatically",
+ "feature": "11-dynamic-policy-update",
+ "component": "Media AF",
+ "how": "the Media AF validates a Policy Template by itself (its own configuration switch policyTemplateValidation set to automatic, in a copy of maf.yaml), so a template that was updated is READY again at once and can be instantiated",
+ "steps": [
+  "template-update"
+ ],
+ "expected checks": [
+  "t.instantiate",
+  "t.instance-update"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "template-update",
+   "key": "t.get",
+   "label": "the Provider retrieves the Policy Template (the command line exits with 0): 200 (OK) with the updated representation, state PENDING",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/policy-templates/0fd2a5aa-04b7-41f2-bb10-4b51b44fda62 -> 200 PolicyTemplate:\n  Policy Template Id: 0fd2a5aa-04b7-41f2-bb10-4b51b44fda62\n  State: READY\n  State Reason:\n    Title: Policy Template ready for use\n   "
+  },
+  {
+   "step": "template-update",
+   "key": "t.instantiate",
+   "label": "an attempt to instantiate the Policy Template, which is PENDING after the update, fails: 403 (Forbidden) and an error message body",
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/dynamic-policies -> 201, application/json, {\n\t\"dynamicPolicyId\":\t\"10483310-04b7-41f2-bb10-4b51b44fda62\",\n\t\"provisioningSessionId\":\t\"0fb6704c-04b7-41f2-bb10-4b51b44fda62\",\n\t\"sessionId\":\t\"media-delivery-sessi"
+  },
+  {
+   "step": "template-update",
+   "key": "t.instance-update",
+   "label": "an update of the Dynamic Policy Instance that names the Policy Template, which is PENDING after the update, is forbidden: 403 (Forbidden) and an error message body",
+   "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/dynamic-policies/0fd95eea-04b7-41f2-bb10-4b51b44fda62 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.instance-kept",
+   "label": "the refused request left the instance and the PCF context as they were",
+   "detail": "dict_keys(['1'])"
+  },
+  {
+   "step": "template-update",
+   "key": "t.same",
+   "label": "an update that results in no change to the representation is answered 204 (No Content) with an empty body, and the template stays PENDING",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/policy-templates/0fd2a5aa-04b7-41f2-bb10-4b51b44fda62 -> 204"
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-state",
+   "label": "a PUT that changes the state (READY while PENDING) is rejected with 403 (Forbidden) and an error message body",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/policy-templates/0fd2a5aa-04b7-41f2-bb10-4b51b44fda62 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-patch",
+   "label": "a PATCH that changes the state is rejected with 403 (Forbidden) and an error message body",
+   "detail": "PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/policy-templates/0fd2a5aa-04b7-41f2-bb10-4b51b44fda62 -> 204, , "
+  },
+  {
+   "step": "template-update",
+   "key": "t.ro-kept",
+   "label": "the refused requests changed nothing: the Policy Template is as it was, in the PENDING state",
+   "detail": "{'externalReference': 'hd-video', 'policyTemplateId': '0fd2a5aa-04b7-41f2-bb10-4b51b44fda62', 'qoSSpecifications': [{'componentReference': 'video', 'downlinkQosSpecification': {'maximumAuthorisedBitRa"
+  },
+  {
+   "step": "template-update",
+   "key": "t.usable",
+   "label": "the Policy Template can be instantiated again: the update of the instance is accepted (200) and the context at the PCF follows (marBwDl 4 Mbps)",
+   "detail": "PUT /3gpp-maf-session-handling/v1/provisioning-sessions/0fb6704c-04b7-41f2-bb10-4b51b44fda62/dynamic-policies/0fd95eea-04b7-41f2-bb10-4b51b44fda62 -> 204 "
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "baseline": "pass",
+  "instance-put": "pending",
+  "instance-patch": "pending",
+  "second-instance": "pending",
+  "instance-refused": "pending",
+  "pcf-refuses": "pending",
+  "template-update": "fail",
+  "template-validation": "pending",
+  "template-states": "pending",
+  "bdt-update": "pending",
+  "session-context": "pending",
+  "n5-pdu-set": "pending",
+  "n5-expedited": "pending",
+  "n5-l4s-qos": "pending",
+  "destroyed": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:11:10 CET"
+}

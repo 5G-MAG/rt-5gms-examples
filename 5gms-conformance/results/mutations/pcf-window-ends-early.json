@@ -1,0 +1,67 @@
+{
+ "name": "pcf-window-ends-early",
+ "feature": "11-dynamic-policy-update",
+ "component": "PCF (Open5GS)",
+ "how": "the transfer policy window of the PCF ends 90 minutes earlier, so the window that the Provider moves the BDT Policy Template to is outside it and the PCF refuses the Background Data Transfer policy of the update (the PCF configuration of the run is changed)",
+ "steps": [
+  "bdt-update"
+ ],
+ "expected checks": [
+  "u.status",
+  "u.pcf"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "bdt-update",
+   "key": "u.status",
+   "label": "an update of the window that the PCF accepts is answered 200 (OK) with the updated representation: the window of the update, state PENDING",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/1564a9fa-04b7-41f2-8a01-ef8a59fcf8a4/policy-templates/15b0b78c-04b7-41f2-8a01-ef8a59fcf8a4 -> 500 {\n\t\"title\":\t\"Unable to update the Policy Template.\",\n\t\"status\":\t500,\n\t\"detail\":\t\"the Background Data Transfer policy of the template could not be crea"
+  },
+  {
+   "step": "bdt-update",
+   "key": "u.pcf",
+   "label": "the PCF holds a Background Data Transfer policy for the window of the update (2026-12-31T04:41:00Z to 2026-12-31T05:41:00Z): the windows of the specification give the occurrences from which the Media AF creates the policies",
+   "detail": "{'startTime': '2026-12-31T03:11:00Z', 'stopTime': '2026-12-31T04:11:00Z'}"
+  },
+  {
+   "step": "bdt-update",
+   "key": "u.sai",
+   "label": "the Service Access Information offers the window of the updated specification (the window held in the Policy Template is the one of its bdtSpecification)",
+   "detail": "{'bdtWindows': [{'maximumDownlinkBitRate': '5000000 bps', 'maximumUplinkBitRate': '1000000 bps', 'timeWindow': {'startTime': '2026-12-31T03:11:00Z', 'stopTime': '2026-12-31T04:11:00Z'}}], 'externalReference': 'bdt-update', 'policyTemplateId': '15b0b78c-04b7-41f2-8a01-ef8a59fcf8a4'}"
+  },
+  {
+   "step": "bdt-update",
+   "key": "u.other",
+   "label": "a second BDT Policy Template (a window two hours on) is created (201) and the PCF holds one more policy",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1564a9fa-04b7-41f2-8a01-ef8a59fcf8a4/policy-templates -> 500 none"
+  },
+  {
+   "step": "bdt-update",
+   "key": "u.cite",
+   "label": "a Policy Template that carries the identifier of a BDT policy that exists in the PCF takes its window: the Service Access Information offers the window of that policy (2026-12-31T05:11:00Z to 2026-12-31T06:11:00Z)",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/1564a9fa-04b7-41f2-8a01-ef8a59fcf8a4/policy-templates/15b0b78c-04b7-41f2-8a01-ef8a59fcf8a4 -> 204  validated 409 window {} binding {}"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "baseline": "pending",
+  "instance-put": "pending",
+  "instance-patch": "pending",
+  "second-instance": "pending",
+  "instance-refused": "pending",
+  "pcf-refuses": "pending",
+  "template-update": "pending",
+  "template-validation": "pending",
+  "template-states": "pending",
+  "bdt-update": "fail",
+  "session-context": "pending",
+  "n5-pdu-set": "pending",
+  "n5-expedited": "pending",
+  "n5-l4s-qos": "pending",
+  "destroyed": "pending",
+  "pcf-down": "pending",
+  "n2": "pending"
+ },
+ "run": "2026-12-31 02:11:20 CET"
+}

@@ -1,0 +1,30 @@
+{
+ "name": "template-as-identical-put-is-200",
+ "feature": "15-content-preparation-templates",
+ "component": "Media AS",
+ "how": "the Media AS answers a replacement that is identical to the template that it holds as a change (200, and the web proxy is reloaded) instead of 204 (copy of the Media AS, the no-op answer removed)",
+ "steps": [
+  "references"
+ ],
+ "expected checks": [
+  "r.noop"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "references",
+   "key": "r.noop",
+   "label": "the replacement is identical to the current resource representation: the Media AS answers 204 (No Content) with an empty response body to indicate a no-op",
+   "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/c46a2d7a-04b8-41f2-924b-11d46eff3a3c -> 200 "
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "hosting": "pass",
+  "serve": "pass",
+  "update": "pass",
+  "references": "fail",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:23:27 CET"
+}

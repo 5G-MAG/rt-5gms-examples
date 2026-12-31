@@ -1,0 +1,55 @@
+{
+ "name": "template-as-processing-off",
+ "feature": "15-content-preparation-templates",
+ "component": "Media AS",
+ "how": "the Media AS no longer reads the processing that a Content Preparation Template describes (the lookup of the template of a distribution in the copy of the Media AS always finds none), so every manifest is served as ingested",
+ "steps": [
+  "serve"
+ ],
+ "expected checks": [
+  "s.processed",
+  "s.license"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "serve",
+   "key": "s.processed",
+   "label": "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)",
+   "detail": "GET /m4d/provisioning-session-ba93d580-04b8-41f2-b02f-3562441aae76/manifest.mpd -> 200 <?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\n\txmlns:xlink=\"http://ww"
+  },
+  {
+   "step": "serve",
+   "key": "s.processed.pull",
+   "label": "the media that the Media AS processes is the ingested media: the Origin sees one request for the manifest and the processed text never goes to it",
+   "detail": "[]"
+  },
+  {
+   "step": "serve",
+   "key": "s.processed.only",
+   "label": "the processing changes what the template describes and nothing else: two lines differ and every other line of the manifest is the one of the Origin",
+   "detail": "removed [], added []"
+  },
+  {
+   "step": "serve",
+   "key": "s.license",
+   "label": "the URL of the license server that the template carries is written into the manifest where it has the placeholder, in a way that keeps it well-formed XML (the processed manifest parses and the attribute holds the URL)",
+   "detail": "None"
+  },
+  {
+   "step": "serve",
+   "key": "s.processed.cached",
+   "label": "the processed manifest is served again from the cache with the same bytes: the Origin is asked once",
+   "detail": "GET /m4d/provisioning-session-ba93d580-04b8-41f2-b02f-3562441aae76/manifest.mpd -> 200"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "hosting": "pass",
+  "serve": "fail",
+  "update": "pending",
+  "references": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:23:09 CET"
+}

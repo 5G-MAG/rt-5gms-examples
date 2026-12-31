@@ -1,0 +1,100 @@
+{
+ "name": "quota-af-without-core-integration",
+ "feature": "07-bdt-volume-quota",
+ "component": "Media AF",
+ "how": "the Media AF does not talk to the 5G core (open5gsIntegration set to false, in a copy of maf.yaml), so the numbers of the window never reach the PCF",
+ "steps": [
+  "templates"
+ ],
+ "expected checks": [
+  "q.bdt-large.count",
+  "q.pcf.ues.bdt-large"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "templates",
+   "key": "q.bdt-large.count",
+   "label": "the PCF holds one new Background Data Transfer policy for the window of the first template",
+   "detail": "expected 1, got 0"
+  },
+  {
+   "step": "templates",
+   "key": "q.bdt-small.count",
+   "label": "the PCF holds one new Background Data Transfer policy for the window of the second template",
+   "detail": "expected 1, got 0"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.ues.bdt-large",
+   "label": "the PCF holds numOfUes 3 for the window of the first template (the numberOfUes of the template)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.vol.bdt-large",
+   "label": "the PCF holds volPerUe with totalVolume 2000000 for the window of the first template (the estimatedDataVolumePerUe of the template)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.window.bdt-large",
+   "label": "the policy of the first template is for its own window (2026-12-31T03:07:00Z to 2026-12-31T04:07:00Z)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.ues.bdt-small",
+   "label": "the PCF holds numOfUes 2 for the window of the second template (the numberOfUes of the template)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.vol.bdt-small",
+   "label": "the PCF holds volPerUe with totalVolume 500000 for the window of the second template (the estimatedDataVolumePerUe of the template)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.window.bdt-small",
+   "label": "the policy of the second template is for its own window (2026-12-31T04:07:00Z to 2026-12-31T05:07:00Z)",
+   "detail": "{}"
+  },
+  {
+   "step": "templates",
+   "key": "q.pcf.product",
+   "label": "the maximum aggregate volume of a window (numOfUes times volPerUe) at the PCF is 6000000 for the first window and 1000000 for the second: the two quotas differ and follow the templates",
+   "detail": "{'bdt-large': 0, 'bdt-small': 0}"
+  },
+  {
+   "step": "templates",
+   "key": "q.bdt-large.ready",
+   "label": "the operator moves the Policy Template of the first template to READY (204)",
+   "detail": "expected 204, got 409"
+  },
+  {
+   "step": "templates",
+   "key": "q.bdt-small.ready",
+   "label": "the operator moves the Policy Template of the second template to READY (204)",
+   "detail": "expected 204, got 409"
+  },
+  {
+   "step": "templates",
+   "key": "q.sai.bdt-large",
+   "label": "the Service Access Information offers the window of the first template (2026-12-31T03:07:00Z to 2026-12-31T04:07:00Z)",
+   "detail": "[]"
+  },
+  {
+   "step": "templates",
+   "key": "q.sai.bdt-small",
+   "label": "the Service Access Information offers the window of the second template (2026-12-31T04:07:00Z to 2026-12-31T05:07:00Z)",
+   "detail": "[]"
+  }
+ ],
+ "step results": {
+  "core": "pass",
+  "templates": "fail",
+  "admission": "pending"
+ },
+ "run": "2026-12-31 02:07:11 CET"
+}

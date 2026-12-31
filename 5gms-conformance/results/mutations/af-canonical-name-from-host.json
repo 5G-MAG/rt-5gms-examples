@@ -1,5 +1,6 @@
 {
  "name": "af-canonical-name-from-host",
+ "feature": "01-delivery-chain",
  "component": "Media AF",
  "how": "the Media AF takes the canonical domain name from the host of the Media AS instead of the rule of the clause (its own configuration switch canonicalDomainNameFromAsHost set to true, in a copy of maf.yaml)",
  "steps": [
@@ -21,7 +22,7 @@
    "step": "content-hosting",
    "key": "s3.baseurl.main",
    "label": "the Media AF assigns the service location base URL of the distribution dist.main on its canonical domain name",
-   "detail": "http://127.0.0.52/m4d/provisioning-session-6f648f26-0249-41f2-8e6b-a9dde15ebc1a/"
+   "detail": "http://127.0.0.52/m4d/provisioning-session-d2a95e40-04b5-41f2-abc1-e98e1cc2fb8c/"
   },
   {
    "step": "content-hosting",
@@ -33,7 +34,7 @@
    "step": "content-hosting",
    "key": "s3.baseurl.secure",
    "label": "the Media AF assigns the service location base URL of the distribution dist.secure on its canonical domain name",
-   "detail": "https://127.0.0.52/m4d/provisioning-session-6f648f26-0249-41f2-8e6b-a9dde15ebc1a/"
+   "detail": "https://127.0.0.52/m4d/provisioning-session-d2a95e40-04b5-41f2-abc1-e98e1cc2fb8c/"
   }
  ],
  "step results": {
@@ -49,5 +50,5 @@
   "destroy-hosting": "pending",
   "destroy-session": "pending"
  },
- "run": "2026-12-28 00:01:37 CET"
+ "run": "2026-12-31 02:02:19 CET"
 }

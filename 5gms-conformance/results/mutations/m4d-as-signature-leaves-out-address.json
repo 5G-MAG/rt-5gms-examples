@@ -16,18 +16,22 @@
    "step": "signing",
    "key": "u.ip.valid",
    "label": "with useIPAddress true a token calculated with the public IP address of the client (ipAddressName in the string) is accepted from that address (200)",
-   "detail": "GET /m4d/provisioning-session-353f7c98-03a2-41f2-965a-0d2cd6824185/init-stream1.m4s?exp=1798561165&tok=wAKcMEizHg69FN7zUQjOpsB7q2m2t-TjrwhAq_BQQBUtvDi49UOSjgqeBpRKSVm5hXLnRbpAAOPN1EzgobR4vg== -> 403"
+   "detail": "GET /m4d/provisioning-session-2df23ace-04b6-41f2-a018-cb127057d775/init-stream1.m4s?exp=1798679690&tok=7uSXWXAiA1j-28n_GC1hotaLretEnJJVelnmsPJi5ZYKTRNoKpz6MOl3RYcGrQSEMgN0uDwduNK9S4gxwF-pWg== -> 403"
   },
   {
    "step": "signing",
    "key": "u.ip.missing",
    "label": "a token calculated without the address is refused with 403 when useIPAddress is true",
-   "detail": "GET /m4d/provisioning-session-353f7c98-03a2-41f2-965a-0d2cd6824185/init-stream1.m4s?exp=1798561165&tok=LY8K_O7cfeh6z7agLhh1TKeCt0NrQ_ZZhyRC3F2qMWaiK8Pz9MQcK_iga1u67vZzQhOC33m4kOxJGuVxROwGsA== -> 200"
+   "detail": "GET /m4d/provisioning-session-2df23ace-04b6-41f2-a018-cb127057d775/init-stream1.m4s?exp=1798679690&tok=rDCDYtYnO1botbzO3uxUe2VLf8gmErporCf5crrQImESnV6o5gbAyw336EBa7SIPY8k9fYdq-guyfTqEJL3AIQ== -> 200"
   }
  ],
  "step results": {
   "provision": "pass",
   "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
   "rewrite": "pending",
   "signing": "fail",
   "siblings": "pending",
@@ -35,5 +39,5 @@
   "transport": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:09:26 CET"
+ "run": "2026-12-31 02:04:51 CET"
 }

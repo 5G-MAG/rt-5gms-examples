@@ -1,0 +1,46 @@
+{
+ "name": "f12-provider-upload-text",
+ "feature": "12-content-hosting-variants",
+ "component": "Provider",
+ "how": "the signed certificate is uploaded as text/plain, not application/x-pem-file (in the copy of the Provider), so the Media AF refuses the upload with 415",
+ "steps": [
+  "reserve"
+ ],
+ "expected checks": [
+  "r.upload.ok"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "reserve",
+   "key": "r.upload.ok",
+   "label": "the party that reserved the resource uploads the certificate with PUT: 204 (No Content) with an empty response body",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/26b8243e-04b7-41f2-9bb2-bd9fbadd47d7/certificates/26d6972a-04b7-41f2-9bb2-bd9fbadd47d7 -> 415"
+  },
+  {
+   "step": "reserve",
+   "key": "r.retrieve",
+   "label": "the Provider retrieves the Server Certificate with GET on its identifier: 200 (OK) with the uploaded X.509 certificate (application/x-pem-file) and without a private key",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/26b8243e-04b7-41f2-9bb2-bd9fbadd47d7/certificates/26d6972a-04b7-41f2-9bb2-bd9fbadd47d7 -> 204"
+  },
+  {
+   "step": "reserve",
+   "key": "r.update",
+   "label": "an attempt to update a Server Certificate with PUT results in 405 (Method Not Allowed) with an error message body",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/26b8243e-04b7-41f2-9bb2-bd9fbadd47d7/certificates/26d6972a-04b7-41f2-9bb2-bd9fbadd47d7 -> 204, , "
+  }
+ ],
+ "step results": {
+  "sync": "pending",
+  "reserve": "fail",
+  "owner": "pending",
+  "alias": "pending",
+  "refusals": "pending",
+  "variants": "pending",
+  "geo": "pending",
+  "sai-m5": "pending",
+  "sai-m3d": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:11:48 CET"
+}

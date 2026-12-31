@@ -51,6 +51,10 @@
  "step results": {
   "provision": "pass",
   "caching": "fail",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
   "rewrite": "pending",
   "signing": "pending",
   "siblings": "pending",
@@ -58,5 +62,5 @@
   "transport": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:04:15 CET"
+ "run": "2026-12-31 02:03:56 CET"
 }

@@ -16,19 +16,19 @@
    "step": "operator",
    "key": "o.pending",
    "label": "the Policy Template is still PENDING before the operator has validated it (the Provider reads it back at M1)",
-   "detail": "PolicyTemplate:\n  Policy Template Id: ee8fbb0a-02f7-41f2-adf5-47fc135c9da6\n  State: READY\n  State Reason:\n    Title: Policy Template ready for use\n    Detail:\n      Policy Template ready for use\n    I"
+   "detail": "PolicyTemplate:\n  Policy Template Id: d9816956-04b5-41f2-913f-551e7b424121\n  State: READY\n  State Reason:\n    Title: Policy Template ready for use\n    Detail:\n      Policy Template ready for use\n    I"
   },
   {
    "step": "operator",
    "key": "o.sai-pending",
    "label": "the Service Access Information shows no binding that a client could use for the Policy Template that is not READY, or marks it as not READY",
-   "detail": "{\n\t\"dynamicPolicyInvocationConfiguration\":\t{\n\t\t\"policyTemplateBindings\":\t[{\n\t\t\t\t\"bdtWindows\":\t[{\n\t\t\t\t\t\t\"maximumDownlinkBitRate\":\t\"5000000 bps\",\n\t\t\t\t\t\t\"maximumUplinkBitRate\":\t\"1000000 bps\",\n\t\t\t\t\t\t\"timeWindow\":\t{\n\t\t\t\t\t\t\t\"startTime\":\t\"2026-12-28T21:50:00Z\",\n\t\t\t\t\t\t\t\"stopTime\":\t\"2026-12-28T22:50:00Z\"\n\t\t\t"
+   "detail": "{\n\t\"dynamicPolicyInvocationConfiguration\":\t{\n\t\t\"policyTemplateBindings\":\t[{\n\t\t\t\t\"bdtWindows\":\t[{\n\t\t\t\t\t\t\"maximumDownlinkBitRate\":\t\"5000000 bps\",\n\t\t\t\t\t\t\"maximumUplinkBitRate\":\t\"1000000 bps\",\n\t\t\t\t\t\t\"timeWindow\":\t{\n\t\t\t\t\t\t\t\"startTime\":\t\"2026-12-31T03:02:00Z\",\n\t\t\t\t\t\t\t\"stopTime\":\t\"2026-12-31T04:02:00Z\"\n\t\t\t"
   },
   {
    "step": "operator",
    "key": "o.refused",
    "label": "the Media AF refuses to instantiate a Policy Template that is not READY: 403 (Forbidden) with an error message body, and no Dynamic Policy Instance is created",
-   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/ee3460c0-02f7-41f2-adf5-47fc135c9da6/dynamic-policies -> 201, application/json, {\n\t\"dynamicPolicyId\":\t\"ef022d48-02f7-41f2-adf5-47fc135c9da6\",\n\t\"provisioningSessionId\":\t\"ee3460c0-02f7-41f2-adf5-47fc135c9da6\",\n\t\"sessionId\":\t\"media-delivery-sessi"
+   "detail": "POST /3gpp-maf-session-handling/v1/provisioning-sessions/d9543b02-04b5-41f2-913f-551e7b424121/dynamic-policies -> 201, application/json, {\n\t\"dynamicPolicyId\":\t\"d9bed0ca-04b5-41f2-913f-551e7b424121\",\n\t\"provisioningSessionId\":\t\"d9543b02-04b5-41f2-913f-551e7b424121\",\n\t\"sessionId\":\t\"media-delivery-sessi"
   },
   {
    "step": "operator",
@@ -52,5 +52,5 @@
   "pcf-down": "pending",
   "n2": "pending"
  },
- "run": "2026-12-28 20:50:29 CET"
+ "run": "2026-12-31 02:02:29 CET"
 }

@@ -1,0 +1,40 @@
+{
+ "name": "cmcd-as-window-ignored",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS takes a sample whatever the reporting start offset and duration of the configuration say (the window test in the copy of the Media AS removed)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "r.window"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "r.samples",
+   "label": "a configuration is reported with the requests that it asks for, each once: all requests of a session for a configuration without window, filter and single report; those that the offset, the duration, the single report and the URL filter select for the others",
+   "detail": "object-window 06b7: 4 samples, 1 requests; object-window 5d13: 2 samples, 1 requests"
+  },
+  {
+   "step": "report",
+   "key": "r.sample-time",
+   "label": "the sampleTimestamp of a sample is the date-time at which the request was sampled: between the request of the client and the end of its answer",
+   "detail": "object-window A3 2026-12-31T01:46:39.889Z; object-window B2 2026-12-31T01:46:40.184Z"
+  },
+  {
+   "step": "report",
+   "key": "r.window",
+   "label": "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)",
+   "detail": "[0.0, 1.5, 4.0, 8.5]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:47:10 CET"
+}

@@ -1,0 +1,108 @@
+{
+ "name": "template-provider-wrong-media-type",
+ "feature": "15-content-preparation-templates",
+ "component": "Media Application Provider",
+ "how": "the Provider registers the template with the media type text/plain instead of the one it is given (copy of the Provider, one word changed)",
+ "steps": [
+  "provision"
+ ],
+ "expected checks": [
+  "p.create.request"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "provision",
+   "key": "p.create.exit",
+   "label": "the Provider registers a Content Preparation Template and the command line reports its identifier",
+   "detail": "expected (0, True), got (2, False)"
+  },
+  {
+   "step": "provision",
+   "key": "p.create.request",
+   "label": "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/1c865cf4-04b9-41f2-a5d8-2f597515d46c/content-preparation-templates -> 415 text/plain"
+  },
+  {
+   "step": "provision",
+   "key": "p.create.status",
+   "label": "upon successful creation the Media AF responds with 201 (Created)",
+   "detail": "expected 201, got 415"
+  },
+  {
+   "step": "provision",
+   "key": "p.create.location",
+   "label": "the URL of the newly created resource, including its resource identifier, is provided as the value of the Location header",
+   "detail": "None"
+  },
+  {
+   "step": "provision",
+   "key": "p.create.body",
+   "label": "the response message body is a representation of the current state of the Content Preparation Template resource: the template that the Provider sent",
+   "detail": "body b'{\\n\\t\"type\":\\t\"/3gpp-maf-provisioning/v1\",\\n\\t\"title\":\\t\"Unsupported Media Type.\",\\n\\t\"status\":\\t415,\\n\\t\"detail\":\\t\"Unsupported Med'"
+  },
+  {
+   "step": "provision",
+   "key": "p.show.status",
+   "label": "the retrieval of the template is answered with 200 (OK)",
+   "detail": "expected (0, 200), got (2, 405)"
+  },
+  {
+   "step": "provision",
+   "key": "p.show.type",
+   "label": "the Content-Type response header has the value that was supplied when the Content Preparation Template resource was created",
+   "detail": "expected 'application/vnd.5gmag.content-processing+json', got 'application/problem+json'"
+  },
+  {
+   "step": "provision",
+   "key": "p.show.body",
+   "label": "the retrieval provides a representation of the requested resource: the template that was registered",
+   "detail": "expected b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT6.0S\\\\\"\"}, {\"find\": \"<ProgramInformation>\", \"replace\": \"<ProgramInformation moreInformationURL=\\\\\"$LicenseUrl$\\\\\">\"}], \"licenseUrl\": \"https://license.example.org/acquire?id=7&scheme=dash\"}', got b'{\\n\\"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.create",
+   "label": "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body",
+   "detail": "[]"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.body",
+   "label": "a representation of the resource is provided as the request body: the Media AF gives the Media AS the bytes and the MIME content type that the Provider registered, unchanged",
+   "detail": "body None, type None"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.enumerate",
+   "label": "the Media AF determines the configuration state of the Content Preparation Templates collection of the Media AS with GET on the collection, answered 200 (OK) with a JSON array",
+   "detail": "[]"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.list",
+   "label": "the Media AS returns a JSON array of the resource identifiers of its Content Preparation Templates, and it holds the template that was created",
+   "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates -> 200 []"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.retrieve",
+   "label": "the retrieval of an individual template is not permitted at M3: the Media AS does not return the template",
+   "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates/ -> 307 "
+  },
+  {
+   "step": "provision",
+   "key": "p.openapi",
+   "label": "Content Preparation Template: every request and response body conforms to the pinned OpenAPI files (4 exchanges)",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/1c865cf4-04b9-41f2-a5d8-2f597515d46c/content-preparation-templates/ -> 405: no operation of the pinned OpenAPI files matches GET /3gpp-maf-provisioning/v1/provisioning-sessions/1c865cf4-04b9-41f2-a5d8-2f597515d46c/content-preparation-templates/; GE"
+  }
+ ],
+ "step results": {
+  "provision": "fail",
+  "hosting": "pending",
+  "serve": "pending",
+  "update": "pending",
+  "references": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:26:30 CET"
+}

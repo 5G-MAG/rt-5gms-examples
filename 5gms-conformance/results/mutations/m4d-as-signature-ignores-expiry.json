@@ -21,12 +21,16 @@
    "step": "signing",
    "key": "u.terminate",
    "label": "a refused request terminates further processing of the M4d request: the Origin was not asked for the media resource by any of the refused requests",
-   "detail": "[('GET', '/chan/init-stream1.m4s?exp=1798560474&tok=Sx3R8MNS8js0DlEwPez2vP-X-z7Ps4QBdFmgGyn4Zb6YQb6uwlGCej3tyRKvek6GMu8-ZJnkOhbqET4sWsfXyQ==', 200)]"
+   "detail": "[('GET', '/chan/init-stream1.m4s?exp=1798679051&tok=ROUWJNzH-0-DwCm33u3Ruklvz2tG52gsRLGn-7Uhpzk6e9U3STiEcXR7ACWxDUYOAERBpxPT2oixkYRNmIKGPg==', 200)]"
   }
  ],
  "step results": {
   "provision": "pass",
   "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
   "rewrite": "pending",
   "signing": "fail",
   "siblings": "pending",
@@ -34,5 +38,5 @@
   "transport": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:08:29 CET"
+ "run": "2026-12-31 02:04:42 CET"
 }

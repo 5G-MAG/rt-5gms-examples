@@ -15,13 +15,13 @@
    "step": "tls",
    "key": "t.m1.tls13",
    "label": "a TLS 1.3 handshake (openssl s_client -tls1_3) at M1 completes (a cipher is negotiated) and the certificate of the Media AF verifies for its address",
-   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A7AADBC2710000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
+   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A785E3CB7A0000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
   },
   {
    "step": "tls",
    "key": "t.m1.alpn",
    "label": "the Media AF at M1 selects HTTP/2 when the client offers it with ALPN (h2, http/1.1)",
-   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A7AADBC2710000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
+   "detail": "Protocol: TLSv1.3 This TLS version forbids renegotiation. Compression: NONE Expansion: NONE No ALPN negotiated Early data was not sent Verify return code: 0 (ok) --- Connecting to 127.0.0.23 40A785E3CB7A0000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698: "
   },
   {
    "step": "tls",
@@ -44,5 +44,5 @@
   "expiry": "pending",
   "destroy": "pending"
  },
- "run": "2026-12-29 17:12:29 CET"
+ "run": "2026-12-31 02:06:37 CET"
 }

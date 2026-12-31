@@ -1,0 +1,28 @@
+{
+ "name": "cmcd-as-forwards-query-to-origin",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS passes the CMCD query argument of a request on to the Origin (the removal of the argument in the web proxy of the copy of the Media AS removed)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "t.origin-clean"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "t.origin-clean",
+   "label": "CMCD information conveyed to the Media AS at M4d is not included in the requests to the Application Provider at M2d: none of the requests that the Origin saw has the query argument or a request header of CMCD",
+   "detail": "[('/chan/manifest.mpd?CMCD=bl%3D3201%2Cbr%3D301%2Cbs%2Ccid%3D%22content-A%22%2Cd%3D2001%2Cdl%3D1501%2Cmtp%3D5001%2Cnor%3D%22chunk-stream0-00002.m4s%22%2Cnrr%3D%220-1024%22%2Cot%3Dv%2Cpr%3D1.5%2Crtp%3D4501%2Csf%3Dd%2Csid%3D%222e01f3fb-2ed8-4f54-bf8d-ed1c33e1e725%22%2Cst%3Dv%2Csu%2Ctb%3D601%2Cv%3D1', "
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:46:25 CET"
+}

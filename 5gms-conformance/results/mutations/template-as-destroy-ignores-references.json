@@ -1,0 +1,48 @@
+{
+ "name": "template-as-destroy-ignores-references",
+ "feature": "15-content-preparation-templates",
+ "component": "Media AS",
+ "how": "the destruction of a Content Preparation Template at the Media AS no longer asks whether a Content Hosting Configuration refers to it, so it destroys a template that is in use (copy of the Media AS, one condition made false)",
+ "steps": [
+  "references"
+ ],
+ "expected checks": [
+  "r.m3.conflict"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "references",
+   "key": "r.m3.conflict",
+   "label": "the Media AS answers 409 (Conflict) with a ProblemDetails body to the destruction of a template that a Content Hosting Configuration refers to",
+   "detail": "DELETE /3gpp-mas-configuration/v1/content-preparation-templates/bf544e88-04b8-41f2-b598-df191ee566a0 -> 204 "
+  },
+  {
+   "step": "references",
+   "key": "r.kept",
+   "label": "the refused destruction leaves the template where it was: the Media AS still lists it and still serves the processed manifest",
+   "detail": "GET /m4d/provisioning-session-bf37cf2e-04b8-41f2-b598-df191ee566a0/manifest.mpd -> 200"
+  },
+  {
+   "step": "references",
+   "key": "r.exists",
+   "label": "a Content Preparation Template resource already exists at the request URL: the Media AS answers 409 (Conflict) with a ProblemDetails body",
+   "detail": "POST /3gpp-mas-configuration/v1/content-preparation-templates/bf544e88-04b8-41f2-b598-df191ee566a0 -> 410 {\"title\":\"Content Preparation Template Gone\",\"detail\":\"Content Preparation Template Gone\",\"type\":\"/3gpp-mas-configuratio"
+  },
+  {
+   "step": "references",
+   "key": "r.noop",
+   "label": "the replacement is identical to the current resource representation: the Media AS answers 204 (No Content) with an empty response body to indicate a no-op",
+   "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/bf544e88-04b8-41f2-b598-df191ee566a0 -> 410 {\"title\":\"Content Preparation Template Gone\",\"detail\":\"Content Preparation Templ"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "hosting": "pass",
+  "serve": "pass",
+  "update": "pass",
+  "references": "fail",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:23:18 CET"
+}

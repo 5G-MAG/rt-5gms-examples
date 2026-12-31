@@ -1,5 +1,6 @@
 {
  "name": "as-purge-keeps-entries",
+ "feature": "01-delivery-chain",
  "component": "Media AS",
  "how": "the purge counts the matching cache entries and answers as before, but does not delete the cache files (copy of the Media AS, one statement replaced by pass)",
  "steps": [
@@ -14,25 +15,19 @@
    "step": "purge",
    "key": "p.refetch",
    "label": "a request at M4 for a purged media resource triggers the fetching of the current version from the Origin at M2: the new bytes, and one request at the Origin",
-   "detail": "GET /m4d/provisioning-session-086d56f4-0249-41f2-b458-f38538855c74/manifest.mpd -> 200, 1920 bytes (new 1977, old 1920), origin []"
+   "detail": "GET /m4d/provisioning-session-b98974f4-04b5-41f2-ae76-05f2f6f1ca5b/manifest.mpd -> 200, 1920 bytes (new 1977, old 1920), origin []"
   },
   {
    "step": "purge",
    "key": "p.recached",
    "label": "the current version is cached again: the next request is answered with the same bytes without a request at the Origin",
-   "detail": "origin requests 7"
+   "detail": "origin requests 9"
   },
   {
    "step": "purge",
    "key": "p.others-kept",
    "label": "media resources that the regular expression does not match are not purged: an object fetched before is still served from the cache",
-   "detail": "origin requests 7"
-  },
-  {
-   "step": "purge",
-   "key": "p.none",
-   "label": "no cache entries were purged because none matched the regular expression: 204 (No Content) with an empty body",
-   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/086d56f4-0249-41f2-b458-f38538855c74/content-hosting-configuration/purge -> 500 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"The cache purge is not comple"
+   "detail": "origin requests 9"
   }
  ],
  "step results": {
@@ -48,5 +43,5 @@
   "destroy-hosting": "pending",
   "destroy-session": "pending"
  },
- "run": "2026-12-27 23:59:29 CET"
+ "run": "2026-12-31 02:01:45 CET"
 }

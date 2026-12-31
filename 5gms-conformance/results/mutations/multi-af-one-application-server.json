@@ -17,19 +17,19 @@
    "step": "hosting",
    "key": "h.as.create",
    "label": "the Media AF creates the Content Hosting Configuration at each of the two Media ASs with POST at a resource identifier that it nominated; each answers 201 (Created) with an empty body",
-   "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/0c86b230-02f8-41f2-aaae-b9f130250ba4', 201)], 'as2': []}"
+   "detail": "{'as1': [('/3gpp-mas-configuration/v1/content-hosting-configurations/f3b9b490-04b5-41f2-b1f3-09631da29f4c', 201)], 'as2': []}"
   },
   {
    "step": "hosting",
    "key": "h.confirmed",
    "label": "the creation is confirmed to the Provider after both Media ASs have taken the configuration: at the moment of the 201 at M1 both recorders had already seen the answer 201 of their Media AS",
-   "detail": "0.4 s"
+   "detail": "0.5 s"
   },
   {
    "step": "hosting",
    "key": "h.as.same",
    "label": "the two Media ASs receive the same Content Hosting Configuration (the ingest configuration, the distribution configurations and the external service identifier)",
-   "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-0c86b230-02f8-41f2-aaae-b9f13\", 'as2': '{}'}"
+   "detail": "{'as1': \"{'distributionConfigurations': [{'baseURL': 'http://dist-main.org-example-multi-as.ms.as.3gppservices.org/m4d/provisioning-session-f3b9b490-04b5-41f2-b1f3-09631\", 'as2': '{}'}"
   },
   {
    "step": "hosting",
@@ -45,5 +45,5 @@
   "destroy": "pending",
   "one-down": "pending"
  },
- "run": "2026-12-28 20:51:24 CET"
+ "run": "2026-12-31 02:03:18 CET"
 }

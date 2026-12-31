@@ -1,0 +1,42 @@
+{
+ "name": "m4d-as-cache-outlives-max-age",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the cache keeps a resource for twice its maxAge, so a resource accessed at 0.6 times the maxAge is still served at 1.2 times the maxAge, as it would be if the period ran from the last access (copy of the Media AS, one factor added; nginx cannot restart the validity of an entry on a hit)",
+ "steps": [
+  "caching-ttl"
+ ],
+ "expected checks": [
+  "ct.stale"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching-ttl",
+   "key": "ct.stale",
+   "label": "at 1.2 times the maxAge after the ingest, which is 0.6 times the maxAge after the last access, the resource is stale and the Origin is asked again (the period was not extended by the access in between)",
+   "detail": "[('GET', '/chan/chunk-stream1-00002.m4s', 200)]; maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s)"
+  },
+  {
+   "step": "caching-ttl",
+   "key": "ct.signal.restart",
+   "label": "the new ingest starts a new period: the answer that the Origin was asked for signals a time-to-live near the maxAge again, higher than that of the answer before it",
+   "detail": "maxAge 8 s, probes 4.8 s and 9.6 s after the first answer, 1 attempt(s); third 0.0 ('max-age=0')"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "pending",
+  "caching-ttl": "fail",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:05:40 CET"
+}

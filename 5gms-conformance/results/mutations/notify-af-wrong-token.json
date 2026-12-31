@@ -1,0 +1,28 @@
+{
+ "name": "notify-af-wrong-token",
+ "feature": "08-notification-channel",
+ "component": "Media AF",
+ "how": "the Media AF presents another token than the one of its user (the password in the notificationChannel section of a copy of maf.yaml is changed), so the broker refuses it",
+ "steps": [
+  "channel"
+ ],
+ "expected checks": [
+  "n.af-connected"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "channel",
+   "key": "n.af-connected",
+   "label": "the Media AF supports the MQTT notification channel: it connects to the broker over TLS (the listener speaks TLS 1.3 only) with MQTT 5 as the client that holds the token (user maf)",
+   "detail": "broker log: [('5', 'handler')]; Media AF: ['12/31 02:08:19.842: [maf] ERROR: notification channel: the broker refused the connection: Not authorized (<build>/tmp-e4/mqtt-afd30c82c/srctree/src/mediaaf/mqtt-notify.c:210)', '12/31 02:08:19.842: [maf] WARNING: notification "
+  }
+ ],
+ "step results": {
+  "broker": "pass",
+  "channel": "fail",
+  "sai": "pending",
+  "publish": "pending"
+ },
+ "run": "2026-12-31 02:09:21 CET"
+}

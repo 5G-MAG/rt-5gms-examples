@@ -1,0 +1,82 @@
+{
+ "name": "cmcd-as-no-end-of-session-report",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS does not send the samples that it holds when a media delivery session has ended (the end of the session no longer triggers a report in the copy of the Media AS)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "r.final"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "r.sent",
+   "label": "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme",
+   "detail": "reported ['periodic', 'request-once'], expected ['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all']"
+  },
+  {
+   "step": "report",
+   "key": "r.session-split",
+   "label": "the sessions array of a report conveys one media delivery session each: each configuration is reported for the media delivery sessions that had samples for it and for no other",
+   "detail": "[('periodic', 'a29ce5e1'), ('periodic', 'c320deed'), ('request-once', 'a29ce5e1'), ('request-once', 'c320deed')]"
+  },
+  {
+   "step": "report",
+   "key": "r.samples",
+   "label": "a configuration is reported with the requests that it asks for, each once: all requests of a session for a configuration without window, filter and single report; those that the offset, the duration, the single report and the URL filter select for the others",
+   "detail": "object-all c320: 0 samples, 4 requests; object-all a29c: 0 samples, 2 requests; object-window c320: 0 samples, 1 requests; object-window a29c: 0 samples, 1 requests; status-all c320: 0 samples, 4 requests; status-all a29c: 0 samples, 2 requests"
+  },
+  {
+   "step": "report",
+   "key": "r.class.object",
+   "label": "the CMCD object information is reported as cmcdObjectInfo",
+   "detail": "samples: 0"
+  },
+  {
+   "step": "report",
+   "key": "r.class.status",
+   "label": "the CMCD status information is reported as cmcdStatusInfo",
+   "detail": "samples: 0"
+  },
+  {
+   "step": "report",
+   "key": "k.metrics",
+   "label": "the keys that a configuration lists in its metrics property are the keys that are reported: the object information of the configuration that lists ot and br has these two keys and no other",
+   "detail": "[]"
+  },
+  {
+   "step": "report",
+   "key": "k.sid",
+   "label": "a request with CMCD information but without the key sid is not reported (the session of a report is identified by the sid): the object information of the configuration without a window holds the six requests of the two clients and nothing for the request C1, and none for the request N1 that had no CMCD information",
+   "detail": "object-all samples: 0"
+  },
+  {
+   "step": "report",
+   "key": "r.final",
+   "label": "at the end of the media delivery session the samples still held are reported: a configuration without a reporting interval is reported once the session has been idle (no request for the idle time of the Media AS), not before",
+   "detail": "[]"
+  },
+  {
+   "step": "report",
+   "key": "r.window",
+   "label": "the reportingStartOffset and the reportingDuration select the samples: with an offset of 3 s and a duration of 4 s only the request that came in that window of the media delivery session is reported (and not the ones before it and after it)",
+   "detail": "[]"
+  },
+  {
+   "step": "report",
+   "key": "r.filter",
+   "label": "the URL filters of a configuration restrict the requests that are reported: the configuration with the filter for segments is reported for the request of the segment and not for the requests of the manifest",
+   "detail": ""
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:44:09 CET"
+}

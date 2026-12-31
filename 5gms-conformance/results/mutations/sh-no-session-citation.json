@@ -1,0 +1,32 @@
+{
+ "name": "sh-no-session-citation",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "the requests at M5 do not carry the CMCD-Session header with the media delivery session identifier (copy of the Media Session Handler, SessionCitingCallFactory sends the request as it is)",
+ "steps": [
+  "session"
+ ],
+ "expected checks": [
+  "s.cite"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "session",
+   "key": "s.cite",
+   "label": "every request of the media delivery session at M5 cites the media delivery session identifier of the Media Session Handler (CMCD-Session with the key sid): 35 requests",
+   "detail": "['']"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "fail",
+  "consumption": "pending",
+  "metrics": "pending",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 02:56:27 CET"
+}

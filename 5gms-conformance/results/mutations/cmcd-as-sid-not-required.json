@@ -1,0 +1,40 @@
+{
+ "name": "cmcd-as-sid-not-required",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS reports a request that has CMCD information without the key sid under an anonymous session (the refusal of such a request in the copy of the Media AS removed)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "k.sid"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "r.envelope",
+   "label": "the report has the reportTimestamp (date-time of its compilation) and the sessions array, each session the identifiers of the client (clientId and sessionId: the CMCD sid), the Provisioning Session, the content identifier (the CMCD cid) and the samples",
+   "detail": "[('request-once', ['reportTimestamp', 'sessions']), ('request-once', ['reportTimestamp', 'sessions']), ('periodic', ['reportTimestamp', 'sessions'])]"
+  },
+  {
+   "step": "report",
+   "key": "r.content-id",
+   "label": "the content identifier of the session is the CMCD key cid of its requests (content-A and content-B), populated in contentId of the session object",
+   "detail": "['content-A', 'content-B', 'content-A', 'content-B']"
+  },
+  {
+   "step": "report",
+   "key": "k.sid",
+   "label": "a request with CMCD information but without the key sid is not reported (the session of a report is identified by the sid): the object information of the configuration without a window holds the six requests of the two clients and nothing for the request C1, and none for the request N1 that had no CMCD information",
+   "detail": "object-all samples: 7"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:44:54 CET"
+}

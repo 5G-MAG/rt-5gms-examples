@@ -1,0 +1,43 @@
+{
+ "name": "m4d-as-unmatched-url-gets-last-rule",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "a URL that no caching configuration of the distribution matches gets the directives of the last caching configuration instead of those of the Origin (copy of the Media AS, the directives of the location outside the pattern locations)",
+ "steps": [
+  "caching-nomatch"
+ ],
+ "expected checks": [
+  "cn.manifest",
+  "cn.segment"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching-nomatch",
+   "key": "cn.manifest",
+   "label": "a manifest that no caching configuration of the distribution matches gets the directives of the Origin (no-cache): it is not kept by the Media AS, the Origin is asked for it twice, and the time-to-live of the other rule (60 s) is not signalled for it",
+   "detail": "[('GET', '/chan/manifest.mpd', 200)]; Cache-Control 'max-age=60' and 'max-age=60'; Origin 'no-cache'"
+  },
+  {
+   "step": "caching-nomatch",
+   "key": "cn.segment",
+   "label": "a segment that no caching configuration matches gets the directives of the Origin (cacheable for a year): it is kept, the Origin is asked for it once, and the maxAge of the rule that matches other URLs (60 s) is not signalled for it",
+   "detail": "[('GET', '/chan/init-stream0.m4s', 200)]; Cache-Control 'max-age=60' and 'max-age=60'; Origin 'public, max-age=31536000, immutable'"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "pending",
+  "caching-nomatch": "fail",
+  "caching-ttl": "pending",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:05:48 CET"
+}

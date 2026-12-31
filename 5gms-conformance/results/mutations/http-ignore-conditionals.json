@@ -1,0 +1,71 @@
+{
+ "name": "http-ignore-conditionals",
+ "feature": "06-af-http-conventions",
+ "component": "Media AF",
+ "how": "the Media AF never sees a conditional request header (a preloaded library makes the lookup of a request header by name fail for If-None-Match, If-Modified-Since and If-Match), so every conditional request is treated as an unconditional one",
+ "steps": [
+  "conditional"
+ ],
+ "expected checks": [
+  "c.inm",
+  "c.ims",
+  "c.match-refused",
+  "c.post-refused",
+  "c.delete"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "conditional",
+   "key": "c.inm",
+   "label": "for every resource that the Provider provisioned (five at M1, the Service Access Information at M5 and at M3d), in HTTP/1.1 and HTTP/2, a GET with If-None-Match holding the current entity tag is answered 304 (Not Modified) without a body",
+   "detail": "m1 Provisioning Session h1: GET /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58 -> 200, 264 bytes; m1 Provisioning Session h2: GET /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58 -> 200, 264 bytes; m1 the collection of Provisi"
+  },
+  {
+   "step": "conditional",
+   "key": "c.ims",
+   "label": "a GET with If-Modified-Since holding the Last-Modified date is answered 304 (Not Modified) without a body",
+   "detail": "m1 Provisioning Session h1: GET /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58 -> 200, 264 bytes; m1 Provisioning Session h2: GET /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58 -> 200, 264 bytes; m1 the collection of Provisi"
+  },
+  {
+   "step": "conditional",
+   "key": "c.match-refused",
+   "label": "a PUT and a PATCH whose If-Match names another entity tag than the current one are refused with 412 (Precondition Failed) and change nothing, in HTTP/1.1 and HTTP/2",
+   "detail": "PUT h1: PUT /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 200; PATCH h1: PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 200; PUT h2: PUT /3"
+  },
+  {
+   "step": "conditional",
+   "key": "c.match-accepted",
+   "label": "a PUT and a PATCH whose If-Match names the current entity tag are executed (the resource changes and has a new entity tag), in HTTP/1.1 and HTTP/2",
+   "detail": "PATCH h1: PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 204; PATCH h2: PATCH /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 204"
+  },
+  {
+   "step": "conditional",
+   "key": "c.post-refused",
+   "label": "a POST whose If-Match names an entity tag that the target does not have is refused with 412 and creates nothing, in HTTP/1.1 and HTTP/2",
+   "detail": "h1: POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 201 {\n\t\"provisioningSessionId\":\t\"782e8aa2-04b6-41f2-8cf7-b5e8f26faf58\",\n\t\"provisioningSessionType\":\t\"MS_; h2: POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Pro"
+  },
+  {
+   "step": "conditional",
+   "key": "c.post-accepted",
+   "label": "a POST whose If-Match names the current entity tag of the target is executed: 201 (Created)",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Provisioning session failed.\",\n\t\"status\":\t400,\n\t\"deta"
+  },
+  {
+   "step": "conditional",
+   "key": "c.delete",
+   "label": "a DELETE whose If-Match names another entity tag is refused with 412 and the resource stays; with the current tag it is destroyed (204), in HTTP/1.1 and HTTP/2",
+   "detail": "h1: DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 204, then 404; h2: DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/76e9aa00-04b6-41f2-8cf7-b5e8f26faf58/consumption-reporting-configuration -> 204, then 404; "
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "m3d": "pending",
+  "m3d-refused": "pending",
+  "m3-version": "pending",
+  "versions": "pending",
+  "headers": "pending",
+  "conditional": "fail"
+ },
+ "run": "2026-12-31 02:06:55 CET"
+}

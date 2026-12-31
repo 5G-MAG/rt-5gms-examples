@@ -1,0 +1,32 @@
+{
+ "name": "sh-reports-to-the-m5-address",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "consumption reports go to the address of M5 that the application gave and not to the address in the serverAddresses of the Service Access Information (copy of the Media Session Handler, the base URL of the consumption reporting client replaced in ConsumptionReportingController)",
+ "steps": [
+  "consumption"
+ ],
+ "expected checks": [
+  "c.post.where"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "consumption",
+   "key": "c.post.where",
+   "label": "each consumption report is submitted with POST to the address that the Service Access Information lists, then provisioning-sessions/{Provisioning Session}/consumption-reporting/, and not to the address that the Media Session Handler was given for M5 (11 reports)",
+   "detail": "http://127.0.0.56:17781/3gpp-maf-session-handling/v1/provisioning-sessions/7d27a7e0-04bc-41f2-a93a-eb75f68b6a07/consumption-reporting/; ['http://127.0.0.55:17781/3gpp-maf-session-handling/v1/provisioning-sessions/7d27a7e0-04bc-41f2-a93a-eb75f68b6a07/consumption-reporting/']"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "pass",
+  "consumption": "fail",
+  "metrics": "pending",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 02:52:01 CET"
+}

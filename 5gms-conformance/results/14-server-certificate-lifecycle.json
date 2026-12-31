@@ -1,0 +1,715 @@
+{
+ "title": "Feature 14: Server Certificate lifecycle (Provider, Media AF, Media AS, TLS client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provision",
+   "title": "The Provider reserves a Server Certificate, uploads the signed certificate and creates a Content Hosting Configuration that refers to it; the Media AF gives the Media AS the certificate before the configuration over M3 and the Media AS presents the certificate at the service location",
+   "clauses": "5.2.4.1 to 5.2.4.5, 5.2.8.2 of TS 26.510; 4.5.2.1 to 4.5.2.3, 4.5.4.3, 9.2 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.5,
+   "rows": [
+    "c8cd76ac6abf",
+    "5c38b2aa436f",
+    "b3492f282a5e",
+    "7dd3cf0e34e9",
+    "6bec4e9e01f6",
+    "0d4678f7c010",
+    "57d0731615c0",
+    "046ce1cf043a",
+    "5e0a775368d6",
+    "db9e5e326349",
+    "c630c7f94bda",
+    "4d404e33d063"
+   ],
+   "checks": [
+    {
+     "key": "p.session",
+     "label": "the Provider creates a Provisioning Session",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "p.reserve",
+     "label": "the reservation of a Server Certificate is answered 201 (Created) with the URL of the resource in Location and a Certificate Signing Request in PEM",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates?csr=true -> 201",
+     "rows": []
+    },
+    {
+     "key": "p.upload",
+     "label": "the upload of the signed certificate is answered 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/41452a30-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "p.m1.retrieve",
+     "label": "the retrieval of the uploaded Server Certificate is answered 200 (OK) with the certificate that the Provider uploaded, as application/x-pem-file",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/41452a30-04b3-41f2-8113-39bd3990f739 -> 200",
+     "rows": []
+    },
+    {
+     "key": "p.m1.nokey",
+     "label": "no response of M1 about the Server Certificate includes a private key (the Certificate Signing Request is returned, the key that belongs to it never is)",
+     "ok": true,
+     "detail": "the responses of reserve, upload and retrieve",
+     "rows": []
+    },
+    {
+     "key": "p.create",
+     "label": "the Content Hosting Configuration that refers to the Server Certificate by certificateId is created (201), and the canonical domain name of the distribution is on the domain of the certificate",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/content-hosting-configuration -> 201 {\n\t\"distributionConfigurations\":\t[{\n\t\t\t\"baseURL\":\t\"https://secure.org-example-certlife.ms.as.3gppservices.org/m4d/provisioning-session-40fbf9be-04b3-41f2-8113-39bd3990f739/\",\n\t\t\t\"certificateId\":\t\"4145",
+     "rows": []
+    },
+    {
+     "key": "p.m3.list",
+     "label": "the Media AF asks the Media AS for the Server Certificates collection with GET, and the Media AS answers 200 (OK) with a JSON array that is empty because no Server Certificate exists yet",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 []",
+     "rows": [
+      "c8cd76ac6abf",
+      "5c38b2aa436f"
+     ]
+    },
+    {
+     "key": "p.m3.create",
+     "label": "the Media AF creates the Server Certificate at the Media AS with POST below the certificates collection, naming the resource in the request URL; the request body is the PEM bundle with the X.509 certificate that the Provider uploaded and its private key (application/x-pem-file); the answer is 201 (Created) with an empty body",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739 -> 201",
+     "rows": [
+      "b3492f282a5e",
+      "7dd3cf0e34e9",
+      "6bec4e9e01f6"
+     ]
+    },
+    {
+     "key": "p.m3.chc",
+     "label": "the Media AF creates the Content Hosting Configuration after the Server Certificate that it refers to, and the certificateId of the distribution is the identifier under which the Server Certificate was created at the Media AS (the creation is answered 201, which it could not be for a reference that is not valid)",
+     "ok": true,
+     "detail": "POST of the certificate at 3, of the configuration at [6], certificateId '40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739'",
+     "rows": [
+      "b3492f282a5e",
+      "6bec4e9e01f6",
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "p.api.base",
+     "label": "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)",
+     "ok": true,
+     "detail": "[('GET', '/certificates', 200), ('GET', '/content-hosting-configurations', 200), ('GET', '/content-publishing-configurations', 200), ('POST', '/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739', 201), ('GET', '/content-preparation-templates', 200), ('PUT', '/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739', 204), ('POST', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739', 201), ('POST', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739/active', 204)]",
+     "rows": [
+      "57d0731615c0",
+      "046ce1cf043a",
+      "5e0a775368d6",
+      "db9e5e326349"
+     ]
+    },
+    {
+     "key": "p.as.list",
+     "label": "the Media AS lists the Server Certificates it holds as one flat JSON array of resource identifiers (200), and the identifier is the one that the Media AF nominated",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739\"]",
+     "rows": [
+      "c630c7f94bda",
+      "c8cd76ac6abf"
+     ]
+    },
+    {
+     "key": "p.tls",
+     "label": "the Media AS presents the X.509 certificate of the Server Certificate resource that the distribution refers to at its service location (TLS, the chain verified for the canonical domain name)",
+     "ok": true,
+     "detail": "1.3, Cipher is TLS_AES_256_GCM_SHA384\nProtocol: TLSv1.3\nServer public key is 2048 bit\nThis TLS version forbids renegotiation.\nCompression: NONE\nExpansion: NONE\nNo ALPN negotiated\nEarly data was not sent\nVerify return code: 0 (ok)\n---\nConnecting to 127.0.0.50\ndepth=1 CN=Conformance test CA\nverify return:1\ndepth=0 C=GB, L=London, CN=*.org-example-certlife.ms.as.3gppservices.org\nverify return:1\nDONE\n",
+     "rows": [
+      "b3492f282a5e",
+      "6bec4e9e01f6"
+     ]
+    },
+    {
+     "key": "p.tls.m1",
+     "label": "the certificate that the Media AS presents is the one that the Server Certificate resource represents at M1 (the same certificate, not only the same name)",
+     "ok": true,
+     "detail": "163cff91c391f4748f524bc36ba6ce16d5328925 against 163cff91c391f4748f524bc36ba6ce16d5328925",
+     "rows": [
+      "4d404e33d063"
+     ]
+    },
+    {
+     "key": "p.serve",
+     "label": "the entry point is served over TLS with the certificate (200 and the bytes of the Origin)",
+     "ok": true,
+     "detail": "status 200, 1920 bytes",
+     "rows": []
+    },
+    {
+     "key": "p.v1",
+     "label": "the endpoints of the Media AF at M5 and M3d are served with the API version v1 in the URL (the Service Access Information is answered 200 at both), as the Media AS is at M3",
+     "ok": true,
+     "detail": "GET /3gpp-maf-session-handling/v1/service-access-information/org.example.certlife -> 200; GET /3gpp-maf-session-handling/v1/service-access-information/org.example.certlife -> 200",
+     "rows": [
+      "db9e5e326349"
+     ]
+    },
+    {
+     "key": "p.openapi",
+     "label": "Server Certificate and Content Hosting Configuration: every request and response body conforms to the pinned OpenAPI files (14 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "57d0731615c0"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "renew",
+   "title": "A Server Certificate cannot be updated at M1; the Provider reserves and uploads a second one and updates the Content Hosting Configuration to refer to it: the Media AF follows at M3 and the TLS client sees the new certificate and no longer the old one",
+   "clauses": "5.2.4.3, 5.2.4.6, 5.2.8.4 of TS 26.510; 4.5.2.3, 4.5.4.5 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 2.6,
+   "rows": [
+    "c630c7f94bda",
+    "0d4678f7c010",
+    "4d404e33d063",
+    "57d0731615c0"
+   ],
+   "checks": [
+    {
+     "key": "r.put405",
+     "label": "an attempt to update a Server Certificate with PUT is answered 405 (Method Not Allowed) with an error message body (the replacement is made by a new Server Certificate)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/41452a30-04b3-41f2-8113-39bd3990f739 -> 405 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Method not allowed: a server certificate was already uploaded.\",\n\t\"status\":\t405,\n\t\"detail\":\t\"A server certifi",
+     "rows": []
+    },
+    {
+     "key": "r.second",
+     "label": "the Provider reserves a second Server Certificate (a new identifier) and uploads the certificate signed for it (201 and 204)",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates?csr=true -> 201; PUT /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/42816260-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "r.m3.create",
+     "label": "the Media AF creates the second Server Certificate at the Media AS as soon as it is available, with a resource identifier of its own below the collection, 201 and an empty body",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 201",
+     "rows": []
+    },
+    {
+     "key": "r.as.list",
+     "label": "the Media AS holds both Server Certificates in its flat collection and lists both identifiers",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739\",\"40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739\"]",
+     "rows": [
+      "c630c7f94bda"
+     ]
+    },
+    {
+     "key": "r.tls.unreferenced",
+     "label": "a Server Certificate that no Content Hosting Configuration refers to is not presented: the TLS client still sees the first certificate",
+     "ok": true,
+     "detail": "1.3, Cipher is TLS_AES_256_GCM_SHA384\nProtocol: TLSv1.3\nServer public key is 2048 bit\nThis TLS version forbids renegotiation.\nCompression: NONE\nExpansion: NONE\nNo ALPN negotiated\nEarly data was not sent\nVerify return code: 0 (ok)\n---\nConnecting to 127.0.0.50\ndepth=1 CN=Conformance test CA\nverify return:1\ndepth=0 C=GB, L=London, CN=*.org-example-certlife.ms.as.3gppservices.org\nverify return:1\nDONE\n",
+     "rows": []
+    },
+    {
+     "key": "r.badref",
+     "label": "an update of the Content Hosting Configuration that refers to a Server Certificate that is not valid fails with 400 (Bad Request) and an error message body, and the configuration remains in the state before the update (the TLS client still sees the first certificate)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Failed to update the Content Hosting Configuration.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Provisioning Session [40fbf; presented 163cff91c391f4748f524bc36ba6ce16d5328925",
+     "rows": [
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "r.update",
+     "label": "the update of the Content Hosting Configuration is accepted (200 with the current state or 204), the distribution now refers to the second Server Certificate and its canonical domain name is unchanged (it is read-only)",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/content-hosting-configuration -> 200; {'secure': ('42816260-04b3-41f2-8113-39bd3990f739', 'secure.org-example-certlife.ms.as.3gppservices.org'), 'plain': (None, 'plain.org-example-certlife.ms.as.3gppservices.org')}",
+     "rows": []
+    },
+    {
+     "key": "r.m3.put",
+     "label": "the Media AF replaces the Content Hosting Configuration at the Media AS with PUT naming it in the request URL; the distribution refers to the identifier under which the second certificate was created; the Media AS answers 200 with an empty body",
+     "ok": true,
+     "detail": "[('PUT', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739', 200), ('POST', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739/active', 204)]; certificateId '40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739'",
+     "rows": [
+      "0d4678f7c010"
+     ]
+    },
+    {
+     "key": "r.tls.new",
+     "label": "after the update the Media AS presents the certificate of the second Server Certificate (the chain verified for the canonical domain name) and no longer the first one",
+     "ok": true,
+     "detail": "7d51095d3b5e11b6dc46c30386559d4ee47c1a2b, not 163cff91c391f4748f524bc36ba6ce16d5328925",
+     "rows": []
+    },
+    {
+     "key": "r.tls.m1",
+     "label": "the certificate that the Media AS presents is the one that the second Server Certificate resource represents at M1",
+     "ok": true,
+     "detail": "7d51095d3b5e11b6dc46c30386559d4ee47c1a2b; GET /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/42816260-04b3-41f2-8113-39bd3990f739 -> 200",
+     "rows": [
+      "4d404e33d063"
+     ]
+    },
+    {
+     "key": "r.serve",
+     "label": "the service location serves the entry point (200 and the bytes of the Origin) over the new certificate",
+     "ok": true,
+     "detail": "status 200, 1920 bytes",
+     "rows": []
+    },
+    {
+     "key": "r.as.keeps",
+     "label": "the update of the Content Hosting Configuration destroys nothing: the Media AS still holds both Server Certificates until the Provider destroys the old one",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 [\"40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739\",\"40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739\"]",
+     "rows": []
+    },
+    {
+     "key": "r.openapi",
+     "label": "the replacement of the certificate: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "57d0731615c0"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "as-m3",
+   "title": "The Media AS answers the operations of the Server Certificates Configuration API: a certificate that exists, a bundle that replaces the one in use or is identical to it, a bundle that is not usable, a certificate that is still referenced, one that never existed",
+   "clauses": "4.5.2.3, 4.5.2.5, 4.5.2.6, 9.2.2, 9.2.3 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.4,
+   "rows": [
+    "b1d43a85dc10",
+    "ea4673c4ba8e",
+    "46c32d7665c7",
+    "7d2744c5433c",
+    "7dd3cf0e34e9",
+    "2c8910312ad4",
+    "f08ea8f55ad9",
+    "57d0731615c0"
+   ],
+   "checks": [
+    {
+     "key": "a.dup",
+     "label": "the creation of a Server Certificate at a URL where one exists is answered 409 (Conflict) with a ProblemDetails body, and nothing changes",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 409 {\"title\":\"Certificate Already Exists\",\"detail\":\"Certificate Already Exists\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":409,\"instance\":\"/certificates/40fbf9be-",
+     "rows": [
+      "b1d43a85dc10"
+     ]
+    },
+    {
+     "key": "a.put.same",
+     "label": "a replacement PEM bundle that is identical to the current one is answered 204 (No Content) with an empty body (a no-op)",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 204 ",
+     "rows": [
+      "ea4673c4ba8e"
+     ]
+    },
+    {
+     "key": "a.put.changed",
+     "label": "a replacement bundle for a Server Certificate that exists is answered 200 (OK) with an empty body, the resource is the one named in the request URL, and the TLS client then sees the new certificate at the service location that refers to it",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 200; presented f1de4203651516c6f16d236317606e4cf7a832c",
+     "rows": [
+      "46c32d7665c7"
+     ]
+    },
+    {
+     "key": "a.put.target",
+     "label": "the replacement changed the resource named in the request URL and no other: both identifiers are still there, and the first certificate (which the update of the previous step no longer refers to) is not the one presented",
+     "ok": true,
+     "detail": "ids ['40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739', '40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739'], presented f1de4203651516c6f16d236317606e4cf7a832c",
+     "rows": [
+      "7d2744c5433c"
+     ]
+    },
+    {
+     "key": "a.put.refused",
+     "label": "a body that is not a PEM-encoded X.509 certificate bundle that includes the private key (what clause 4.5.2.5 says the AF shall provide) is refused with 400 (Bad Request, the status that the OpenAPI definition of the operation gives; the text names no status for it) and a ProblemDetails body, and the certificate in use is the one before",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 400 {\"title\":\"Bad Request\",\"detail\":\"The PEM bundle has to contain an X.509 certificate\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/certificates/; PUT /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 400 {\"title\":\"Bad Request\",\"detail\":\"The PEM bundle has to contain the private key\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":400,\"instance\":\"/certificates/40fbf; presented f1de4203651516c6f16d236317606e4cf7a832c",
+     "rows": [
+      "7dd3cf0e34e9"
+     ]
+    },
+    {
+     "key": "a.put.404",
+     "label": "a replacement of a Server Certificate that has never existed is answered 404 (Not Found) with a ProblemDetails body",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/certificates/never-existed -> 404 {\"title\":\"Server Certificate Not Found\",\"detail\":\"Server Certificate Not Found\",\"type\":\"/3gpp-mas-configuration/v1\",\"status\":404,\"instance\":\"/certificates/never",
+     "rows": [
+      "2c8910312ad4"
+     ]
+    },
+    {
+     "key": "a.del.referenced",
+     "label": "the destruction of a Server Certificate that a Content Hosting Configuration still refers to is an error: 409 (Conflict) with a ProblemDetails body, and the certificate is still there and still presented",
+     "ok": true,
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739 -> 409 {\"title\":\"Certificate still in use\",\"detail\":\"Certificate still in use by a ContentHostingConfiguration or a ContentPublishingConfiguration, refusing to delete\"; presented f1de4203651516c6f16d236317606e4cf7a832c",
+     "rows": [
+      "f08ea8f55ad9",
+      "b1d43a85dc10"
+     ]
+    },
+    {
+     "key": "a.openapi",
+     "label": "the answers of the Media AS: every request and response body conforms to the pinned OpenAPI files (8 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "57d0731615c0"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "destroy",
+   "title": "The Provider destroys the Server Certificates: one that was never uploaded, one that nothing refers to any more, one that the configuration refers to (refused), and last the configuration and then its certificate; the Media AF destroys at the Media AS in an order that the Media AS accepts",
+   "clauses": "5.2.4.7, 5.2.8.5 of TS 26.510; 4.5.2.6, 4.5.4.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.8,
+   "rows": [
+    "724669f0f4f3",
+    "7d2744c5433c",
+    "f08ea8f55ad9",
+    "2c8910312ad4",
+    "c8cd76ac6abf",
+    "57d0731615c0"
+   ],
+   "checks": [
+    {
+     "key": "d.pending",
+     "label": "the retrieval of a Server Certificate that was reserved and has not been uploaded is answered 204 (No Content) with an empty body, and the Media AS is given nothing for it (it holds no certificate)",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/444859d2-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "d.reserved",
+     "label": "the destruction of a Server Certificate that was reserved and never uploaded is answered 200 (OK) with an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/444859d2-04b3-41f2-8113-39bd3990f739 -> 200",
+     "rows": []
+    },
+    {
+     "key": "d.m1.referenced",
+     "label": "the destruction of a Server Certificate that a Content Hosting Configuration currently refers to is answered 409 (Conflict) with an error message body, and the Media AF sends nothing to the Media AS about it",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/42816260-04b3-41f2-8113-39bd3990f739 -> 409 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate is in use.\",\n\t\"status\":\t409,\n\t\"detail\":\t\"Certificate [42816260-04b3-41f2-8113-39bd3990f739] is re; []",
+     "rows": []
+    },
+    {
+     "key": "d.m1.destroy",
+     "label": "the destruction of a Server Certificate that nothing refers to is answered 204 (No Content) with an empty body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/41452a30-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "d.m3.destroy",
+     "label": "the Media AF destroys that Server Certificate at the Media AS with DELETE naming it in the request URL and with an empty request body; the answer is 204 (No Content) with an empty body, and the other certificate stays",
+     "ok": true,
+     "detail": "[('DELETE', '/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739', 204)]",
+     "rows": [
+      "724669f0f4f3",
+      "7d2744c5433c",
+      "f08ea8f55ad9"
+     ]
+    },
+    {
+     "key": "d.m1.gone",
+     "label": "an operation on the identifier of a destroyed Server Certificate at M1 gets 410 (Gone) or else 404 (Not Found) with an error message body",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/41452a30-04b3-41f2-8113-39bd3990f739 -> 404 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Certificate not found.\",\n\t\"status\":\t404,\n\t\"detail\":\t\"Certificate [41452a30-04b3-41f2-8113-39bd3990f739] not f",
+     "rows": []
+    },
+    {
+     "key": "d.as.gone",
+     "label": "at the Media AS the identifier of a destroyed Server Certificate gets 410 (Gone) for a destroy, a replacement and a creation, and one that never existed gets 404 (Not Found), each with a ProblemDetails body",
+     "ok": true,
+     "detail": "DELETE /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739 -> 410; PUT /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739 -> 410; POST /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739 -> 410; DELETE /3gpp-mas-configuration/v1/certificates/never-existed -> 404",
+     "rows": [
+      "2c8910312ad4"
+     ]
+    },
+    {
+     "key": "d.m1.last",
+     "label": "the Provider destroys the Content Hosting Configuration (200) and then, at once, the Server Certificate that it referred to (204): M1 no longer holds a reference, so the destruction is accepted",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/content-hosting-configuration -> 200; DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739/certificates/42816260-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "d.m3.order",
+     "label": "the Media AF destroys the Content Hosting Configuration at the Media AS before it destroys the Server Certificate that the configuration referred to, and the Media AS accepts both (204): a certificate that is still referenced is never the subject of a DELETE",
+     "ok": true,
+     "detail": "[('POST', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739/purge', 204), ('DELETE', '/content-hosting-configurations/40fbf9be-04b3-41f2-8113-39bd3990f739', 204), ('DELETE', '/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:42816260-04b3-41f2-8113-39bd3990f739', 204)]",
+     "rows": [
+      "f08ea8f55ad9"
+     ]
+    },
+    {
+     "key": "d.as.empty",
+     "label": "with no Server Certificate left the Media AS answers the enumeration with 200 (OK) and an empty JSON array",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 []",
+     "rows": [
+      "c8cd76ac6abf"
+     ]
+    },
+    {
+     "key": "d.session",
+     "label": "the Provider destroys the Provisioning Session (204)",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/40fbf9be-04b3-41f2-8113-39bd3990f739 -> 204",
+     "rows": []
+    },
+    {
+     "key": "d.openapi",
+     "label": "the destruction: every request and response body conforms to the pinned OpenAPI files (15 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": [
+      "57d0731615c0"
+     ]
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "c8cd76ac6abf": {
+   "checks": [
+    "the Media AF asks the Media AS for the Server Certificates collection with GET, and the Media AS answers 200 (OK) with a JSON array that is empty because no Server Certificate exists yet",
+    "the Media AS lists the Server Certificates it holds as one flat JSON array of resource identifiers (200), and the identifier is the one that the Media AF nominated",
+    "with no Server Certificate left the Media AS answers the enumeration with 200 (OK) and an empty JSON array"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "destroy"
+   ]
+  },
+  "5c38b2aa436f": {
+   "checks": [
+    "the Media AF asks the Media AS for the Server Certificates collection with GET, and the Media AS answers 200 (OK) with a JSON array that is empty because no Server Certificate exists yet"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "b3492f282a5e": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST below the certificates collection, naming the resource in the request URL; the request body is the PEM bundle with the X.509 certificate that the Provider uploaded and its private key (application/x-pem-file); the answer is 201 (Created) with an empty body",
+    "the Media AF creates the Content Hosting Configuration after the Server Certificate that it refers to, and the certificateId of the distribution is the identifier under which the Server Certificate was created at the Media AS (the creation is answered 201, which it could not be for a reference that is not valid)",
+    "the Media AS presents the X.509 certificate of the Server Certificate resource that the distribution refers to at its service location (TLS, the chain verified for the canonical domain name)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "7dd3cf0e34e9": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST below the certificates collection, naming the resource in the request URL; the request body is the PEM bundle with the X.509 certificate that the Provider uploaded and its private key (application/x-pem-file); the answer is 201 (Created) with an empty body",
+    "a body that is not a PEM-encoded X.509 certificate bundle that includes the private key (what clause 4.5.2.5 says the AF shall provide) is refused with 400 (Bad Request, the status that the OpenAPI definition of the operation gives; the text names no status for it) and a ProblemDetails body, and the certificate in use is the one before"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "as-m3"
+   ]
+  },
+  "6bec4e9e01f6": {
+   "checks": [
+    "the Media AF creates the Server Certificate at the Media AS with POST below the certificates collection, naming the resource in the request URL; the request body is the PEM bundle with the X.509 certificate that the Provider uploaded and its private key (application/x-pem-file); the answer is 201 (Created) with an empty body",
+    "the Media AF creates the Content Hosting Configuration after the Server Certificate that it refers to, and the certificateId of the distribution is the identifier under which the Server Certificate was created at the Media AS (the creation is answered 201, which it could not be for a reference that is not valid)",
+    "the Media AS presents the X.509 certificate of the Server Certificate resource that the distribution refers to at its service location (TLS, the chain verified for the canonical domain name)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "0d4678f7c010": {
+   "checks": [
+    "the Media AF creates the Content Hosting Configuration after the Server Certificate that it refers to, and the certificateId of the distribution is the identifier under which the Server Certificate was created at the Media AS (the creation is answered 201, which it could not be for a reference that is not valid)",
+    "an update of the Content Hosting Configuration that refers to a Server Certificate that is not valid fails with 400 (Bad Request) and an error message body, and the configuration remains in the state before the update (the TLS client still sees the first certificate)",
+    "the Media AF replaces the Content Hosting Configuration at the Media AS with PUT naming it in the request URL; the distribution refers to the identifier under which the second certificate was created; the Media AS answers 200 with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "renew"
+   ]
+  },
+  "57d0731615c0": {
+   "checks": [
+    "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)",
+    "Server Certificate and Content Hosting Configuration: every request and response body conforms to the pinned OpenAPI files (14 exchanges)",
+    "the replacement of the certificate: every request and response body conforms to the pinned OpenAPI files (11 exchanges)",
+    "the answers of the Media AS: every request and response body conforms to the pinned OpenAPI files (8 exchanges)",
+    "the destruction: every request and response body conforms to the pinned OpenAPI files (15 exchanges)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "renew",
+    "as-m3",
+    "destroy"
+   ]
+  },
+  "046ce1cf043a": {
+   "checks": [
+    "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "5e0a775368d6": {
+   "checks": [
+    "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "db9e5e326349": {
+   "checks": [
+    "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)",
+    "the endpoints of the Media AF at M5 and M3d are served with the API version v1 in the URL (the Service Access Information is answered 200 at both), as the Media AS is at M3"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "c630c7f94bda": {
+   "checks": [
+    "the Media AS lists the Server Certificates it holds as one flat JSON array of resource identifiers (200), and the identifier is the one that the Media AF nominated",
+    "the Media AS holds both Server Certificates in its flat collection and lists both identifiers"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "renew"
+   ]
+  },
+  "4d404e33d063": {
+   "checks": [
+    "the certificate that the Media AS presents is the one that the Server Certificate resource represents at M1 (the same certificate, not only the same name)",
+    "the certificate that the Media AS presents is the one that the second Server Certificate resource represents at M1"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "renew"
+   ]
+  },
+  "b1d43a85dc10": {
+   "checks": [
+    "the creation of a Server Certificate at a URL where one exists is answered 409 (Conflict) with a ProblemDetails body, and nothing changes",
+    "the destruction of a Server Certificate that a Content Hosting Configuration still refers to is an error: 409 (Conflict) with a ProblemDetails body, and the certificate is still there and still presented"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3"
+   ]
+  },
+  "ea4673c4ba8e": {
+   "checks": [
+    "a replacement PEM bundle that is identical to the current one is answered 204 (No Content) with an empty body (a no-op)"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3"
+   ]
+  },
+  "46c32d7665c7": {
+   "checks": [
+    "a replacement bundle for a Server Certificate that exists is answered 200 (OK) with an empty body, the resource is the one named in the request URL, and the TLS client then sees the new certificate at the service location that refers to it"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3"
+   ]
+  },
+  "7d2744c5433c": {
+   "checks": [
+    "the replacement changed the resource named in the request URL and no other: both identifiers are still there, and the first certificate (which the update of the previous step no longer refers to) is not the one presented",
+    "the Media AF destroys that Server Certificate at the Media AS with DELETE naming it in the request URL and with an empty request body; the answer is 204 (No Content) with an empty body, and the other certificate stays"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3",
+    "destroy"
+   ]
+  },
+  "2c8910312ad4": {
+   "checks": [
+    "a replacement of a Server Certificate that has never existed is answered 404 (Not Found) with a ProblemDetails body",
+    "at the Media AS the identifier of a destroyed Server Certificate gets 410 (Gone) for a destroy, a replacement and a creation, and one that never existed gets 404 (Not Found), each with a ProblemDetails body"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3",
+    "destroy"
+   ]
+  },
+  "f08ea8f55ad9": {
+   "checks": [
+    "the destruction of a Server Certificate that a Content Hosting Configuration still refers to is an error: 409 (Conflict) with a ProblemDetails body, and the certificate is still there and still presented",
+    "the Media AF destroys that Server Certificate at the Media AS with DELETE naming it in the request URL and with an empty request body; the answer is 204 (No Content) with an empty body, and the other certificate stays",
+    "the Media AF destroys the Content Hosting Configuration at the Media AS before it destroys the Server Certificate that the configuration referred to, and the Media AS accepts both (204): a certificate that is still referenced is never the subject of a DELETE"
+   ],
+   "ok": true,
+   "steps": [
+    "as-m3",
+    "destroy"
+   ]
+  },
+  "724669f0f4f3": {
+   "checks": [
+    "the Media AF destroys that Server Certificate at the Media AS with DELETE naming it in the request URL and with an empty request body; the answer is 204 (No Content) with an empty body, and the other certificate stays"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "as-m3",
+   "key": "a.del.body",
+   "text": "a DELETE of a Server Certificate with a request body (which clause 4.5.2.6 of TS 26.512 says shall be empty; the answer to a request that breaks it is not specified) was answered DELETE /3gpp-mas-configuration/v1/certificates/40fbf9be-04b3-41f2-8113-39bd3990f739:41452a30-04b3-41f2-8113-39bd3990f739 -> 413 by the Media AS and the certificate is still there"
+  },
+  {
+   "step": "destroy",
+   "key": "d.tls.gone",
+   "text": "after the configuration and the certificate are destroyed a TLS client that connects to the service location of the destroyed distribution gets no certificate (the handshake is refused)"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "name": "cmcd-as-reports-zero-percent",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS activates a configuration whatever its sample percentage says (the test of the percentage in the copy of the Media AS removed), so a configuration with 0 percent is reported",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "r.never"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "r.sent",
+   "label": "the Media AS submits a metrics report for each configuration of a CMCD scheme that is activated (sample percentage 100) and has samples, and none for the configuration with sample percentage 0 or for the one of the 3GPP DASH scheme",
+   "detail": "reported ['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all', 'status-never'], expected ['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all']"
+  },
+  {
+   "step": "report",
+   "key": "r.never",
+   "label": "a configuration whose sample percentage is 0 is never activated: no report for it, whatever the clients send",
+   "detail": "['object-all', 'object-window', 'periodic', 'request-once', 'segments', 'status-all', 'status-never']"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:38:49 CET"
+}

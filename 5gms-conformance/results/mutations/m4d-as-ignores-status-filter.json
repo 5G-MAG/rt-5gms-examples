@@ -1,0 +1,55 @@
+{
+ "name": "m4d-as-ignores-status-filter",
+ "feature": "04-m4d-delivery-features",
+ "component": "Media AS",
+ "how": "the statusCodeFilters of a caching configuration are dropped when the rule is stored, so its directives apply to every origin status code (copy of the Media AS, one value replaced by None)",
+ "steps": [
+  "caching-filter"
+ ],
+ "expected checks": [
+  "cf.200.seg",
+  "cf.200.mpd"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "caching-filter",
+   "key": "cf.200.seg",
+   "label": "a rule with noCache true and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the segment is not marked as not to be cached",
+   "detail": "Cache-Control 'no-cache, no-store, max-age=0' and 'no-cache, no-store, max-age=0'; Origin 'public, max-age=31536000, immutable'"
+  },
+  {
+   "step": "caching-filter",
+   "key": "cf.200.seg.kept",
+   "label": "and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the segment is kept by the Media AS: the Origin is asked for it once",
+   "detail": "[('GET', '/chan/chunk-stream0-00002.m4s', 200), ('GET', '/chan/chunk-stream0-00002.m4s', 200)]"
+  },
+  {
+   "step": "caching-filter",
+   "key": "cf.200.mpd",
+   "label": "a rule with noCache false, maxAge 60 and statusCodeFilters [404] does not apply to an origin answer 200 under the same pattern: the time-to-live of the rule is not signalled for the manifest",
+   "detail": "Cache-Control 'max-age=60' and 'max-age=60'"
+  },
+  {
+   "step": "caching-filter",
+   "key": "cf.200.mpd.origin",
+   "label": "and, as the Origin directs for an answer that the rule does not cover (the choice of the test, see the README), the manifest that the Origin marks no-cache is not kept: the Origin is asked for it twice",
+   "detail": "[('GET', '/chan/manifest.mpd', 200)]; Origin 'no-cache'"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "caching": "pending",
+  "caching-default": "pending",
+  "caching-filter": "fail",
+  "caching-nomatch": "pending",
+  "caching-ttl": "pending",
+  "rewrite": "pending",
+  "signing": "pending",
+  "siblings": "pending",
+  "invalid": "pending",
+  "transport": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:05:06 CET"
+}

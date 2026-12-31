@@ -1,0 +1,31 @@
+{
+ "name": "conventions-as-never-caches",
+ "feature": "06-af-http-conventions",
+ "component": "Media AS",
+ "how": "the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so the Media AS does not keep what the Provider told it to cache (copy of the Media AS)",
+ "steps": [
+  "m3d"
+ ],
+ "expected checks": [
+  "d.cached"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "m3d",
+   "key": "d.cached",
+   "label": "the caching rule is in force: the second request is answered from the cache (the Origin sees one request)",
+   "detail": "[('GET', '/chan/manifest.mpd?exp=1798679820&tok=z5AgU3i-KNEGljrNyVjuzE4v3_j_DXaJQgWaMK24xsHiofqQjkSZOZz6MLHCuJA3jI17O5mF7aZF8tHEJfXJjQ==', 200), ('GET', '/chan/manifest.mpd?exp=1798679820&tok=z5AgU3i-KNEGljrNyVjuzE4v3_j_DXaJQgWaMK24xsHiofqQjkSZOZz6MLHCuJA3jI17O5mF7aZF8tHEJfXJjQ==', 200)]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "m3d": "fail",
+  "m3d-refused": "pending",
+  "m3-version": "pending",
+  "versions": "pending",
+  "headers": "pending",
+  "conditional": "pending"
+ },
+ "run": "2026-12-31 02:07:02 CET"
+}

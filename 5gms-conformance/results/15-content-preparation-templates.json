@@ -1,0 +1,1072 @@
+{
+ "title": "Feature 15: Content Preparation Templates (Provider, Media AF, Media AS, Origin, client)",
+ "steps": [
+  {
+   "number": 1,
+   "key": "provision",
+   "title": "The Provider registers a Content Preparation Template at M1, and the Media AF provisions it at the Media AS over M3 with the bytes and the media type that it was given",
+   "clauses": "5.2.5.1 to 5.2.5.3, 8.5 of TS 26.510; 4.5.3.1 to 4.5.3.4 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.4,
+   "rows": [
+    "5fd28865055d",
+    "8559e897f774",
+    "cbd9015e70eb",
+    "ffe675c3b145",
+    "7e1f9953a4f6",
+    "e7268aa99d9a",
+    "00a418dfa765",
+    "34c8055e9636",
+    "02f7ee49d3c0",
+    "061a97368152",
+    "28f561791375",
+    "b172888e26b2",
+    "90fa01655ce4",
+    "ee83d802999d",
+    "fceaa4254aa1",
+    "0ae82bc5a411",
+    "fcf96de90045",
+    "bce5b60421b1",
+    "7b2ddd40b47d"
+   ],
+   "checks": [
+    {
+     "key": "p.session",
+     "label": "the Provider creates a Provisioning Session",
+     "ok": true,
+     "detail": "expected (0, 201), got (0, 201)",
+     "rows": []
+    },
+    {
+     "key": "p.create.exit",
+     "label": "the Provider registers a Content Preparation Template and the command line reports its identifier",
+     "ok": true,
+     "detail": "expected (0, True), got (0, True)",
+     "rows": [
+      "5fd28865055d"
+     ]
+    },
+    {
+     "key": "p.create.request",
+     "label": "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type",
+     "ok": true,
+     "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates -> 201 application/vnd.5gmag.content-processing+json",
+     "rows": [
+      "8559e897f774",
+      "cbd9015e70eb",
+      "ffe675c3b145",
+      "7e1f9953a4f6"
+     ]
+    },
+    {
+     "key": "p.create.status",
+     "label": "upon successful creation the Media AF responds with 201 (Created)",
+     "ok": true,
+     "detail": "expected 201, got 201",
+     "rows": [
+      "e7268aa99d9a"
+     ]
+    },
+    {
+     "key": "p.create.location",
+     "label": "the URL of the newly created resource, including its resource identifier, is provided as the value of the Location header",
+     "ok": true,
+     "detail": "http://127.0.0.23:17781/3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573",
+     "rows": [
+      "e7268aa99d9a"
+     ]
+    },
+    {
+     "key": "p.create.body",
+     "label": "the response message body is a representation of the current state of the Content Preparation Template resource: the template that the Provider sent",
+     "ok": true,
+     "detail": "body b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT6.0S\\\\\"\"}, {\"find\": \"<ProgramInforma'",
+     "rows": [
+      "e7268aa99d9a",
+      "00a418dfa765"
+     ]
+    },
+    {
+     "key": "p.show.status",
+     "label": "the retrieval of the template is answered with 200 (OK)",
+     "ok": true,
+     "detail": "expected (0, 200), got (0, 200)",
+     "rows": [
+      "34c8055e9636",
+      "02f7ee49d3c0"
+     ]
+    },
+    {
+     "key": "p.show.type",
+     "label": "the Content-Type response header has the value that was supplied when the Content Preparation Template resource was created",
+     "ok": true,
+     "detail": "expected 'application/vnd.5gmag.content-processing+json', got 'application/vnd.5gmag.content-processing+json'",
+     "rows": [
+      "061a97368152",
+      "34c8055e9636"
+     ]
+    },
+    {
+     "key": "p.show.body",
+     "label": "the retrieval provides a representation of the requested resource: the template that was registered",
+     "ok": true,
+     "detail": "expected b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT6.0S\\\\\"\"}, {\"find\": \"<ProgramInformation>\", \"replace\": \"<ProgramInformation moreInformationURL=\\\\\"$LicenseUrl$\\\\\">\"}], \"licenseUrl\": \"https://license.example.org/acquire?id=7&scheme=dash\"}', got b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT6.0S\\\\\"\"}, {\"find\": \"<ProgramInformation>\", \"replace\": \"<ProgramInformation moreInformationURL=\\\\\"$LicenseUrl$\\\\\">\"}], \"licenseUrl\": \"https://license.example.org/acquire?id=7&scheme=dash\"}'",
+     "rows": [
+      "02f7ee49d3c0",
+      "34c8055e9636"
+     ]
+    },
+    {
+     "key": "p.m3.create",
+     "label": "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body",
+     "ok": true,
+     "detail": "[('GET', '/3gpp-mas-configuration/v1/certificates', 200), ('GET', '/3gpp-mas-configuration/v1/content-hosting-configurations', 200), ('GET', '/3gpp-mas-configuration/v1/content-publishing-configurations', 200), ('POST', '/3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573', 201), ('GET', '/3gpp-mas-configuration/v1/content-preparation-templates', 200)]",
+     "rows": [
+      "28f561791375",
+      "b172888e26b2",
+      "90fa01655ce4",
+      "ee83d802999d",
+      "fceaa4254aa1",
+      "0ae82bc5a411"
+     ]
+    },
+    {
+     "key": "p.m3.body",
+     "label": "a representation of the resource is provided as the request body: the Media AF gives the Media AS the bytes and the MIME content type that the Provider registered, unchanged",
+     "ok": true,
+     "detail": "body b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime', type 'application/vnd.5gmag.content-processing+json'",
+     "rows": [
+      "ee83d802999d",
+      "fcf96de90045"
+     ]
+    },
+    {
+     "key": "p.m3.enumerate",
+     "label": "the Media AF determines the configuration state of the Content Preparation Templates collection of the Media AS with GET on the collection, answered 200 (OK) with a JSON array",
+     "ok": true,
+     "detail": "[('GET', '/3gpp-mas-configuration/v1/content-preparation-templates', 200)]",
+     "rows": [
+      "bce5b60421b1",
+      "7b2ddd40b47d"
+     ]
+    },
+    {
+     "key": "p.m3.list",
+     "label": "the Media AS returns a JSON array of the resource identifiers of its Content Preparation Templates, and it holds the template that was created",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates -> 200 [\"4ad0d8ce-04b3-41f2-b9d8-a9524af1d573\"]",
+     "rows": []
+    },
+    {
+     "key": "p.m3.retrieve",
+     "label": "the retrieval of an individual template is not permitted at M3: the Media AS does not return the template",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 405 {\"title\":\"Method Not Allowed\",\"detail\":\"Method Not Allowed\",\"type\":\"/3gpp-mas-co",
+     "rows": []
+    },
+    {
+     "key": "p.openapi",
+     "label": "Content Preparation Template: every request and response body conforms to the pinned OpenAPI files (9 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "key": "hosting",
+   "title": "The Provider creates a Content Hosting Configuration with a distribution that refers to the template and one that does not; the Media AF gives the template to the Media AS first",
+   "clauses": "5.2.8.2, 8.8.3.1 of TS 26.510; 4.5.3.3, 4.5.4.3 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.7,
+   "rows": [
+    "05418c7b7838",
+    "74e44fd19087",
+    "8bada6dffbff",
+    "fceaa4254aa1"
+   ],
+   "checks": [
+    {
+     "key": "h.create.status",
+     "label": "the Provider creates the Content Hosting Configuration that refers to the template (201)",
+     "ok": true,
+     "detail": "expected (0, 201), got (0, 201)",
+     "rows": []
+    },
+    {
+     "key": "h.create.reference",
+     "label": "the Content Hosting Configuration as the Media AF returns it refers to the template in the distribution configuration that the Provider gave it, and only there",
+     "ok": true,
+     "detail": "{'dist.plain': {'baseURL': 'http://dist-plain.org-example-preparation.ms.as.3gppservices.org/m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 600, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': 'dist.plain',",
+     "rows": [
+      "05418c7b7838",
+      "74e44fd19087",
+      "8bada6dffbff"
+     ]
+    },
+    {
+     "key": "h.m3.create",
+     "label": "the Media AS confirms the provisioning of the Content Hosting Configuration to the Media AF: the creation is answered 201 (Created) and the configuration is activated",
+     "ok": true,
+     "detail": "[('PUT', '/3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573', 204), ('POST', '/3gpp-mas-configuration/v1/content-hosting-configurations/4a8a4fee-04b3-41f2-b9d8-a9524af1d573', 201), ('POST', '/3gpp-mas-configuration/v1/content-hosting-configurations/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/active', 204)]",
+     "rows": [
+      "fceaa4254aa1"
+     ]
+    },
+    {
+     "key": "h.m3.reference",
+     "label": "the Content Hosting Configuration that the Media AS receives refers to the template by the identifier that the Media AF nominated for it, in the distribution configuration of the Provider and only there",
+     "ok": true,
+     "detail": "{'dist.plain': {'baseURL': 'http://dist-plain.org-example-preparation.ms.as.3gppservices.org/m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/', 'cachingConfigurations': [{'cachingDirectives': {'maxAge': 600, 'noCache': False}, 'urlPatternFilter': '.*'}], 'distributionId': 'dist.plain',",
+     "rows": [
+      "05418c7b7838",
+      "74e44fd19087",
+      "8bada6dffbff"
+     ]
+    },
+    {
+     "key": "h.m3.order",
+     "label": "the Media AF provisions the template at the Media AS before the Content Hosting Configuration that refers to it",
+     "ok": true,
+     "detail": "template at 3, configuration at 6",
+     "rows": [
+      "05418c7b7838"
+     ]
+    },
+    {
+     "key": "h.openapi",
+     "label": "Content Hosting Configuration with a template: every request and response body conforms to the pinned OpenAPI files (4 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "key": "serve",
+   "title": "A client requests the Media Entry Point: the Media AS serves the ingested manifest as the template says at the distribution that refers to it, and as it is at the other",
+   "clauses": "4.5.3.1, 10 of TS 26.512; 5.2.5.1 of TS 26.510; 5.2.2 of TS 26.501",
+   "status": "pass",
+   "note": "",
+   "seconds": 3.2,
+   "rows": [
+    "e28be5542377",
+    "a06ad0e1dd13",
+    "dd23d9163cc2",
+    "5f15cee23eec",
+    "f088993381c3",
+    "6de01c3fa108"
+   ],
+   "checks": [
+    {
+     "key": "s.plain",
+     "label": "the distribution configuration that refers to no template serves the media that the Origin gave, unchanged",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200",
+     "rows": []
+    },
+    {
+     "key": "s.plain.pull",
+     "label": "if the Media AS does not already have a copy of the requested media cached it fetches the media from the Application Provider: the Origin sees one request for the manifest",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200)]",
+     "rows": [
+      "e28be5542377"
+     ]
+    },
+    {
+     "key": "s.processed",
+     "label": "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200 <?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\n\txmlns:xlink=\"http://ww",
+     "rows": [
+      "a06ad0e1dd13",
+      "dd23d9163cc2",
+      "5f15cee23eec",
+      "f088993381c3"
+     ]
+    },
+    {
+     "key": "s.processed.pull",
+     "label": "the media that the Media AS processes is the ingested media: the Origin sees one request for the manifest and the processed text never goes to it",
+     "ok": true,
+     "detail": "[('GET', '/chan/manifest.mpd', 200)]",
+     "rows": [
+      "e28be5542377"
+     ]
+    },
+    {
+     "key": "s.processed.only",
+     "label": "the processing changes what the template describes and nothing else: two lines differ and every other line of the manifest is the one of the Origin",
+     "ok": true,
+     "detail": "removed ['\\tminBufferTime=\"PT4.0S\">', '\\t<ProgramInformation>'], added ['\\tminBufferTime=\"PT6.0S\">', '\\t<ProgramInformation moreInformationURL=\"https://license.example.org/acquire?id=7&amp;scheme=dash\">']",
+     "rows": []
+    },
+    {
+     "key": "s.processed.type",
+     "label": "the processed Media Entry Point is served with the MIME content type that the distribution configuration indicates",
+     "ok": true,
+     "detail": "expected 'application/dash+xml', got 'application/dash+xml'",
+     "rows": []
+    },
+    {
+     "key": "s.processed.length",
+     "label": "the length that the Media AS announces is the length of the processed manifest, not that of the ingested one",
+     "ok": true,
+     "detail": "Content-Length None, body 1998 bytes",
+     "rows": []
+    },
+    {
+     "key": "s.license",
+     "label": "the URL of the license server that the template carries is written into the manifest where it has the placeholder, in a way that keeps it well-formed XML (the processed manifest parses and the attribute holds the URL)",
+     "ok": true,
+     "detail": "https://license.example.org/acquire?id=7&scheme=dash",
+     "rows": [
+      "6de01c3fa108"
+     ]
+    },
+    {
+     "key": "s.processed.cached",
+     "label": "the processed manifest is served again from the cache with the same bytes: the Origin is asked once",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200",
+     "rows": [
+      "e28be5542377"
+     ]
+    },
+    {
+     "key": "s.segments",
+     "label": "the segments that the manifest names are served through the distribution that refers to the template with the bytes of the Origin: the processing applies to manifests only",
+     "ok": true,
+     "detail": "{'init-stream0.m4s': (200, True), 'chunk-stream0-00001.m4s': (200, True), 'init-stream1.m4s': (200, True), 'chunk-stream1-00001.m4s': (200, True)}",
+     "rows": []
+    },
+    {
+     "key": "s.openapi",
+     "label": "the Content Preparation Template at M3: every request and response body conforms to the pinned OpenAPI files (8 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "key": "update",
+   "title": "The Provider replaces the template at M1: the Media AF replaces it at the Media AS over M3 and the client is served with the new processing; a replacement that changes nothing is a no-op",
+   "clauses": "5.2.5.4 of TS 26.510; 4.5.3.5 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.6,
+   "rows": [
+    "95f9ce10cbdf",
+    "07d900b48cbf",
+    "1f80c69b9adb",
+    "02f7ee49d3c0",
+    "1fd2ad1b723e",
+    "5f5b01b92cec",
+    "07536cede598",
+    "9c1939c46e09"
+   ],
+   "checks": [
+    {
+     "key": "u.request",
+     "label": "the Provider uses PUT at the template with the replacement as the body of the request",
+     "ok": true,
+     "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 200",
+     "rows": [
+      "95f9ce10cbdf",
+      "07d900b48cbf"
+     ]
+    },
+    {
+     "key": "u.status",
+     "label": "the operation is successful and results in a change: the Media AF returns 200 (OK) and a representation of the current state of the resource in the body",
+     "ok": true,
+     "detail": "expected (0, 200, b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT9.0S\\\\\"\"}, {\"find\": \"<ProgramInformation>\", \"replace\": \"<ProgramInformation moreInformationURL=\\\\\"$LicenseUrl$\\\\\">\"}], \"licenseUrl\": \"https://license.example.org/acquire?id=7&scheme=dash\"}'), got (0, 200, b'{\"replacements\": [{\"find\": \"minBufferTime=\\\\\"PT4.0S\\\\\"\", \"replace\": \"minBufferTime=\\\\\"PT9.0S\\\\\"\"}, {\"find\": \"<ProgramInformation>\", \"replace\": \"<ProgramInformation moreInformationURL=\\\\\"$LicenseUrl$\\\\\">\"}], \"licenseUrl\": \"https://license.example.org/acquire?id=7&scheme=dash\"}')",
+     "rows": [
+      "1f80c69b9adb",
+      "02f7ee49d3c0"
+     ]
+    },
+    {
+     "key": "u.m3.put",
+     "label": "the Media AF replaces the template at the Media AS with PUT, the replacement as the request body, and the Media AS answers 200 (OK) with an empty response body",
+     "ok": true,
+     "detail": "[('PUT', '/3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573', 200)]",
+     "rows": [
+      "1fd2ad1b723e",
+      "5f5b01b92cec",
+      "07536cede598"
+     ]
+    },
+    {
+     "key": "u.served",
+     "label": "the distribution configuration that refers to the template is served with the processing of the replacement from then on (computed here from the replacement)",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200 <?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MPD xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n\txmlns=\"urn:mpeg:dash:schema:mpd:2011\"\n\txmlns:xlink=\"http://www.w3.org/1999/xlink\"\n\txsi:schemaLocation",
+     "rows": []
+    },
+    {
+     "key": "u.plain",
+     "label": "the distribution configuration that refers to no template is not affected by the replacement",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200",
+     "rows": []
+    },
+    {
+     "key": "u.show",
+     "label": "the Media AF holds the replacement: the retrieval returns it with the MIME content type of the creation",
+     "ok": true,
+     "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 200",
+     "rows": []
+    },
+    {
+     "key": "u.noop",
+     "label": "the request is acceptable but results in no change: a 204 (No Content) response with an empty body is returned",
+     "ok": true,
+     "detail": "expected (0, 204, b''), got (0, 204, b'')",
+     "rows": [
+      "9c1939c46e09"
+     ]
+    },
+    {
+     "key": "u.openapi",
+     "label": "the replacement of a template: every request and response body conforms to the pinned OpenAPI files (4 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "key": "references",
+   "title": "A template that a Content Hosting Configuration refers to cannot be destroyed (at M1 and at M3), and the operations that the Media AF does not make are answered as specified",
+   "clauses": "5.2.5.5 of TS 26.510; 4.5.3.3, 4.5.3.5, 4.5.3.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 0.4,
+   "rows": [
+    "43985ce9c397",
+    "818f48814faa",
+    "52179aaa8681",
+    "711865e3954d",
+    "2db7dff571d4"
+   ],
+   "checks": [
+    {
+     "key": "r.m1.conflict",
+     "label": "the destruction of a template that a Content Hosting Configuration still refers to fails with 409 (Conflict) and an error message body",
+     "ok": true,
+     "detail": "DELETE /3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 409 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"The Content Preparation Template is still in use.\",\n\t\"status\":\t409,\n\t",
+     "rows": [
+      "43985ce9c397",
+      "818f48814faa"
+     ]
+    },
+    {
+     "key": "r.m3.conflict",
+     "label": "the Media AS answers 409 (Conflict) with a ProblemDetails body to the destruction of a template that a Content Hosting Configuration refers to",
+     "ok": true,
+     "detail": "DELETE /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 409 {\"title\":\"Content Preparation Template still in use\",\"detail\":\"A Content Hosting Configuration refers to this template\",",
+     "rows": [
+      "52179aaa8681"
+     ]
+    },
+    {
+     "key": "r.kept",
+     "label": "the refused destruction leaves the template where it was: the Media AS still lists it and still serves the processed manifest",
+     "ok": true,
+     "detail": "GET /m4d/provisioning-session-4a8a4fee-04b3-41f2-b9d8-a9524af1d573/manifest.mpd -> 200",
+     "rows": []
+    },
+    {
+     "key": "r.exists",
+     "label": "a Content Preparation Template resource already exists at the request URL: the Media AS answers 409 (Conflict) with a ProblemDetails body",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 409 {\"title\":\"Content Preparation Template Already Exists\",\"detail\":\"Content Preparation Template Already Exists\",\"type\":\"/3",
+     "rows": [
+      "711865e3954d"
+     ]
+    },
+    {
+     "key": "r.noop",
+     "label": "the replacement is identical to the current resource representation: the Media AS answers 204 (No Content) with an empty response body to indicate a no-op",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 204 ",
+     "rows": [
+      "2db7dff571d4"
+     ]
+    },
+    {
+     "key": "r.missing.put",
+     "label": "no resource exists at the request URL of a replacement: the Media AS answers 404 (Not Found) with a ProblemDetails body",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/never-existed -> 404 {\"title\":\"Content Preparation Template Not Found\",\"detail\":\"Content Preparation Template Not Found\",\"type\":\"/3gpp-mas-co",
+     "rows": []
+    },
+    {
+     "key": "r.missing.delete",
+     "label": "no resource exists at the request URL of a destruction: the Media AS answers 404 (Not Found) with a ProblemDetails body",
+     "ok": true,
+     "detail": "DELETE /3gpp-mas-configuration/v1/content-preparation-templates/never-existed -> 404 {\"title\":\"Content Preparation Template Not Found\",\"detail\":\"Content Preparation Template Not Found\",\"type\":\"/3gpp-mas-co",
+     "rows": []
+    },
+    {
+     "key": "r.openapi",
+     "label": "the refusals at the Media AS: every request and response body conforms to the pinned OpenAPI files (7 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "key": "destroy",
+   "title": "The Provider destroys the Content Hosting Configuration and then the template: the Media AF destroys them at the Media AS in that order, and the identifier of the template cannot be created again",
+   "clauses": "5.2.5.5 of TS 26.510; 4.5.3.3, 4.5.3.5, 4.5.3.6 of TS 26.512",
+   "status": "pass",
+   "note": "",
+   "seconds": 1.8,
+   "rows": [
+    "1c349878d702",
+    "63c8682ebe4e",
+    "818f48814faa",
+    "f9c0b9eb54c2",
+    "25223bcc0b62",
+    "7f13c466197d"
+   ],
+   "checks": [
+    {
+     "key": "x.hosting",
+     "label": "the Provider destroys the Content Hosting Configuration that referred to the template",
+     "ok": true,
+     "detail": "expected 0, got 0",
+     "rows": []
+    },
+    {
+     "key": "x.m1",
+     "label": "if the operation is successful the Media AF returns 204 (No Content) with an empty message body",
+     "ok": true,
+     "detail": "expected (0, 204, b''), got (0, 204, b'')",
+     "rows": [
+      "1c349878d702"
+     ]
+    },
+    {
+     "key": "x.m3.delete",
+     "label": "the Media AF destroys the template at the Media AS with DELETE and an empty request body, and the Media AS answers 204 (No Content) with an empty response body",
+     "ok": true,
+     "detail": "[('POST', '/3gpp-mas-configuration/v1/content-hosting-configurations/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/purge', 200), ('DELETE', '/3gpp-mas-configuration/v1/content-hosting-configurations/4a8a4fee-04b3-41f2-b9d8-a9524af1d573', 204), ('DELETE', '/3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573', 204)]",
+     "rows": [
+      "63c8682ebe4e",
+      "818f48814faa"
+     ]
+    },
+    {
+     "key": "x.m3.order",
+     "label": "the Media AF destroys the Content Hosting Configuration at the Media AS before the template that it refers to (the Media AS refuses the other order)",
+     "ok": true,
+     "detail": "configuration at 1, template at 2",
+     "rows": []
+    },
+    {
+     "key": "x.m3.list",
+     "label": "the destroyed template is no longer in the collection of the Media AS",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates -> 200 []",
+     "rows": []
+    },
+    {
+     "key": "x.gone.delete",
+     "label": "a resource that was destroyed with this procedure: the Media AS answers 410 (Gone) with a ProblemDetails body",
+     "ok": true,
+     "detail": "DELETE /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 410 {\"title\":\"Content Preparation Template Gone\",\"detail\":\"Content Preparation Template Gone\",\"type\":\"/3gpp-mas-configuratio",
+     "rows": [
+      "f9c0b9eb54c2"
+     ]
+    },
+    {
+     "key": "x.gone.post",
+     "label": "a Content Preparation Template resource previously existed at the request URL and was destroyed: the Media AS answers 410 (Gone) with a ProblemDetails body, and the identifier is not created again",
+     "ok": true,
+     "detail": "POST /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 410 {\"title\":\"Content Preparation Template Gone\",\"detail\":\"Content Preparation Template Gone\",\"type\":\"/3gpp-mas-configuratio",
+     "rows": [
+      "25223bcc0b62",
+      "7f13c466197d"
+     ]
+    },
+    {
+     "key": "x.gone.put",
+     "label": "the replacement of a template that was destroyed is answered 410 (Gone) with a ProblemDetails body",
+     "ok": true,
+     "detail": "PUT /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 410 {\"title\":\"Content Preparation Template Gone\",\"detail\":\"Content Preparation Template Gone\",\"type\":\"/3gpp-mas-configuratio",
+     "rows": []
+    },
+    {
+     "key": "x.gone.list",
+     "label": "the refused creation left nothing behind: the destroyed identifier is still not in the collection",
+     "ok": true,
+     "detail": "GET /3gpp-mas-configuration/v1/content-preparation-templates -> 200 []",
+     "rows": []
+    },
+    {
+     "key": "x.openapi",
+     "label": "the destruction of a template: every request and response body conforms to the pinned OpenAPI files (10 exchanges)",
+     "ok": true,
+     "detail": "",
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "rows": {
+  "5fd28865055d": {
+   "checks": [
+    "the Provider registers a Content Preparation Template and the command line reports its identifier"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "8559e897f774": {
+   "checks": [
+    "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "cbd9015e70eb": {
+   "checks": [
+    "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "ffe675c3b145": {
+   "checks": [
+    "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "7e1f9953a4f6": {
+   "checks": [
+    "the Provider uses POST at the Content Preparation Templates collection of the Provisioning Session, with the template as the body and its MIME content type in Content-Type"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "e7268aa99d9a": {
+   "checks": [
+    "upon successful creation the Media AF responds with 201 (Created)",
+    "the URL of the newly created resource, including its resource identifier, is provided as the value of the Location header",
+    "the response message body is a representation of the current state of the Content Preparation Template resource: the template that the Provider sent"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "00a418dfa765": {
+   "checks": [
+    "the response message body is a representation of the current state of the Content Preparation Template resource: the template that the Provider sent"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "34c8055e9636": {
+   "checks": [
+    "the retrieval of the template is answered with 200 (OK)",
+    "the Content-Type response header has the value that was supplied when the Content Preparation Template resource was created",
+    "the retrieval provides a representation of the requested resource: the template that was registered"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "02f7ee49d3c0": {
+   "checks": [
+    "the retrieval of the template is answered with 200 (OK)",
+    "the retrieval provides a representation of the requested resource: the template that was registered",
+    "the operation is successful and results in a change: the Media AF returns 200 (OK) and a representation of the current state of the resource in the body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "update"
+   ]
+  },
+  "061a97368152": {
+   "checks": [
+    "the Content-Type response header has the value that was supplied when the Content Preparation Template resource was created"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "28f561791375": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "b172888e26b2": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "90fa01655ce4": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "ee83d802999d": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body",
+    "a representation of the resource is provided as the request body: the Media AF gives the Media AS the bytes and the MIME content type that the Provider registered, unchanged"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "fceaa4254aa1": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body",
+    "the Media AS confirms the provisioning of the Content Hosting Configuration to the Media AF: the creation is answered 201 (Created) and the configuration is activated"
+   ],
+   "ok": true,
+   "steps": [
+    "provision",
+    "hosting"
+   ]
+  },
+  "0ae82bc5a411": {
+   "checks": [
+    "the Media AF creates the template at the Media AS with POST, nominating the resource identifier in the request URL, and the Media AS answers 201 (Created) with an empty body"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "fcf96de90045": {
+   "checks": [
+    "a representation of the resource is provided as the request body: the Media AF gives the Media AS the bytes and the MIME content type that the Provider registered, unchanged"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "bce5b60421b1": {
+   "checks": [
+    "the Media AF determines the configuration state of the Content Preparation Templates collection of the Media AS with GET on the collection, answered 200 (OK) with a JSON array"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "7b2ddd40b47d": {
+   "checks": [
+    "the Media AF determines the configuration state of the Content Preparation Templates collection of the Media AS with GET on the collection, answered 200 (OK) with a JSON array"
+   ],
+   "ok": true,
+   "steps": [
+    "provision"
+   ]
+  },
+  "05418c7b7838": {
+   "checks": [
+    "the Content Hosting Configuration as the Media AF returns it refers to the template in the distribution configuration that the Provider gave it, and only there",
+    "the Content Hosting Configuration that the Media AS receives refers to the template by the identifier that the Media AF nominated for it, in the distribution configuration of the Provider and only there",
+    "the Media AF provisions the template at the Media AS before the Content Hosting Configuration that refers to it"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "74e44fd19087": {
+   "checks": [
+    "the Content Hosting Configuration as the Media AF returns it refers to the template in the distribution configuration that the Provider gave it, and only there",
+    "the Content Hosting Configuration that the Media AS receives refers to the template by the identifier that the Media AF nominated for it, in the distribution configuration of the Provider and only there"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "8bada6dffbff": {
+   "checks": [
+    "the Content Hosting Configuration as the Media AF returns it refers to the template in the distribution configuration that the Provider gave it, and only there",
+    "the Content Hosting Configuration that the Media AS receives refers to the template by the identifier that the Media AF nominated for it, in the distribution configuration of the Provider and only there"
+   ],
+   "ok": true,
+   "steps": [
+    "hosting"
+   ]
+  },
+  "e28be5542377": {
+   "checks": [
+    "if the Media AS does not already have a copy of the requested media cached it fetches the media from the Application Provider: the Origin sees one request for the manifest",
+    "the media that the Media AS processes is the ingested media: the Origin sees one request for the manifest and the processed text never goes to it",
+    "the processed manifest is served again from the cache with the same bytes: the Origin is asked once"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "a06ad0e1dd13": {
+   "checks": [
+    "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "dd23d9163cc2": {
+   "checks": [
+    "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "5f15cee23eec": {
+   "checks": [
+    "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "f088993381c3": {
+   "checks": [
+    "the Media AS serves the ingested media after the media processing that the Content Preparation Template of the distribution configuration describes: the manifest is the Origin manifest with the template applied (computed here from the template)"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "6de01c3fa108": {
+   "checks": [
+    "the URL of the license server that the template carries is written into the manifest where it has the placeholder, in a way that keeps it well-formed XML (the processed manifest parses and the attribute holds the URL)"
+   ],
+   "ok": true,
+   "steps": [
+    "serve"
+   ]
+  },
+  "95f9ce10cbdf": {
+   "checks": [
+    "the Provider uses PUT at the template with the replacement as the body of the request"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "07d900b48cbf": {
+   "checks": [
+    "the Provider uses PUT at the template with the replacement as the body of the request"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "1f80c69b9adb": {
+   "checks": [
+    "the operation is successful and results in a change: the Media AF returns 200 (OK) and a representation of the current state of the resource in the body"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "1fd2ad1b723e": {
+   "checks": [
+    "the Media AF replaces the template at the Media AS with PUT, the replacement as the request body, and the Media AS answers 200 (OK) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "5f5b01b92cec": {
+   "checks": [
+    "the Media AF replaces the template at the Media AS with PUT, the replacement as the request body, and the Media AS answers 200 (OK) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "07536cede598": {
+   "checks": [
+    "the Media AF replaces the template at the Media AS with PUT, the replacement as the request body, and the Media AS answers 200 (OK) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "9c1939c46e09": {
+   "checks": [
+    "the request is acceptable but results in no change: a 204 (No Content) response with an empty body is returned"
+   ],
+   "ok": true,
+   "steps": [
+    "update"
+   ]
+  },
+  "43985ce9c397": {
+   "checks": [
+    "the destruction of a template that a Content Hosting Configuration still refers to fails with 409 (Conflict) and an error message body"
+   ],
+   "ok": true,
+   "steps": [
+    "references"
+   ]
+  },
+  "818f48814faa": {
+   "checks": [
+    "the destruction of a template that a Content Hosting Configuration still refers to fails with 409 (Conflict) and an error message body",
+    "the Media AF destroys the template at the Media AS with DELETE and an empty request body, and the Media AS answers 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "references",
+    "destroy"
+   ]
+  },
+  "52179aaa8681": {
+   "checks": [
+    "the Media AS answers 409 (Conflict) with a ProblemDetails body to the destruction of a template that a Content Hosting Configuration refers to"
+   ],
+   "ok": true,
+   "steps": [
+    "references"
+   ]
+  },
+  "711865e3954d": {
+   "checks": [
+    "a Content Preparation Template resource already exists at the request URL: the Media AS answers 409 (Conflict) with a ProblemDetails body"
+   ],
+   "ok": true,
+   "steps": [
+    "references"
+   ]
+  },
+  "2db7dff571d4": {
+   "checks": [
+    "the replacement is identical to the current resource representation: the Media AS answers 204 (No Content) with an empty response body to indicate a no-op"
+   ],
+   "ok": true,
+   "steps": [
+    "references"
+   ]
+  },
+  "1c349878d702": {
+   "checks": [
+    "if the operation is successful the Media AF returns 204 (No Content) with an empty message body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "63c8682ebe4e": {
+   "checks": [
+    "the Media AF destroys the template at the Media AS with DELETE and an empty request body, and the Media AS answers 204 (No Content) with an empty response body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "f9c0b9eb54c2": {
+   "checks": [
+    "a resource that was destroyed with this procedure: the Media AS answers 410 (Gone) with a ProblemDetails body"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "25223bcc0b62": {
+   "checks": [
+    "a Content Preparation Template resource previously existed at the request URL and was destroyed: the Media AS answers 410 (Gone) with a ProblemDetails body, and the identifier is not created again"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  },
+  "7f13c466197d": {
+   "checks": [
+    "a Content Preparation Template resource previously existed at the request URL and was destroyed: the Media AS answers 410 (Gone) with a ProblemDetails body, and the identifier is not created again"
+   ],
+   "ok": true,
+   "steps": [
+    "destroy"
+   ]
+  }
+ },
+ "defects": [],
+ "observations": [
+  {
+   "step": "provision",
+   "key": "the status that the Media AS gives to the retrieval of one template at M3 (the text says only that it is not permitted)",
+   "text": "GET /3gpp-mas-configuration/v1/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 405"
+  },
+  {
+   "step": "update",
+   "key": "what the Media AF sends to the Media AS for a replacement that changes nothing",
+   "text": "[]"
+  },
+  {
+   "step": "destroy",
+   "key": "what the Media AF answers at M1 to the retrieval of a destroyed template (the text is silent)",
+   "text": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/4a8a4fee-04b3-41f2-b9d8-a9524af1d573/content-preparation-templates/4ad0d8ce-04b3-41f2-b9d8-a9524af1d573 -> 404"
+  }
+ ]
+}

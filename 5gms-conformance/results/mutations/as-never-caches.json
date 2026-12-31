@@ -1,5 +1,6 @@
 {
  "name": "as-never-caches",
+ "feature": "01-delivery-chain",
  "component": "Media AS",
  "how": "the caching time-to-live of the caching configuration is written as 0 s in the OpenResty configuration, so nothing stays in the cache (copy of the Media AS)",
  "steps": [
@@ -30,5 +31,5 @@
   "destroy-hosting": "pending",
   "destroy-session": "pending"
  },
- "run": "2026-12-28 00:00:07 CET"
+ "run": "2026-12-31 02:01:54 CET"
 }

@@ -1,0 +1,28 @@
+{
+ "name": "cmcd-as-ignores-metrics-list",
+ "feature": "13-cmcd-client-data-m3d",
+ "component": "Media AS",
+ "how": "the Media AS reports every key of a class of CMCD information, whatever the metrics property of the configuration lists (the test of the list in the copy of the Media AS removed)",
+ "steps": [
+  "report"
+ ],
+ "expected checks": [
+  "k.metrics"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "report",
+   "key": "k.metrics",
+   "label": "the keys that a configuration lists in its metrics property are the keys that are reported: the object information of the configuration that lists ot and br has these two keys and no other",
+   "detail": "[{'br': 302, 'd': 2002, 'ot': 'a', 'tb': 602}, {'br': 303, 'd': 2003, 'ot': 'm', 'tb': 603}]"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "sai": "pass",
+  "report": "fail",
+  "change": "pending"
+ },
+ "run": "2026-12-31 02:38:02 CET"
+}

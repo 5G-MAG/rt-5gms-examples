@@ -1,0 +1,32 @@
+{
+ "name": "sh-metrics-before-the-offset",
+ "feature": "09-session-handler-m5",
+ "component": "Media Session Handler",
+ "how": "the metrics reporting window is open from the start of the session, whatever the reportingStartOffset (copy of the Media Session Handler, ReportingWindow.hasStarted always true)",
+ "steps": [
+  "metrics"
+ ],
+ "expected checks": [
+  "m.offset"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "metrics",
+   "key": "m.offset",
+   "label": "no metrics are requested before the reportingStartOffset of the configuration (3 s after the start of the media delivery session) and the first request comes at the first interval after it",
+   "detail": "requests at [0.02, 2.43, 4.85, 7.28] s after ready"
+  }
+ ],
+ "step results": {
+  "provision": "pass",
+  "run-client": "pass",
+  "session": "pass",
+  "consumption": "pending",
+  "metrics": "fail",
+  "update": "pending",
+  "reconfigure": "pending",
+  "end": "pending"
+ },
+ "run": "2026-12-31 02:59:09 CET"
+}

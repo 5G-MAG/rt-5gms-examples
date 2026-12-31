@@ -1,0 +1,88 @@
+{
+ "name": "cert-provider-upload-media-type",
+ "feature": "14-server-certificate-lifecycle",
+ "component": "Media Application Provider",
+ "how": "the Provider uploads the signed certificate with the media type text/plain instead of application/x-pem-file (copy of the Provider, one word changed)",
+ "steps": [
+  "provision"
+ ],
+ "expected checks": [
+  "p.upload"
+ ],
+ "caught": true,
+ "failed checks": [
+  {
+   "step": "provision",
+   "key": "p.upload",
+   "label": "the upload of the signed certificate is answered 204 (No Content) with an empty body",
+   "detail": "PUT /3gpp-maf-provisioning/v1/provisioning-sessions/9fa41000-04b8-41f2-ab71-33183efbbf11/certificates/9fc17b90-04b8-41f2-ab71-33183efbbf11 -> 415"
+  },
+  {
+   "step": "provision",
+   "key": "p.m1.retrieve",
+   "label": "the retrieval of the uploaded Server Certificate is answered 200 (OK) with the certificate that the Provider uploaded, as application/x-pem-file",
+   "detail": "GET /3gpp-maf-provisioning/v1/provisioning-sessions/9fa41000-04b8-41f2-ab71-33183efbbf11/certificates/9fc17b90-04b8-41f2-ab71-33183efbbf11 -> 204"
+  },
+  {
+   "step": "provision",
+   "key": "p.create",
+   "label": "the Content Hosting Configuration that refers to the Server Certificate by certificateId is created (201), and the canonical domain name of the distribution is on the domain of the certificate",
+   "detail": "POST /3gpp-maf-provisioning/v1/provisioning-sessions/9fa41000-04b8-41f2-ab71-33183efbbf11/content-hosting-configuration -> 400 {\n\t\"type\":\t\"/3gpp-maf-provisioning/v1\",\n\t\"title\":\t\"Creation of the Content Hosting Configuration failed.\",\n\t\"status\":\t400,\n\t\"detail\":\t\"Creation of the Content Hosting Config"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.list",
+   "label": "the Media AF asks the Media AS for the Server Certificates collection with GET, and the Media AS answers 200 (OK) with a JSON array that is empty because no Server Certificate exists yet",
+   "detail": "no GET of the collection "
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.create",
+   "label": "the Media AF creates the Server Certificate at the Media AS with POST below the certificates collection, naming the resource in the request URL; the request body is the PEM bundle with the X.509 certificate that the Provider uploaded and its private key (application/x-pem-file); the answer is 201 (Created) with an empty body",
+   "detail": "no POST of a certificate"
+  },
+  {
+   "step": "provision",
+   "key": "p.m3.chc",
+   "label": "the Media AF creates the Content Hosting Configuration after the Server Certificate that it refers to, and the certificateId of the distribution is the identifier under which the Server Certificate was created at the Media AS (the creation is answered 201, which it could not be for a reference that is not valid)",
+   "detail": "POST of the certificate at -1, of the configuration at [], certificateId None"
+  },
+  {
+   "step": "provision",
+   "key": "p.api.base",
+   "label": "every request of the Media AF to the Media AS (the Server Certificates, the Content Hosting Configurations, the Content Preparation Templates and the Content Publishing Configurations that it enumerates) is made below {apiRoot}/3gpp-mas-configuration/v1 with the sub-resource path appended, and the Media AS answers them (no 404 for a resource that exists)",
+   "detail": "[]"
+  },
+  {
+   "step": "provision",
+   "key": "p.as.list",
+   "label": "the Media AS lists the Server Certificates it holds as one flat JSON array of resource identifiers (200), and the identifier is the one that the Media AF nominated",
+   "detail": "GET /3gpp-mas-configuration/v1/certificates -> 200 []"
+  },
+  {
+   "step": "provision",
+   "key": "p.tls",
+   "label": "the Media AS presents the X.509 certificate of the Server Certificate resource that the distribution refers to at its service location (TLS, the chain verified for the canonical domain name)",
+   "detail": "4037F0D3A3740000:error:8000006F:system library:BIO_connect:Connection refused:../crypto/bio/bio_sock2.c:183:calling connect()\n4037F0D3A3740000:error:10000067:BIO routines:BIO_connect:connect error:../crypto/bio/bio_sock2.c:185:\nconnect:errno=111\n"
+  },
+  {
+   "step": "provision",
+   "key": "p.tls.m1",
+   "label": "the certificate that the Media AS presents is the one that the Server Certificate resource represents at M1 (the same certificate, not only the same name)",
+   "detail": "none against none"
+  },
+  {
+   "step": "provision",
+   "key": "step-error",
+   "label": "the step ran to its end",
+   "detail": "KeyError: 'secure'"
+  }
+ ],
+ "step results": {
+  "provision": "error",
+  "renew": "pending",
+  "as-m3": "pending",
+  "destroy": "pending"
+ },
+ "run": "2026-12-31 02:23:00 CET"
+}
