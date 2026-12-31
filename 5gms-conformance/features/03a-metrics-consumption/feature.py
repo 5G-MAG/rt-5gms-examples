@@ -171,8 +171,10 @@ def build(run, world):
 
         # a configuration that the Media AF does not support is refused at creation and leaves the resource uncreated (the second Provisioning Session)
         plain = state['plain']
-        bad = cli('create a Consumption Reporting Configuration with a sample percentage above 100', 'consumption', 'create', world.m1_address, plain, '-p', '150')
-        problem('c.create.bad', 'a Consumption Reporting Configuration that is not supported is refused with 400 (Bad Request) and an error message body', bad.last, 400)
+        # the command line of the Provider refuses a percentage above 100 before it sends anything, so the request that the Media AF has to refuse is sent as it is
+        bad = world.m1_raw('create a Consumption Reporting Configuration with a sample percentage above 100', 'POST', '/provisioning-sessions/%s/consumption-reporting-configuration' % plain,
+                           {'Content-Type': 'application/json'}, b'{"samplePercentage":150}', negative=True)
+        problem('c.create.bad', 'a Consumption Reporting Configuration that is not supported is refused with 400 (Bad Request) and an error message body', bad, 400)
         gone = world.m1_raw('retrieve after the refused creation (second session)', 'GET', '/provisioning-sessions/%s/consumption-reporting-configuration' % plain)
         run.check('c.create.uncreated', 'the refused creation left the Consumption Reporting Configuration in an uncreated state', gone.status in (404, 410), gone.describe())
 
@@ -215,7 +217,7 @@ def build(run, world):
         run.check('c.sai.servers', 'serverAddresses lists at least one Media AF address, each an absolute http or https URL that ends in a slash (an opaque base URL)',
                   bool(addresses) and all(re.fullmatch(r'https?://[^/?#]+/\S*/', a) for a in addresses), str(addresses))
         state['consumption_base'] = addresses[0] if addresses else ''
-        conformance('consumption reporting configuration at M1 and M5', created.exchanges + again.exchanges + negatively(bad.exchanges) + updated.exchanges + shown.exchanges
+        conformance('consumption reporting configuration at M1 and M5', created.exchanges + again.exchanges + [bad] + updated.exchanges + shown.exchanges
                     + [unchanged, gone, same, too_high, zero, after, patched, defaults, listed], 'c.openapi')
 
     # ------------------------------------------------------------------------------------------------------------------------------------
