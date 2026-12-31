@@ -91,7 +91,7 @@ def build(Mutation, copy, patch) -> Dict:
                  ['report'], ['r.window'], in_as(as_file('m3d.py'), 'elif offset < config.start_offset or (config.duration is not None and offset > config.start_offset + config.duration):', 'elif False:'), cmcd),
         Mutation('cmcd-provider-drops-metrics-list', 'Media Application Provider',
                  'the Provider leaves the metrics property out of the Metrics Reporting Configuration that it creates (copy of the Provider), so the Service Access Information that the Media AS reads carries no key list',
-                 ['sai'], ['s.configs'], in_provider(os.path.join('lib', 'rt_m1_client', 'client.py'), "metrics-reporting-configurations', json.dumps(metrics_reporting_config), 'application/json')",
-                                                        "metrics-reporting-configurations', json.dumps({k: v for k, v in metrics_reporting_config.items() if k != 'metrics'}), 'application/json')"), cmcd),
+                 ['sai'], ['s.configs'], in_provider(os.path.join('lib', 'rt_m1_client', 'client.py'), "metrics-reporting-configurations', json.dumps(self.__writable_metrics_reporting(metrics_reporting_config)), 'application/json')",
+                                                        "metrics-reporting-configurations', json.dumps({k: v for k, v in self.__writable_metrics_reporting(metrics_reporting_config).items() if k != 'metrics'}), 'application/json')"), cmcd),
     ]
     return {m.name: m for m in mutations}
